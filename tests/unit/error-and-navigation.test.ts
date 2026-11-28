@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getVisibleNavItems } from "@/config/navigation";
-import { mapPostgresError } from "@/lib/errors/app-error";
+import { AppError, handleApiError, mapPostgresError } from "@/lib/errors/app-error";
 import { isTaskOverdue } from "@/lib/utils/format";
 
 describe("Errors, Navigation, and Formatting Helpers", () => {
@@ -24,19 +24,30 @@ describe("Errors, Navigation, and Formatting Helpers", () => {
     expect(unknown.message).not.toContain("secret_table");
   });
 
-  it("shows Approval & QC only to Head of Media and exposes active Timeline and Template Brief routes", () => {
+  it("sets Retry-After header when handleApiError receives RATE_LIMITED AppError", async () => {
+    const res = handleApiError(
+      new AppError("RATE_LIMITED", "Terlalu banyak permintaan.", 429, 45)
+    );
+    expect(res.status).toBe(429);
+    expect(res.headers.get("Retry-After")).toBe("45");
+    const json = await res.json();
+    expect(json.error.code).toBe("RATE_LIMITED");
+  });
+
+  it("shows Approval & QC only to Head of Media and exposes active operational routes", () => {
     const headNav = getVisibleNavItems("head_of_media");
     const creativeNav = getVisibleNavItems("creative");
 
     expect(headNav.some((i) => i.id === "approvals")).toBe(true);
     expect(creativeNav.some((i) => i.id === "approvals")).toBe(false);
 
-    const timeline = headNav.find((i) => i.id === "timeline");
-    const templates = headNav.find((i) => i.id === "templates");
-    expect(timeline?.href).toBe("/timeline");
-    expect(timeline?.comingSoon).toBeFalsy();
-    expect(templates?.href).toBe("/templates");
-    expect(templates?.comingSoon).toBeFalsy();
+    for (const navId of ["timeline", "templates", "checklists", "activity"] as const) {
+      const headItem = headNav.find((i) => i.id === navId);
+      const creativeItem = creativeNav.find((i) => i.id === navId);
+      expect(headItem?.href).toBe(`/${navId}`);
+      expect(headItem?.comingSoon).toBeFalsy();
+      expect(creativeItem?.href).toBe(`/${navId}`);
+    }
   });
 
   it("evaluates overdue status accurately across active and terminal statuses", () => {

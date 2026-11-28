@@ -10,6 +10,7 @@ import {
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import { buildTasksCsv, triggerCsvDownload } from "@/lib/utils/csv";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -216,6 +217,12 @@ export function TaskBoardClient({
     setPriorityFilter("all");
   }
 
+  function handleExportCsv() {
+    const csv = buildTasksCsv(filtered);
+    const stamp = new Date().toISOString().slice(0, 10);
+    triggerCsvDownload(`dinarkr-tasks-${stamp}.csv`, csv);
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -231,19 +238,30 @@ export function TaskBoardClient({
           </p>
         </div>
 
-        {isHeadOfMedia && (
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setCreateOpen(true);
-            }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            disabled={filtered.length === 0}
+            onClick={handleExportCsv}
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <WorkspaceIcon name="plus" size={16} />
-            <span>Tambah tugas</span>
+            Export CSV
           </button>
-        )}
+
+          {isHeadOfMedia && (
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setCreateOpen(true);
+              }}
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            >
+              <WorkspaceIcon name="plus" size={16} />
+              <span>Tambah tugas</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {errorMsg && <ErrorBanner message={errorMsg} />}

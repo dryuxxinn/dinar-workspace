@@ -571,6 +571,134 @@ export type Database = {
           },
         ];
       };
+      task_comments: {
+        Row: {
+          id: string;
+          task_id: string;
+          user_id: string;
+          body: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          user_id: string;
+          body: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          user_id?: string;
+          body?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_comments_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_comments_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      storage_files: {
+        Row: {
+          id: string;
+          task_id: string;
+          bucket_id: string;
+          file_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          bucket_id?: string;
+          file_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          bucket_id?: string;
+          file_path?: string;
+          file_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          uploaded_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "storage_files_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "storage_files_uploaded_by_fkey";
+            columns: ["uploaded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notification_preferences: {
+        Row: {
+          user_id: string;
+          email_enabled: boolean;
+          email_on_assigned: boolean;
+          email_on_qc: boolean;
+          email_on_deadline: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          email_enabled?: boolean;
+          email_on_assigned?: boolean;
+          email_on_qc?: boolean;
+          email_on_deadline?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          email_enabled?: boolean;
+          email_on_assigned?: boolean;
+          email_on_qc?: boolean;
+          email_on_deadline?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -675,3 +803,9 @@ export type TaskDependencyRow =
   Database["public"]["Tables"]["task_dependencies"]["Row"];
 export type BriefTemplateRow =
   Database["public"]["Tables"]["brief_templates"]["Row"];
+export type TaskCommentRow =
+  Database["public"]["Tables"]["task_comments"]["Row"];
+export type StorageFileRow =
+  Database["public"]["Tables"]["storage_files"]["Row"];
+export type NotificationPreferenceRow =
+  Database["public"]["Tables"]["notification_preferences"]["Row"];

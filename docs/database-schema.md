@@ -3,10 +3,10 @@
 
 **Project:** DinarKR Media Workspace  
 **Document:** Database Schema  
-**Version:** 1.1 (Aligned)  
+**Version:** 1.2 (15 Tables + 15 SQL Migrations)  
 **Database Engine:** PostgreSQL  
 **Database Platform:** Supabase  
-**Status:** Aligned Schema  
+**Status:** Implemented Schema  
 **Architecture:** Serverless (Next.js App Router + Vercel + Supabase)
 
 ---
@@ -656,3 +656,19 @@ Rancangan ini menjadi dasar implementasi database pada tahap development berikut
 ---
 
 **Document End — DinarKR Media Workspace**
+
+
+---
+
+## 14. Pembaruan Skema v1.2 (15 Tabel & 15 Migrasi SQL)
+
+Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi kini mencakup 5 tabel tambahan melalui migrasi `0014` dan `0015`:
+
+| Migrasi | Objek Database | Deskripsi |
+|---|---|---|
+| `0013` | Composite partial indexes & `get_workspace_shell_counts()` | Optimasi query sidebar dan daftar aktif |
+| `0014` | `task_dependencies` | Relasi dependensi tugas (`finish_to_start`, `start_to_start`) beserta trigger anti circular dependency |
+| `0014` | `brief_templates` | Template brief produksi dengan `default_checklists` (JSONB) dan `default_priority` |
+| `0015` | `task_comments` | Diskusi kronologis per tugas dengan RLS scoped dan publikasi Supabase Realtime |
+| `0015` | `storage_files` + bucket privat `task-assets` | Metadata file unggahan langsung (maks. 10 MB) + policy `storage.objects` scoped per tugas |
+| `0015` | `notification_preferences` | Preferensi notifikasi email opsional per pengguna (`email_enabled`, `email_on_assigned`, `email_on_qc`, `email_on_deadline`) |

@@ -103,6 +103,24 @@ export function WorkspaceIcon({
           <rect x="11" y="10.5" width="6" height="6.5" />
         </svg>
       );
+    case "checklists":
+      return (
+        <svg {...props}>
+          <polyline points="3,6 5,8 8,4.5" />
+          <line x1="10.5" y1="6.5" x2="17" y2="6.5" />
+          <polyline points="3,11.5 5,13.5 8,10" />
+          <line x1="10.5" y1="12" x2="17" y2="12" />
+          <rect x="3.2" y="15" width="3.6" height="3.2" />
+          <line x1="10.5" y1="16.5" x2="17" y2="16.5" />
+        </svg>
+      );
+    case "activity":
+      return (
+        <svg {...props}>
+          <circle cx="10" cy="10" r="7" />
+          <polyline points="10,6 10,10.2 13,12" />
+        </svg>
+      );
     case "notifications":
       return (
         <svg {...props}>

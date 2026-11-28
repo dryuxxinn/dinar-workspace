@@ -3,6 +3,11 @@ import {
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 import { mapPostgresError } from "@/lib/errors/app-error";
+import {
+  isEmailNotificationConfigured,
+  notifyUserByEmailIfEnabled,
+} from "@/lib/notifications/email-notifier";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { uuidSchema } from "@/lib/validations/common";
 import {
   WORKFLOW_RULES,
@@ -46,6 +51,66 @@ async function runAtomicWorkflowRpc(params: {
 
   if (error || !data) {
     throw mapPostgresError(error ?? { message: "Workflow transition failed" });
+  }
+
+  // Optional external email dispatch for QC events (zero overhead if Resend not configured)
+  if (
+    isEmailNotificationConfigured() &&
+    (params.action === "submit_review" ||
+      params.action === "resubmit" ||
+      params.action === "request_revision" ||
+      params.action === "approve")
+  ) {
+    try {
+      const admin = createAdminSupabaseClient();
+      const recipientIds = new Set<string>();
+
+      if (params.action === "submit_review" || params.action === "resubmit") {
+        const { data: heads } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("role", "head_of_media")
+          .eq("is_active", true);
+        for (const h of heads ?? []) {
+          if (h.id !== profile.id) recipientIds.add(h.id);
+        }
+      } else {
+        const { data: assignees } = await admin
+          .from("task_assignments")
+          .select("user_id")
+          .eq("task_id", data.id);
+        for (const a of assignees ?? []) {
+          if (a.user_id !== profile.id) recipientIds.add(a.user_id);
+        }
+      }
+
+      const subjectMap: Record<string, string> = {
+        submit_review: `[DinarKR] Menunggu QC: ${data.title}`,
+        resubmit: `[DinarKR] Revisi dikirim ulang untuk QC: ${data.title}`,
+        request_revision: `[DinarKR] Revisi diminta: ${data.title}`,
+        approve: `[DinarKR] Materi disetujui (QC): ${data.title}`,
+      };
+
+      const bodyDetail = params.feedback
+        ? `\n\nCatatan: ${params.feedback}`
+        : params.note
+          ? `\n\nCatatan: ${params.note}`
+          : "";
+
+      await Promise.all(
+        Array.from(recipientIds).map((recipientId) =>
+          notifyUserByEmailIfEnabled({
+            supabaseAdmin: admin,
+            userId: recipientId,
+            category: "qc",
+            subject: subjectMap[params.action] ?? `[DinarKR] Pembaruan tugas: ${data.title}`,
+            text: `${profile.full_name} memperbarui status tugas "${data.title}" (${params.action}).${bodyDetail}`,
+          })
+        )
+      );
+    } catch {
+      // Non-fatal: workflow transition already committed atomically.
+    }
   }
 
   return data;

@@ -3,8 +3,8 @@
 
 **Nama Project:** DinarKR — Media Workspace  
 **Nama Workspace:** DinarKR / Creative Operations  
-**Versi Dokumentasi:** 1.1 (Aligned)  
-**Status Project:** Aligned System Specification (Siap Implementasi MVP)  
+**Versi Dokumentasi:** 1.2 (Implemented Full Operational Suite)  
+**Status Project:** Implemented (MVP + Wave 1, Wave 2 & Wave 3)  
 **Arsitektur:** Next.js App Router + Vercel + Supabase  
 **Referensi UI:** https://dinarkr-sgs7-media-hub.mrmedia1441.chatgpt.site/
 
@@ -511,3 +511,27 @@ Sistem berfokus pada transparansi progres, pengelolaan deadline, distribusi beba
 
 Dokumentasi ini menjadi dasar untuk pengembangan lebih lanjut, khususnya dalam penentuan arsitektur teknis, database, user flow, API, keamanan, dan deployment.
 
+
+
+---
+
+## 14. Pembaruan Implementasi v1.2 (Wave 1, Wave 2 & Wave 3)
+
+Seluruh modul inti dan modul operasional lanjutan kini telah diimplementasikan pada codebase lokal:
+
+| Modul | Route | Status v1.2 |
+|---|---|---|
+| Ringkasan Dashboard | `/dashboard` | Aktif |
+| Proyek & Campaign (termasuk Ubah & Arsip) | `/projects`, `/projects/[projectId]` | Aktif |
+| Board Produksi (termasuk Export CSV & Ubah/Arsip Tugas) | `/tasks`, `/tasks/[taskId]` | Aktif |
+| Komentar Tugas & Unggah File Langsung (Storage) | `/tasks/[taskId]` | Aktif (butuh migrasi `0015`) |
+| Approval & QC | `/approvals` | Aktif (khusus `head_of_media`) |
+| Kalender Produksi & Tayang | `/calendar` | Aktif |
+| Tim, Beban Kerja & Manajemen Akun Anggota | `/team` | Aktif (kelola akun khusus `head_of_media`) |
+| Timeline Produksi & Dependensi | `/timeline` | Aktif (butuh migrasi `0014`) |
+| Template Brief & Default Checklist | `/templates` | Aktif (butuh migrasi `0014`) |
+| Checklist Tim Terpusat | `/checklists` | Aktif |
+| Audit Trail / Riwayat Aktivitas | `/activity` | Aktif |
+| Notifikasi In-App + Cron Pengingat H-1 + Email Opsional | `/notifications`, `/settings`, `/api/cron/deadline-reminders` | Aktif |
+| Pengaturan Profil, Tema Light/Dark & Preferensi Email | `/settings` | Aktif |
+| Logo Brand Opsional | `BrandWordmark` (`NEXT_PUBLIC_BRAND_LOGO_URL`) | Aktif (fallback typographic wordmark) |

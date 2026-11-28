@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   RESOURCE_TYPES,
   RESOURCE_TYPE_LABELS,
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
 import { formatDate, formatDateTime, isTaskOverdue } from "@/lib/utils/format";
@@ -17,8 +19,21 @@ import {
 } from "@/components/ui/status-badge";
 import { ErrorBanner } from "@/components/ui/state-feedback";
 import { WorkspaceIcon } from "@/components/ui/workspace-icon";
+import { TaskCollaborationPanels } from "@/features/tasks/components/task-collaboration-panels";
 import type { TaskDetail } from "@/features/tasks";
-import type { ProfileRow, ResourceType } from "@/types/database.types";
+import type {
+  ProfileRow,
+  ResourceType,
+  TaskPriority,
+} from "@/types/database.types";
+
+function toDatetimeLocalValue(iso: string | null): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 interface TaskDetailClientProps {
   initialTask: TaskDetail;
@@ -50,6 +65,12 @@ export function TaskDetailClient({
   const assignSelectId = useId();
   const modalTextId = useId();
   const modalUrlId = useId();
+  const editTitleId = useId();
+  const editDescId = useId();
+  const editPriorityId = useId();
+  const editStartId = useId();
+  const editDueId = useId();
+  const editPublishId = useId();
 
   const [task, setTask] = useState<TaskDetail>(initialTask);
   const [busy, setBusy] = useState(false);
@@ -60,6 +81,20 @@ export function TaskDetailClient({
   const [activeModal, setActiveModal] = useState<ActionModalType>(null);
   const [modalText, setModalText] = useState("");
   const [modalUrl, setModalUrl] = useState("");
+
+  // Edit & Archive task modal state (Head of Media)
+  const [editOpen, setEditOpen] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState(initialTask.title);
+  const [editDesc, setEditDesc] = useState(initialTask.description ?? "");
+  const [editPriority, setEditPriority] = useState<TaskPriority>(initialTask.priority);
+  const [editStartDate, setEditStartDate] = useState(initialTask.start_date ?? "");
+  const [editDueDate, setEditDueDate] = useState(
+    toDatetimeLocalValue(initialTask.due_date)
+  );
+  const [editPublishAt, setEditPublishAt] = useState(
+    toDatetimeLocalValue(initialTask.publish_at)
+  );
 
   // Checklist & Resource & Assignment inputs
   const [checklistTitle, setChecklistTitle] = useState("");
@@ -278,6 +313,75 @@ export function TaskDetailClient({
     await reloadTask();
   }
 
+  function openEditTaskModal() {
+    setEditTitle(task.title);
+    setEditDesc(task.description ?? "");
+    setEditPriority(task.priority);
+    setEditStartDate(task.start_date ?? "");
+    setEditDueDate(toDatetimeLocalValue(task.due_date));
+    setEditPublishAt(toDatetimeLocalValue(task.publish_at));
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setEditOpen(true);
+  }
+
+  async function handleSaveTaskEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setBusy(true);
+
+    try {
+      const res = await fetch(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: editTitle.trim(),
+          description: editDesc.trim() || null,
+          priority: editPriority,
+          start_date: editStartDate || null,
+          due_date: editDueDate ? new Date(editDueDate).toISOString() : null,
+          publish_at: editPublishAt ? new Date(editPublishAt).toISOString() : null,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal menyimpan perubahan tugas.");
+        return;
+      }
+
+      setEditOpen(false);
+      setSuccessMsg(json.meta?.message ?? "Detail tugas berhasil diperbarui.");
+      await reloadTask();
+    } catch {
+      setErrorMsg("Koneksi terputus saat memperbarui tugas.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleArchiveTask() {
+    setErrorMsg(null);
+    setBusy(true);
+
+    try {
+      const res = await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal mengarsipkan tugas.");
+        return;
+      }
+
+      setArchiveOpen(false);
+      router.push("/tasks");
+      router.refresh();
+    } catch {
+      setErrorMsg("Koneksi terputus saat mengarsipkan tugas.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -397,11 +501,35 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => setActiveModal("cancel")}
-                  className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
                 >
                   Batalkan tugas
                 </button>
               )}
+
+            {isHeadOfMedia && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={openEditTaskModal}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+                >
+                  Ubah tugas
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setArchiveOpen(true);
+                  }}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
+                >
+                  Arsipkan
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -619,13 +747,24 @@ export function TaskDetailClient({
               <div className="sm:col-span-12">
                 <button
                   type="submit"
-                  className="inline-flex h-10 items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                 >
                   Simpan tautan referensi
                 </button>
               </div>
             </form>
           </section>
+
+          {/* Direct File Uploads (Storage) & Task Comments */}
+          <TaskCollaborationPanels
+            taskId={task.id}
+            comments={task.comments ?? []}
+            files={task.files ?? []}
+            migrationPending={Boolean(task.collaboration_migration_pending)}
+            currentUserId={currentUserId}
+            isHeadOfMedia={isHeadOfMedia}
+            onChanged={reloadTask}
+          />
 
           {/* QC Review History */}
           <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
@@ -928,6 +1067,171 @@ export function TaskDetailClient({
             </button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Edit task modal (Head of Media) */}
+      <ModalDialog
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Ubah Detail Tugas"
+        description="Perbarui judul, brief, prioritas, atau jadwal produksi. Status workflow tetap diubah lewat tombol aksi QC."
+      >
+        <form onSubmit={handleSaveTaskEdit} className="space-y-4">
+          <div>
+            <label
+              htmlFor={editTitleId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Judul output / kebutuhan
+            </label>
+            <input
+              id={editTitleId}
+              type="text"
+              required
+              minLength={3}
+              maxLength={200}
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              className="field-control min-h-11"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor={editDescId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Brief &amp; catatan produksi
+            </label>
+            <textarea
+              id={editDescId}
+              rows={4}
+              maxLength={5000}
+              value={editDesc}
+              onChange={(e) => setEditDesc(e.target.value)}
+              className="field-control"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={editPriorityId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Prioritas
+              </label>
+              <select
+                id={editPriorityId}
+                value={editPriority}
+                onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                className="field-control min-h-11"
+              >
+                {TASK_PRIORITIES.map((item) => (
+                  <option key={item} value={item}>
+                    {TASK_PRIORITY_LABELS[item]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor={editStartId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Tanggal mulai
+              </label>
+              <input
+                id={editStartId}
+                type="date"
+                value={editStartDate}
+                onChange={(e) => setEditStartDate(e.target.value)}
+                className="field-control min-h-11"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={editDueId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Deadline produksi
+              </label>
+              <input
+                id={editDueId}
+                type="datetime-local"
+                value={editDueDate}
+                onChange={(e) => setEditDueDate(e.target.value)}
+                className="field-control min-h-11"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor={editPublishId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Target tayang
+              </label>
+              <input
+                id={editPublishId}
+                type="datetime-local"
+                value={editPublishAt}
+                onChange={(e) => setEditPublishAt(e.target.value)}
+                className="field-control min-h-11"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditOpen(false)}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "Menyimpan..." : "Simpan perubahan"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Archive task confirmation modal */}
+      <ModalDialog
+        open={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        title="Arsipkan Tugas"
+        description="Tugas yang diarsipkan akan dikeluarkan dari board produksi aktif, namun tetap tercatat di riwayat audit."
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--text-primary)]">
+            Yakin ingin mengarsipkan tugas <strong>{task.title}</strong>?
+          </p>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setArchiveOpen(false)}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleArchiveTask}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "Mengarsipkan..." : "Ya, arsipkan tugas"}
+            </button>
+          </div>
+        </div>
       </ModalDialog>
     </div>
   );

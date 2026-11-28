@@ -1,7 +1,7 @@
 # Security Documentation — DinarKR Media Workspace
 
-**Document Status:** Aligned Specification  
-**Version:** 1.1 (Aligned)  
+**Document Status:** Implemented Specification  
+**Version:** 1.2 (RBAC + RLS + Distributed Rate Limiting + Signed Storage URLs)  
 **Architecture:** Next.js App Router + Vercel + Supabase  
 **Security Model:** Authentication + Role-Based Access Control + Row Level Security
 
@@ -587,3 +587,15 @@ DinarKR Media Workspace menerapkan prinsip berikut:
 **Document Status:** Aligned — Security Design
 
 Dokumen ini menjadi acuan implementasi dan pengujian keamanan sebelum sistem digunakan dalam lingkungan production.
+
+
+---
+
+## 17. Penguatan Keamanan v1.2
+
+1. **Distributed Rate Limiting (`src/lib/security/rate-limit.ts`)**: Menggunakan Upstash Redis REST API (`UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN`) dengan fallback memori lokal otomatis. Mengembalikan HTTP `429` (`RATE_LIMITED`) lengkap dengan header `Retry-After` pada endpoint workflow QC, pembuatan/perubahan anggota tim, komentar, dan unggah file.
+2. **Private Storage + Short-Lived Signed URLs**: Bucket `task-assets` disetel `public = false`, dilengkapi validasi ukuran maksimum 10 MB, whitelist MIME type, sanitasi nama file (`sanitizeStorageFilename`), RLS `storage.objects` per `task_id`, serta signed URL berdurasi 300 detik untuk unduhan.
+3. **Self-Lockout Protection di Manajemen Tim**: Head of Media tidak dapat menonaktifkan atau menurunkan role akun sendiri, dan sistem menolak penonaktifan Head of Media terakhir yang aktif.
+4. **CSV Formula Injection Protection (`src/lib/utils/csv.ts`)**: Sel CSV yang diawali `=`, `+`, `-`, `@`, tab, atau CR dinetralisasi dengan prefiks kutip tunggal sebelum diekspor.
+5. **Constant-Time Cron Verification**: Endpoint `/api/cron/deadline-reminders` memvalidasi `Authorization: Bearer <CRON_SECRET>` menggunakan `crypto.timingSafeEqual`.
+6. **Automated Security Tests**: Unit test Vitest (`tests/unit/wave-features.test.ts`) dan skrip Playwright E2E (`tests/e2e/auth-and-security.spec.ts`) mencakup pengujian unauthenticated redirect dan penolakan `401` pada API sensitif.

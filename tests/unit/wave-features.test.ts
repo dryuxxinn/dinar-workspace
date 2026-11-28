@@ -1,0 +1,164 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { buildTasksCsv, escapeCsvCell } from "@/lib/utils/csv";
+import {
+  assertRateLimit,
+  checkRateLimit,
+  resetInMemoryRateLimitStore,
+} from "@/lib/security/rate-limit";
+import { AppError } from "@/lib/errors/app-error";
+import {
+  createTeamMemberSchema,
+  updateTeamMemberSchema,
+} from "@/features/team/schemas/team.schema";
+import {
+  createTaskCommentSchema,
+  formatFileSize,
+  isAllowedUploadMimeType,
+  isMissingRelationError,
+  sanitizeStorageFilename,
+} from "@/features/tasks/schemas/collaboration.schema";
+import { updateNotificationPreferencesSchema } from "@/features/notifications/schemas/notification.schema";
+
+describe("Safe CSV Export Helpers", () => {
+  it("neutralizes CSV formula injection payloads and quotes special characters", () => {
+    expect(escapeCsvCell("=CMD|' /C calc'!A0")).toBe("'=CMD|' /C calc'!A0");
+    expect(escapeCsvCell("+1+2")).toBe("'+1+2");
+    expect(escapeCsvCell("-100")).toBe("'-100");
+    expect(escapeCsvCell("@SUM(A1:A5)")).toBe("'@SUM(A1:A5)");
+    expect(escapeCsvCell('Judul "Promo", Batch 1')).toBe(
+      '"Judul ""Promo"", Batch 1"'
+    );
+    expect(escapeCsvCell(null)).toBe("");
+  });
+
+  it("builds UTF-8 BOM CSV with primary assignee ordered first", () => {
+    const csv = buildTasksCsv([
+      {
+        title: "=Reels Kampanye, Q4",
+        project: { name: "Brand Launch" },
+        status: "in_review",
+        priority: "high",
+        start_date: "2026-11-01",
+        due_date: "2026-11-10T10:00:00Z",
+        publish_at: null,
+        task_assignments: [
+          { is_primary: false, profile: { full_name: "Budi" } },
+          { is_primary: true, profile: { full_name: "Ayu" } },
+        ],
+      },
+    ]);
+
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(csv).toContain('"\'=Reels Kampanye, Q4"');
+    expect(csv).toContain("Ayu (Utama); Budi");
+    expect(csv).toContain("Menunggu QC");
+    expect(csv).toContain("Tinggi");
+  });
+});
+
+describe("Distributed / In-Memory Rate Limiting", () => {
+  afterEach(() => {
+    resetInMemoryRateLimitStore();
+  });
+
+  it("enforces fixed-window limits and returns retryAfterSeconds when exceeded", async () => {
+    const first = await checkRateLimit({
+      key: "test:scope:user-1",
+      limit: 2,
+      windowSeconds: 60,
+    });
+    expect(first.allowed).toBe(true);
+    expect(first.remaining).toBe(1);
+    expect(first.backend).toBe("memory");
+
+    const second = await checkRateLimit({
+      key: "test:scope:user-1",
+      limit: 2,
+      windowSeconds: 60,
+    });
+    expect(second.allowed).toBe(true);
+    expect(second.remaining).toBe(0);
+
+    const third = await checkRateLimit({
+      key: "test:scope:user-1",
+      limit: 2,
+      windowSeconds: 60,
+    });
+    expect(third.allowed).toBe(false);
+    expect(third.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("throws 429 RATE_LIMITED AppError through assertRateLimit", async () => {
+    const req = new Request("http://localhost/api/tasks/1/approve", {
+      headers: { "x-forwarded-for": "203.0.113.10" },
+    });
+
+    await assertRateLimit(req, { scope: "approve", limit: 1, windowSeconds: 30 });
+
+    await expect(
+      assertRateLimit(req, { scope: "approve", limit: 1, windowSeconds: 30 })
+    ).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+      statusCode: 429,
+    } satisfies Partial<AppError>);
+  });
+});
+
+describe("Team, Collaboration & Notification Preference Schemas", () => {
+  it("validates createTeamMemberSchema and updateTeamMemberSchema", () => {
+    const parsed = createTeamMemberSchema.parse({
+      full_name: "  Nadya Putri ",
+      email: "  NADYA@DinarKR.Internal ",
+      role: "creative",
+      password: "PasswordAman123",
+    });
+    expect(parsed.full_name).toBe("Nadya Putri");
+    expect(parsed.email).toBe("nadya@dinarkr.internal");
+
+    expect(() =>
+      createTeamMemberSchema.parse({
+        full_name: "A",
+        email: "bukan-email",
+        role: "creative",
+        password: "123",
+      })
+    ).toThrow();
+
+    expect(() => updateTeamMemberSchema.parse({})).toThrow();
+    expect(updateTeamMemberSchema.parse({ is_active: false })).toEqual({
+      is_active: false,
+    });
+  });
+
+  it("sanitizes storage filenames, formats sizes, and validates MIME types", () => {
+    expect(sanitizeStorageFilename("../../Draft Final (v2).png")).toBe(
+      "Draft_Final_v2_.png"
+    );
+    expect(sanitizeStorageFilename("...")).toBe("file");
+    expect(formatFileSize(512)).toBe("512 B");
+    expect(formatFileSize(2048)).toBe("2.0 KB");
+    expect(formatFileSize(2.5 * 1024 * 1024)).toBe("2.50 MB");
+    expect(isAllowedUploadMimeType("image/png")).toBe(true);
+    expect(isAllowedUploadMimeType("application/pdf")).toBe(true);
+    expect(isAllowedUploadMimeType("application/x-msdownload")).toBe(false);
+    expect(isMissingRelationError({ code: "42P01" })).toBe(true);
+    expect(isMissingRelationError({ code: "PGRST205" })).toBe(true);
+    expect(isMissingRelationError({ code: "23505" })).toBe(false);
+  });
+
+  it("validates task comment and notification preferences schemas", () => {
+    expect(createTaskCommentSchema.parse({ body: "  Siap revisi hari ini  " }).body).toBe(
+      "Siap revisi hari ini"
+    );
+    expect(() => createTaskCommentSchema.parse({ body: "   " })).toThrow();
+
+    const pref = updateNotificationPreferencesSchema.parse({
+      email_enabled: true,
+      email_on_assigned: true,
+      email_on_qc: false,
+      email_on_deadline: true,
+    });
+    expect(pref.email_enabled).toBe(true);
+    expect(pref.email_on_qc).toBe(false);
+  });
+});

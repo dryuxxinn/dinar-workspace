@@ -32,6 +32,8 @@ const ROUTE_TITLES: Record<string, string> = {
   "/team": "Tim & beban kerja",
   "/timeline": "Timeline",
   "/templates": "Template brief",
+  "/checklists": "Checklist tim",
+  "/activity": "Riwayat aktivitas",
   "/notifications": "Notifikasi",
   "/settings": "Pengaturan",
 };

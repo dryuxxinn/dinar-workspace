@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProjectById } from "@/features/projects";
+import { ProjectDetailActions } from "@/features/projects/components/project-detail-actions";
 import {
   isHeadOfMediaRole,
   requireAuthenticatedContext,
@@ -93,12 +94,16 @@ export default async function ProjectDetailPage({
           </div>
 
           {isHead && (
-            <Link
-              href={`/tasks?new=1&project_id=${project.id}`}
-              className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
-            >
-              Tambah tugas di proyek ini
-            </Link>
+            <ProjectDetailActions
+              project={{
+                id: project.id,
+                name: project.name,
+                description: project.description,
+                status: project.status,
+                start_date: project.start_date,
+                end_date: project.end_date,
+              }}
+            />
           )}
         </div>
       </div>

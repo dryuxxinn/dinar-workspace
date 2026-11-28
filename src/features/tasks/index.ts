@@ -17,6 +17,31 @@ export {
 } from "./schemas/task.schema";
 
 export {
+  TASK_ASSETS_BUCKET,
+  MAX_UPLOAD_BYTES,
+  ALLOWED_UPLOAD_MIME_TYPES,
+  ALLOWED_UPLOAD_ACCEPT_ATTR,
+  createTaskCommentSchema,
+  sanitizeStorageFilename,
+  formatFileSize,
+  isAllowedUploadMimeType,
+  isMissingRelationError,
+  type CreateTaskCommentInput,
+} from "./schemas/collaboration.schema";
+
+export {
+  getTaskComments,
+  addTaskComment,
+  deleteTaskComment,
+  getTaskFiles,
+  uploadTaskFile,
+  createTaskFileDownloadUrl,
+  deleteTaskFile,
+  type TaskCommentWithAuthor,
+  type StorageFileWithUploader,
+} from "./services/collaboration.service";
+
+export {
   listTasks,
   getTaskDetail,
   createTask,
@@ -33,6 +58,8 @@ export {
   createChecklistItem,
   updateChecklistItem,
   deleteChecklistItem,
+  listWorkspaceChecklists,
+  type WorkspaceChecklistItem,
   type TaskAssigneeSummary,
   type TaskListItem,
   type TaskDetail,

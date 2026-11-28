@@ -1,7 +1,7 @@
 # API Documentation — DinarKR Media Workspace
 
-**Document Status:** Aligned Specification  
-**Version:** 1.1 (Aligned)  
+**Document Status:** Implemented Specification  
+**Version:** 1.2 (MVP + Collaboration, Admin, Cron & Preferences)  
 **Architecture:** Next.js App Router + Vercel Serverless Functions + Supabase  
 **API Style:** RESTful JSON
 
@@ -935,3 +935,24 @@ Keputusan yang telah ditetapkan untuk kontrak API MVP:
 **Document Status:** Aligned — MVP API Contract
 
 Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan database schema, code structure, dan security design.
+
+
+---
+
+## 21. Tambahan Endpoint API v1.2
+
+| Method | Endpoint | Akses | Deskripsi |
+|---|---|---|---|
+| `POST` | `/api/team/members` | `head_of_media` | Membuat akun Auth + profil anggota baru (rate-limited) |
+| `PATCH` | `/api/team/members/[userId]` | `head_of_media` | Ubah nama, role, atau status aktif/nonaktif dengan proteksi akun sendiri & Head terakhir |
+| `GET` | `/api/tasks/[taskId]/comments` | Scoped | Membaca daftar komentar pada tugas |
+| `POST` | `/api/tasks/[taskId]/comments` | Scoped | Mengirim komentar baru, mencatat audit log, dan memicu notifikasi (rate-limited) |
+| `DELETE` | `/api/tasks/[taskId]/comments/[commentId]` | Pemilik / Head | Menghapus komentar |
+| `GET` | `/api/tasks/[taskId]/files` | Scoped | Daftar file unggahan langsung di bucket `task-assets` |
+| `POST` | `/api/tasks/[taskId]/files` | Scoped | Unggah `multipart/form-data` (`file`, maks. 10 MB, validasi MIME, rate-limited) |
+| `GET` | `/api/tasks/[taskId]/files/[fileId]` | Scoped | Membuat short-lived signed download URL (5 menit) |
+| `DELETE` | `/api/tasks/[taskId]/files/[fileId]` | Pengunggah / Head | Menghapus objek di Storage dan baris metadata `storage_files` |
+| `GET` | `/api/notifications/preferences` | Authenticated | Membaca preferensi notifikasi email pengguna |
+| `PATCH` | `/api/notifications/preferences` | Authenticated | Memperbarui preferensi notifikasi email pengguna |
+| `GET` | `/api/cron/deadline-reminders` | Bearer `CRON_SECRET` | Job pengingat deadline H-1 yang idempoten (in-app + email opsional) |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/timeline/dependencies*`, `/api/brief-templates*` | Scoped / Head | Manajemen dependensi timeline dan template brief |

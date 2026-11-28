@@ -9,6 +9,8 @@ export type NavIconName =
   | "team"
   | "timeline"
   | "templates"
+  | "checklists"
+  | "activity"
   | "notifications"
   | "settings";
 
@@ -70,6 +72,18 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
     label: "Template brief",
     href: "/templates",
     icon: "templates",
+  },
+  {
+    id: "checklists",
+    label: "Checklist tim",
+    href: "/checklists",
+    icon: "checklists",
+  },
+  {
+    id: "activity",
+    label: "Riwayat aktivitas",
+    href: "/activity",
+    icon: "activity",
   },
   {
     id: "notifications",

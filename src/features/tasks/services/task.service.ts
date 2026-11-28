@@ -4,6 +4,11 @@ import {
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
+import {
+  isEmailNotificationConfigured,
+  notifyUserByEmailIfEnabled,
+} from "@/lib/notifications/email-notifier";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { buildPagination, uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
 import {
@@ -16,6 +21,11 @@ import {
   updateChecklistSchema,
   updateTaskSchema,
 } from "@/features/tasks/schemas/task.schema";
+import { isMissingRelationError } from "@/features/tasks/schemas/collaboration.schema";
+import type {
+  StorageFileWithUploader,
+  TaskCommentWithAuthor,
+} from "@/features/tasks/services/collaboration.service";
 import type {
   ProfileRow,
   ProjectRow,
@@ -24,6 +34,7 @@ import type {
   TaskResourceRow,
   TaskReviewRow,
   TaskRow,
+  TaskStatus,
   TaskStatusHistoryRow,
 } from "@/types/database.types";
 
@@ -53,6 +64,9 @@ export interface TaskDetail extends TaskListItem {
       actor: Pick<ProfileRow, "id" | "full_name"> | null;
     }
   >;
+  comments: TaskCommentWithAuthor[];
+  files: StorageFileWithUploader[];
+  collaboration_migration_pending: boolean;
 }
 
 export async function listTasks(rawQuery: Record<string, string | undefined>) {
@@ -125,7 +139,14 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
     throw new AppError("NOT_FOUND", "Tugas tidak ditemukan atau di luar akses Anda.", 404);
   }
 
-  const [resourcesRes, checklistsRes, reviewsRes, historyRes] = await Promise.all([
+  const [
+    resourcesRes,
+    checklistsRes,
+    reviewsRes,
+    historyRes,
+    commentsRes,
+    filesRes,
+  ] = await Promise.all([
     supabase
       .from("task_resources")
       .select("*")
@@ -147,7 +168,21 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
       .select("*, actor:profiles!task_status_history_changed_by_fkey(id, full_name)")
       .eq("task_id", id)
       .order("created_at", { ascending: false }),
+    supabase
+      .from("task_comments")
+      .select("*, author:profiles!task_comments_user_id_fkey(id, full_name, role)")
+      .eq("task_id", id)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("storage_files")
+      .select("*, uploader:profiles!storage_files_uploaded_by_fkey(id, full_name)")
+      .eq("task_id", id)
+      .order("created_at", { ascending: false }),
   ]);
+
+  const collaborationMigrationPending =
+    isMissingRelationError(commentsRes.error) ||
+    isMissingRelationError(filesRes.error);
 
   return {
     ...(task as unknown as TaskListItem),
@@ -155,6 +190,13 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
     checklists: checklistsRes.data ?? [],
     reviews: (reviewsRes.data ?? []) as unknown as TaskDetail["reviews"],
     status_history: (historyRes.data ?? []) as unknown as TaskDetail["status_history"],
+    comments: collaborationMigrationPending
+      ? []
+      : ((commentsRes.data ?? []) as unknown as TaskCommentWithAuthor[]),
+    files: collaborationMigrationPending
+      ? []
+      : ((filesRes.data ?? []) as unknown as StorageFileWithUploader[]),
+    collaboration_migration_pending: collaborationMigrationPending,
   };
 }
 
@@ -177,6 +219,31 @@ export async function createTask(rawInput: unknown): Promise<TaskRow> {
 
   if (error || !data) {
     throw mapPostgresError(error ?? { message: "Create task failed" });
+  }
+
+  if (
+    isEmailNotificationConfigured() &&
+    input.assignee_ids &&
+    input.assignee_ids.length > 0
+  ) {
+    try {
+      const admin = createAdminSupabaseClient();
+      await Promise.all(
+        input.assignee_ids
+          .filter((assigneeId) => assigneeId !== profile.id)
+          .map((assigneeId) =>
+            notifyUserByEmailIfEnabled({
+              supabaseAdmin: admin,
+              userId: assigneeId,
+              category: "assigned",
+              subject: `[DinarKR] Tugas baru ditugaskan: ${data.title}`,
+              text: `${profile.full_name} menugaskan Anda pada tugas "${data.title}". Silakan buka DinarKR Media Workspace untuk membaca brief dan jadwalnya.`,
+            })
+          )
+      );
+    } catch {
+      // Non-fatal: task creation already committed atomically.
+    }
   }
 
   return data;
@@ -519,4 +586,46 @@ export async function deleteChecklistItem(checklistId: string): Promise<void> {
     .eq("id", id);
 
   if (error) throw mapPostgresError(error);
+}
+
+export interface WorkspaceChecklistItem {
+  id: string;
+  task_id: string;
+  title: string;
+  is_completed: boolean;
+  position: number;
+  completed_at: string | null;
+  created_at: string;
+  task: {
+    id: string;
+    title: string;
+    status: TaskStatus;
+    due_date: string | null;
+    archived_at: string | null;
+    project: { id: string; name: string } | null;
+  };
+}
+
+export async function listWorkspaceChecklists(): Promise<WorkspaceChecklistItem[]> {
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_checklists")
+    .select(
+      "id, task_id, title, is_completed, position, completed_at, created_at, task:tasks!inner(id, title, status, due_date, archived_at, project:projects(id, name))"
+    )
+    .order("is_completed", { ascending: true })
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true })
+    .limit(500);
+
+  if (error) throw mapPostgresError(error);
+
+  const rows = (data ?? []) as unknown as WorkspaceChecklistItem[];
+  return rows.filter(
+    (item) =>
+      item.task &&
+      item.task.archived_at === null &&
+      item.task.status !== "cancelled"
+  );
 }

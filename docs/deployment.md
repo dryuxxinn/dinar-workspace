@@ -1,7 +1,7 @@
 # Deployment Documentation — DinarKR Media Workspace
 
-**Document Status:** Aligned Specification  
-**Version:** 1.1 (Aligned)  
+**Document Status:** Implemented Specification  
+**Version:** 1.2 (Vercel `sin1` + Cron + Optional Upstash & Resend)  
 **Deployment Architecture:** Next.js App Router + Vercel + Supabase  
 **Deployment Model:** Git-based Continuous Deployment (CD)
 
@@ -610,3 +610,25 @@ DinarKR Media Workspace menggunakan prinsip deployment berikut:
 **Document Status:** Aligned — Deployment Strategy
 
 Dokumen ini menjadi pedoman deployment dan operasional teknis DinarKR Media Workspace sebelum sistem digunakan secara production.
+
+
+---
+
+## 17. Konfigurasi Deployment v1.2
+
+### 17.1 Region & Cron (`vercel.json`)
+- Region Serverless Function disetel ke `sin1` (Singapura) agar sedekat mungkin dengan pengguna Indonesia dan region Supabase Asia Tenggara.
+- Vercel Cron dijadwalkan harian pada pukul `01:00 UTC` (`08:00 WIB`) ke `/api/cron/deadline-reminders` dengan autentikasi `CRON_SECRET`.
+
+### 17.2 Environment Variables Tambahan (Opsional di `.env.example`)
+- `CRON_SECRET`: Rahasia Bearer untuk melindungi `/api/cron/deadline-reminders`.
+- `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Mengaktifkan rate limiting terdistribusi lintas instance serverless (fallback memori lokal jika kosong).
+- `RESEND_API_KEY` & `NOTIFICATION_FROM_EMAIL`: Mengaktifkan pengiriman email eksternal bagi pengguna yang menyalakan preferensi email di `/settings` (no-op aman jika kosong).
+- `NEXT_PUBLIC_BRAND_LOGO_URL`: URL gambar logo opsional untuk slot `BrandWordmark`.
+
+### 17.3 Urutan Migrasi SQL
+Pastikan seluruh 15 berkas migrasi pada `supabase/migrations/` (`0001` sampai `0015`) sudah dijalankan secara berurutan di Supabase SQL Editor atau Supabase CLI sebelum mengaktifkan fitur Timeline (`0014`), Template Brief (`0014`), Komentar, Storage File, dan Preferensi Notifikasi (`0015`).
+
+### 17.4 Pengujian Otomatis
+- Unit test: `pnpm test` (Vitest)
+- End-to-End test: `pnpm test:e2e` (Playwright, konfigurasi di `playwright.config.ts`)

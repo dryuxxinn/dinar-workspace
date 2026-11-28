@@ -6,6 +6,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "VALIDATION_ERROR"
   | "WORKFLOW_CONFLICT"
+  | "RATE_LIMITED"
   | "DATABASE_ERROR"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL_SERVER_ERROR";
@@ -14,7 +15,8 @@ export class AppError extends Error {
   constructor(
     public code: ErrorCode,
     message: string,
-    public statusCode: number = 500
+    public statusCode: number = 500,
+    public retryAfterSeconds?: number
   ) {
     super(message);
     this.name = "AppError";
@@ -53,6 +55,11 @@ export function mapPostgresError(error: {
 
 export function handleApiError(error: unknown): Response {
   if (error instanceof AppError) {
+    const headers: Record<string, string> = {};
+    if (error.retryAfterSeconds && error.retryAfterSeconds > 0) {
+      headers["Retry-After"] = String(Math.ceil(error.retryAfterSeconds));
+    }
+
     return Response.json(
       {
         error: {
@@ -60,7 +67,7 @@ export function handleApiError(error: unknown): Response {
           message: error.message,
         },
       },
-      { status: error.statusCode }
+      { status: error.statusCode, headers }
     );
   }
 

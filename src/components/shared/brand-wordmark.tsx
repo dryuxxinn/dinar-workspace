@@ -3,19 +3,34 @@ interface BrandWordmarkProps {
 }
 
 /**
- * Temporary typographic wordmark placeholder per user confirmation (R-23).
- * Replace with official DinarKR logo asset in public/images/ when ready.
+ * Supports an optional official logo asset via NEXT_PUBLIC_BRAND_LOGO_URL
+ * (e.g. /images/dinarkr-logo.png), falling back cleanly to the confirmed
+ * typographic wordmark when no official asset is configured (R-23, R-40).
  */
 export function BrandWordmark({ compact = false }: BrandWordmarkProps) {
+  const logoUrl = process.env.NEXT_PUBLIC_BRAND_LOGO_URL?.trim();
+
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--hero-bg)] font-editorial text-sm font-bold tracking-wide text-[var(--brand-gold)]"
-        >
-          DK
-        </span>
+        {logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={logoUrl}
+            alt="Logo DinarKR Media Workspace"
+            width={36}
+            height={36}
+            fetchPriority="high"
+            className="h-9 w-9 shrink-0 rounded-full object-contain"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--hero-bg)] font-editorial text-sm font-bold tracking-wide text-[var(--brand-gold)]"
+          >
+            DK
+          </span>
+        )}
         <div className="min-w-0 leading-tight">
           <div className="font-editorial text-lg font-bold tracking-tight text-[var(--brand-khaki)]">
             DINAR
