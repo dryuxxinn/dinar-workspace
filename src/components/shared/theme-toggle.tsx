@@ -24,10 +24,15 @@ function getSystemScheme(): "light" | "dark" {
 }
 
 function applyMetaColorScheme(pref: ThemePreference): void {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const metas = Array.from(
+    document.querySelectorAll<HTMLMetaElement>('meta[name="color-scheme"]')
+  );
   const value = pref === "system" ? "light dark" : pref;
-  if (meta) {
-    meta.content = value;
+  if (metas.length === 0) return;
+
+  metas[0].content = value;
+  for (let i = 1; i < metas.length; i += 1) {
+    metas[i].remove();
   }
 }
 

@@ -312,16 +312,18 @@
 }
 
 /* Validate input after interaction (modern-web-guidance: validate-input-after-interaction) */
-.field-control {
-  width: 100%;
-  min-height: 44px;
-  padding: 0.625rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--border-strong);
-  background-color: var(--bg-surface);
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  transition: border-color 150ms ease, background-color 150ms ease;
+@layer components {
+  .field-control {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.625rem 0.75rem;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
 }
 
 .field-control:hover:not(:disabled) {

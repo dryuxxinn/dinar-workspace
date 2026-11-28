@@ -8,13 +8,11 @@ import { WorkspaceIcon } from "@/components/ui/workspace-icon";
 
 interface LoginFormProps {
   supabaseConfigured: boolean;
-  initialSetupNotice: boolean;
   initialAuthError: boolean;
 }
 
 export function LoginForm({
   supabaseConfigured,
-  initialSetupNotice,
   initialAuthError,
 }: LoginFormProps) {
   const router = useRouter();
@@ -143,7 +141,7 @@ export function LoginForm({
 
   return (
     <div className="space-y-5">
-      {(!supabaseConfigured || initialSetupNotice) && (
+      {!supabaseConfigured && (
         <div
           role="status"
           className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-[var(--status-warn-ink)]"
@@ -217,7 +215,7 @@ export function LoginForm({
         </div>
 
         <div>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div className="mb-1 flex items-center justify-between gap-2">
             <label
               htmlFor={passwordId}
               className="block text-sm font-semibold text-[var(--text-primary)]"
@@ -231,7 +229,7 @@ export function LoginForm({
                 setResetFeedback(null);
                 setResetOpen(true);
               }}
-              className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
+              className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
             >
               Lupa password?
             </button>
@@ -245,19 +243,19 @@ export function LoginForm({
               minLength={6}
               autoComplete="current-password"
               enterKeyHint="done"
-              placeholder="Masukkan password akun Anda"
+              placeholder="Password akun Anda"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
               aria-invalid={passwordInvalid ? "true" : "false"}
               aria-describedby={passwordInvalid ? passwordErrId : undefined}
-              className={`field-control pr-24 ${passwordInvalid ? "user-invalid-fallback" : ""}`}
+              className={`field-control pr-28 ${passwordInvalid ? "user-invalid-fallback" : ""}`}
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-pressed={showPassword}
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded-[4px] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              className="absolute inset-y-0 right-0 inline-flex min-h-11 items-center justify-center rounded-r-[6px] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
             >
               {showPassword ? "Sembunyikan" : "Tampilkan"}
             </button>

@@ -91,12 +91,12 @@ export function ModalDialog({
     >
       <div className="flex items-start justify-between gap-4 border-b border-[var(--border-default)] px-5 py-4">
         <div>
-          <h1
+          <h2
             id={titleId}
             className="font-display text-xl font-semibold tracking-wide text-[var(--text-primary)] uppercase"
           >
             {title}
-          </h1>
+          </h2>
           {description && (
             <p id={descId} className="mt-1 text-xs text-[var(--text-muted)]">
               {description}

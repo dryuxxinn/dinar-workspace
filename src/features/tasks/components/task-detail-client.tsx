@@ -483,7 +483,7 @@ export function TaskDetailClient({
                       type="button"
                       onClick={() => handleDeleteChecklist(item.id)}
                       aria-label={`Hapus checklist ${item.title}`}
-                      className="rounded-[4px] px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                      className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                     >
                       Hapus
                     </button>
@@ -556,7 +556,7 @@ export function TaskDetailClient({
                       <button
                         type="button"
                         onClick={() => handleDeleteResource(resource.id)}
-                        className="rounded-[4px] px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                       >
                         Hapus
                       </button>
@@ -752,7 +752,7 @@ export function TaskDetailClient({
                           <button
                             type="button"
                             onClick={() => handleSetPrimary(assignee.user_id)}
-                            className="rounded-[4px] border border-[var(--border-default)] px-2 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                            className="inline-flex min-h-11 items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                           >
                             Set Utama
                           </button>
@@ -760,7 +760,7 @@ export function TaskDetailClient({
                         <button
                           type="button"
                           onClick={() => handleRemoveAssignment(assignee.user_id)}
-                          className="rounded-[4px] px-2 py-1 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                          className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                         >
                           Lepas
                         </button>

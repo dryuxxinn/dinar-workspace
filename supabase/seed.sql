@@ -1,17 +1,31 @@
--- Seed data template for DinarKR Media Workspace (Development / Local only)
--- Prerequisites: Create matching accounts in Supabase Auth first (or via Admin API),
--- then replace the UUID placeholders below with actual auth.users IDs before running.
+-- Seed helper for DinarKR Media Workspace (Development / Local)
+-- Step 1: Create the users in Supabase Dashboard -> Authentication -> Users -> Add user
+--         (check "Auto Confirm User"), OR run `scripts/seed-users.mjs`.
+-- Step 2: Run this SQL to sync all existing auth.users into public.profiles using their real UUIDs.
 
--- Example profiles matching the DinarKR Media Workspace team:
--- INSERT INTO public.profiles (id, full_name, email, role, is_active) VALUES
---   ('00000000-0000-0000-0000-000000000001', 'DinarKR', 'head@dinarkr.internal', 'head_of_media', true),
---   ('00000000-0000-0000-0000-000000000002', 'Hans',    'hans@dinarkr.internal', 'creative', true),
---   ('00000000-0000-0000-0000-000000000003', 'Alel',    'alel@dinarkr.internal', 'creative', true),
---   ('00000000-0000-0000-0000-000000000004', 'Salas',   'salas@dinarkr.internal', 'creative', true),
---   ('00000000-0000-0000-0000-000000000005', 'Salwa',   'salwa@dinarkr.internal', 'creative', true),
---   ('00000000-0000-0000-0000-000000000006', 'Ara',     'ara@dinarkr.internal', 'creative', true)
--- ON CONFLICT (id) DO NOTHING;
-
--- Note: For local Supabase development with Docker, you can also run the provided
--- admin bootstrap script or create users in Supabase Studio (http://localhost:54323)
--- and insert their corresponding profiles with role 'head_of_media' or 'creative'.
+INSERT INTO public.profiles (id, full_name, email, role, is_active)
+SELECT
+  u.id,
+  CASE lower(u.email)
+    WHEN 'head@dinarkr.internal' THEN 'DinarKR'
+    WHEN 'hans@dinarkr.internal' THEN 'Hans'
+    WHEN 'alel@dinarkr.internal' THEN 'Alel'
+    WHEN 'salas@dinarkr.internal' THEN 'Salas'
+    WHEN 'salwa@dinarkr.internal' THEN 'Salwa'
+    WHEN 'ara@dinarkr.internal' THEN 'Ara'
+    ELSE initcap(split_part(u.email, '@', 1))
+  END AS full_name,
+  u.email,
+  CASE
+    WHEN lower(u.email) = 'head@dinarkr.internal' THEN 'head_of_media'
+    ELSE 'creative'
+  END AS role,
+  true AS is_active
+FROM auth.users u
+WHERE u.email IS NOT NULL
+ON CONFLICT (id) DO UPDATE
+SET
+  full_name = EXCLUDED.full_name,
+  email = EXCLUDED.email,
+  role = EXCLUDED.role,
+  is_active = EXCLUDED.is_active;
