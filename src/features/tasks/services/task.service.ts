@@ -5,10 +5,12 @@ import {
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
 import {
-  isEmailNotificationConfigured,
   notifyUserByEmailIfEnabled,
+  notifyUsersByEmailIfEnabled,
+  scheduleEmailDispatch,
 } from "@/lib/notifications/email-notifier";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { formatDateTime } from "@/lib/utils/format";
 import { buildPagination, uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
 import {
@@ -221,29 +223,24 @@ export async function createTask(rawInput: unknown): Promise<TaskRow> {
     throw mapPostgresError(error ?? { message: "Create task failed" });
   }
 
-  if (
-    isEmailNotificationConfigured() &&
-    input.assignee_ids &&
-    input.assignee_ids.length > 0
-  ) {
-    try {
-      const admin = createAdminSupabaseClient();
-      await Promise.all(
-        input.assignee_ids
-          .filter((assigneeId) => assigneeId !== profile.id)
-          .map((assigneeId) =>
-            notifyUserByEmailIfEnabled({
-              supabaseAdmin: admin,
-              userId: assigneeId,
-              category: "assigned",
-              subject: `[DinarKR] Tugas baru ditugaskan: ${data.title}`,
-              text: `${profile.full_name} menugaskan Anda pada tugas "${data.title}". Silakan buka DinarKR Media Workspace untuk membaca brief dan jadwalnya.`,
-            })
-          )
-      );
-    } catch {
-      // Non-fatal: task creation already committed atomically.
-    }
+  if (input.assignee_ids && input.assignee_ids.length > 0) {
+    const dueSummary = data.due_date
+      ? `\n\nDeadline produksi: ${formatDateTime(data.due_date)}`
+      : "";
+    const assigneeIds = [...input.assignee_ids];
+    scheduleEmailDispatch(async () => {
+      await notifyUsersByEmailIfEnabled({
+        supabaseAdmin: createAdminSupabaseClient(),
+        userIds: assigneeIds,
+        excludeUserId: profile.id,
+        category: "assigned",
+        subject: `[DinarKR] Tugas baru ditugaskan: ${data.title}`,
+        title: `Tugas baru: ${data.title}`,
+        text: `${profile.full_name} menugaskan Anda pada tugas "${data.title}".${dueSummary}\n\nSilakan buka workspace untuk membaca brief dan checklist pelaksanaan.`,
+        actionPath: `/tasks/${data.id}`,
+        ctaLabel: "Buka Tugas",
+      });
+    });
   }
 
   return data;
@@ -283,6 +280,42 @@ export async function updateTask(
     entityId: id,
     action: "task_updated",
     details: { title: data.title, priority: data.priority },
+  });
+
+  scheduleEmailDispatch(async () => {
+    const admin = createAdminSupabaseClient();
+    const { data: assignments } = await admin
+      .from("task_assignments")
+      .select("user_id")
+      .eq("task_id", id);
+
+    const recipientIds = (assignments ?? []).map((a) => a.user_id);
+    if (recipientIds.length === 0) return;
+
+    const changedFields: string[] = [];
+    if (input.title !== undefined) changedFields.push("judul");
+    if (input.description !== undefined) changedFields.push("brief");
+    if (input.priority !== undefined) changedFields.push("prioritas");
+    if (input.start_date !== undefined || input.due_date !== undefined || input.publish_at !== undefined) {
+      changedFields.push("jadwal/deadline");
+    }
+
+    const detailLine =
+      changedFields.length > 0
+        ? `Bagian yang diperbarui: ${changedFields.join(", ")}.`
+        : "Detail tugas telah diperbarui.";
+
+    await notifyUsersByEmailIfEnabled({
+      supabaseAdmin: admin,
+      userIds: recipientIds,
+      excludeUserId: profile.id,
+      category: "assigned",
+      subject: `[DinarKR] Pembaruan tugas: ${data.title}`,
+      title: `Tugas diperbarui: ${data.title}`,
+      text: `${profile.full_name} memperbarui tugas "${data.title}". ${detailLine}`,
+      actionPath: `/tasks/${id}`,
+      ctaLabel: "Lihat Perubahan",
+    });
   });
 
   return data;
@@ -357,34 +390,87 @@ export async function assignTaskMembers(
     throw mapPostgresError(insertError);
   }
 
-  if (input.primary_assignee_id) {
+  const assignedIds = [...input.user_ids];
+  const primaryAssignedId = input.primary_assignee_id ?? null;
+
+  let finalAssignments: TaskAssignmentRow[] = [];
+
+  if (primaryAssignedId) {
     const { data: updated, error: primaryError } = await supabase.rpc(
       "set_primary_task_assignee",
       {
         p_task_id: id,
-        p_user_id: input.primary_assignee_id,
+        p_user_id: primaryAssignedId,
       }
     );
     if (primaryError) throw mapPostgresError(primaryError);
-    return updated ?? [];
+    finalAssignments = updated ?? [];
+  } else {
+    await recordActivityLog({
+      supabase,
+      entityType: "task",
+      entityId: id,
+      action: "task_assigned",
+      details: { user_ids: assignedIds },
+    });
+
+    const { data, error } = await supabase
+      .from("task_assignments")
+      .select("*")
+      .eq("task_id", id)
+      .order("is_primary", { ascending: false });
+
+    if (error) throw mapPostgresError(error);
+    finalAssignments = data ?? [];
   }
 
-  await recordActivityLog({
-    supabase,
-    entityType: "task",
-    entityId: id,
-    action: "task_assigned",
-    details: { user_ids: input.user_ids },
+  // Notify newly assigned members via in-app notification + background email
+  scheduleEmailDispatch(async () => {
+    const admin = createAdminSupabaseClient();
+    const { data: taskRow } = await admin
+      .from("tasks")
+      .select("id, title, due_date")
+      .eq("id", id)
+      .maybeSingle();
+
+    const taskTitle = taskRow?.title ?? "Tugas produksi";
+    const dueInfo = taskRow?.due_date
+      ? `\n\nDeadline produksi: ${formatDateTime(taskRow.due_date)}`
+      : "";
+
+    const otherRecipients = assignedIds.filter((uid) => uid !== userId);
+    if (otherRecipients.length > 0) {
+      await admin
+        .from("notifications")
+        .insert(
+          otherRecipients.map((recipientId) => ({
+            user_id: recipientId,
+            title: `Anda ditugaskan pada "${taskTitle}"`,
+            message: `${profile.full_name} menugaskan Anda sebagai PIC${
+              recipientId === primaryAssignedId ? " Utama" : ""
+            } pada tugas "${taskTitle}".`,
+            type: "task_assigned",
+            reference_type: "task",
+            reference_id: id,
+          }))
+        )
+        .then(undefined, () => undefined);
+    }
+
+    await notifyUsersByEmailIfEnabled({
+      supabaseAdmin: admin,
+      userIds: assignedIds,
+      excludeUserId: userId,
+      category: "assigned",
+      subject: `[DinarKR] Penugasan tugas baru: ${taskTitle}`,
+      title: `Anda ditugaskan pada "${taskTitle}"`,
+      text: `${profile.full_name} menugaskan Anda sebagai PIC pada tugas "${taskTitle}".${dueInfo}`,
+      actionPath: `/tasks/${id}`,
+      ctaLabel: "Buka Tugas",
+    });
   });
 
-  const { data, error } = await supabase
-    .from("task_assignments")
-    .select("*")
-    .eq("task_id", id)
-    .order("is_primary", { ascending: false });
-
-  if (error) throw mapPostgresError(error);
-  return data ?? [];
+  return finalAssignments;
 }
 
 export async function setPrimaryTaskAssignee(
@@ -396,7 +482,7 @@ export async function setPrimaryTaskAssignee(
   const targetUserId = uuidSchema.parse(memberUserId);
   setPrimaryAssigneeSchema.parse(rawInput);
 
-  const { supabase, profile } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
   assertHeadOfMedia(profile);
 
   const { data, error } = await supabase.rpc("set_primary_task_assignee", {
@@ -405,6 +491,30 @@ export async function setPrimaryTaskAssignee(
   });
 
   if (error) throw mapPostgresError(error);
+
+  if (targetUserId !== userId) {
+    scheduleEmailDispatch(async () => {
+      const admin = createAdminSupabaseClient();
+      const { data: taskRow } = await admin
+        .from("tasks")
+        .select("id, title")
+        .eq("id", id)
+        .maybeSingle();
+
+      const taskTitle = taskRow?.title ?? "Tugas produksi";
+      await notifyUserByEmailIfEnabled({
+        supabaseAdmin: admin,
+        userId: targetUserId,
+        category: "assigned",
+        subject: `[DinarKR] Anda ditetapkan sebagai PIC Utama: ${taskTitle}`,
+        title: `PIC Utama untuk "${taskTitle}"`,
+        text: `${profile.full_name} menetapkan Anda sebagai PIC Utama pada tugas "${taskTitle}".`,
+        actionPath: `/tasks/${id}`,
+        ctaLabel: "Buka Tugas",
+      });
+    });
+  }
+
   return data ?? [];
 }
 

@@ -5,7 +5,10 @@ import {
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { notifyUserByEmailIfEnabled } from "@/lib/notifications/email-notifier";
+import {
+  notifyUsersByEmailIfEnabled,
+  scheduleEmailDispatch,
+} from "@/lib/notifications/email-notifier";
 import { uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
 import {
@@ -148,17 +151,20 @@ export async function addTaskComment(
 
       await admin.from("notifications").insert(rows);
 
-      await Promise.all(
-        Array.from(recipientIds).map((recipientId) =>
-          notifyUserByEmailIfEnabled({
-            supabaseAdmin: admin,
-            userId: recipientId,
-            category: "qc",
-            subject: `[DinarKR] Komentar baru pada tugas: ${task.title}`,
-            text: `${profile.full_name} menambahkan komentar pada tugas "${task.title}":\n\n"${preview}"`,
-          })
-        )
-      );
+      const recipients = Array.from(recipientIds);
+      scheduleEmailDispatch(async () => {
+        await notifyUsersByEmailIfEnabled({
+          supabaseAdmin: createAdminSupabaseClient(),
+          userIds: recipients,
+          excludeUserId: userId,
+          category: "qc",
+          subject: `[DinarKR] Komentar baru pada tugas: ${task.title}`,
+          title: `Komentar baru pada "${task.title}"`,
+          text: `${profile.full_name} menambahkan komentar:\n\n"${preview}"`,
+          actionPath: `/tasks/${id}`,
+          ctaLabel: "Balas Komentar",
+        });
+      });
     }
   } catch {
     // Non-fatal: comment is already persisted safely.
@@ -229,7 +235,7 @@ export async function uploadTaskFile(
   file: File
 ): Promise<StorageFileWithUploader> {
   const id = uuidSchema.parse(taskId);
-  const { supabase, userId } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
 
   if (!file || typeof file.arrayBuffer !== "function") {
     throw new AppError("VALIDATION_ERROR", "File unggahan tidak ditemukan.", 422);
@@ -258,7 +264,7 @@ export async function uploadTaskFile(
 
   const { data: task, error: taskError } = await supabase
     .from("tasks")
-    .select("id, title")
+    .select("id, title, task_assignments(user_id)")
     .eq("id", id)
     .is("archived_at", null)
     .single();
@@ -331,6 +337,58 @@ export async function uploadTaskFile(
       size_bytes: created.size_bytes,
     },
   });
+
+  try {
+    const admin = createAdminSupabaseClient();
+    const recipientIds = new Set<string>();
+    const assignments = (task.task_assignments ?? []) as Array<{ user_id: string }>;
+    for (const assignment of assignments) {
+      if (assignment.user_id !== userId) {
+        recipientIds.add(assignment.user_id);
+      }
+    }
+
+    if (!isHeadOfMediaRole(profile.role)) {
+      const { data: heads } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("role", "head_of_media")
+        .eq("is_active", true);
+      for (const head of heads ?? []) {
+        if (head.id !== userId) recipientIds.add(head.id);
+      }
+    }
+
+    if (recipientIds.size > 0) {
+      const recipients = Array.from(recipientIds);
+      await admin.from("notifications").insert(
+        recipients.map((recipientId) => ({
+          user_id: recipientId,
+          title: `File baru diunggah pada "${task.title}"`,
+          message: `${profile.full_name} mengunggah file "${created.file_name}".`,
+          type: "file_uploaded",
+          reference_type: "task",
+          reference_id: id,
+        }))
+      );
+
+      scheduleEmailDispatch(async () => {
+        await notifyUsersByEmailIfEnabled({
+          supabaseAdmin: createAdminSupabaseClient(),
+          userIds: recipients,
+          excludeUserId: userId,
+          category: "qc",
+          subject: `[DinarKR] File baru diunggah: ${task.title}`,
+          title: `File baru pada "${task.title}"`,
+          text: `${profile.full_name} mengunggah lampiran "${created.file_name}" pada tugas "${task.title}".`,
+          actionPath: `/tasks/${id}`,
+          ctaLabel: "Lihat Lampiran Tugas",
+        });
+      });
+    }
+  } catch {
+    // Non-fatal: file upload already succeeded.
+  }
 
   return created as unknown as StorageFileWithUploader;
 }

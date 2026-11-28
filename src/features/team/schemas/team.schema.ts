@@ -41,5 +41,24 @@ export const updateTeamMemberSchema = z
     }
   );
 
+export const resetTeamMemberPasswordSchema = z
+  .object({
+    new_password: z
+      .string()
+      .min(8, "Password baru minimal 8 karakter.")
+      .max(128, "Password maksimal 128 karakter."),
+    confirm_password: z
+      .string()
+      .min(8, "Konfirmasi password minimal 8 karakter.")
+      .max(128, "Konfirmasi password maksimal 128 karakter."),
+  })
+  .refine((data) => data.new_password === data.confirm_password, {
+    message: "Konfirmasi password tidak cocok dengan password baru.",
+    path: ["confirm_password"],
+  });
+
 export type CreateTeamMemberInput = z.infer<typeof createTeamMemberSchema>;
 export type UpdateTeamMemberInput = z.infer<typeof updateTeamMemberSchema>;
+export type ResetTeamMemberPasswordInput = z.infer<
+  typeof resetTeamMemberPasswordSchema
+>;

@@ -19,7 +19,7 @@ import type {
 } from "@/types/database.types";
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: UpdateNotificationPreferencesInput = {
-  email_enabled: false,
+  email_enabled: true,
   email_on_assigned: true,
   email_on_qc: true,
   email_on_deadline: true,
@@ -283,7 +283,10 @@ export async function runDeadlineRemindersJob(): Promise<{
       userId: item.user_id,
       category: "deadline",
       subject: `[DinarKR] ${item.title}`,
+      title: item.title,
       text: item.message,
+      actionPath: `/tasks/${item.reference_id}`,
+      ctaLabel: "Buka Tugas",
     });
     if (emailResult.sent) {
       emailsSent += 1;
@@ -294,5 +297,48 @@ export async function runDeadlineRemindersJob(): Promise<{
     checked_tasks: tasks.length,
     notifications_created: pendingInserts.length,
     emails_sent: emailsSent,
+  };
+}
+
+export async function sendTestNotificationEmail(): Promise<{
+  sent: boolean;
+  recipient_email: string;
+  message_id?: string;
+}> {
+  const { profile } = await requireAuthenticatedContext();
+
+  if (!isEmailNotificationConfigured()) {
+    throw new AppError(
+      "SERVICE_UNAVAILABLE",
+      "Layanan email Resend belum dikonfigurasi. Lengkapi RESEND_API_KEY dan NOTIFICATION_FROM_EMAIL di Vercel / .env.local.",
+      503
+    );
+  }
+
+  const admin = createAdminSupabaseClient();
+  const result = await notifyUserByEmailIfEnabled({
+    supabaseAdmin: admin,
+    userId: profile.id,
+    category: "security",
+    subject: "[DinarKR] Email uji coba notifikasi berhasil",
+    title: "Koneksi Notifikasi Email Resend Aktif",
+    text: `Email ini dikirim atas permintaan Anda dari menu Pengaturan untuk memastikan pengiriman notifikasi ke ${profile.email} berjalan normal.`,
+    actionPath: "/dashboard",
+    ctaLabel: "Buka Dashboard",
+    bypassPreferences: true,
+  });
+
+  if (!result.sent) {
+    throw new AppError(
+      "SERVICE_UNAVAILABLE",
+      `Pengiriman email uji coba gagal (${result.errorDetail ?? result.skippedReason ?? "unknown"}). Pastikan domain Resend sudah Verified dan email penerima valid.`,
+      502
+    );
+  }
+
+  return {
+    sent: true,
+    recipient_email: profile.email,
+    message_id: result.messageId,
   };
 }

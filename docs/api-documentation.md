@@ -945,6 +945,8 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 |---|---|---|---|
 | `POST` | `/api/team/members` | `head_of_media` | Membuat akun Auth + profil anggota baru (rate-limited) |
 | `PATCH` | `/api/team/members/[userId]` | `head_of_media` | Ubah nama, role, atau status aktif/nonaktif dengan proteksi akun sendiri & Head terakhir |
+| `POST` | `/api/team/members/[userId]/password` | `head_of_media` | Mengubah password anggota tim lain (rate-limited, audit trail tanpa menyimpan password) |
+| `POST` | `/api/brief-templates/seed` | `head_of_media` | Memuat 6 preset template standar DinarKR secara idempoten |
 | `GET` | `/api/tasks/[taskId]/comments` | Scoped | Membaca daftar komentar pada tugas |
 | `POST` | `/api/tasks/[taskId]/comments` | Scoped | Mengirim komentar baru, mencatat audit log, dan memicu notifikasi (rate-limited) |
 | `DELETE` | `/api/tasks/[taskId]/comments/[commentId]` | Pemilik / Head | Menghapus komentar |
@@ -954,5 +956,6 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 | `DELETE` | `/api/tasks/[taskId]/files/[fileId]` | Pengunggah / Head | Menghapus objek di Storage dan baris metadata `storage_files` |
 | `GET` | `/api/notifications/preferences` | Authenticated | Membaca preferensi notifikasi email pengguna |
 | `PATCH` | `/api/notifications/preferences` | Authenticated | Memperbarui preferensi notifikasi email pengguna |
+| `POST` | `/api/notifications/test-email` | Authenticated | Mengirim email uji coba Resend ke email akun yang sedang login (rate-limited 3x / 5 menit) |
 | `GET` | `/api/cron/deadline-reminders` | Bearer `CRON_SECRET` | Job pengingat deadline H-1 yang idempoten (in-app + email opsional) |
 | `GET` / `POST` / `PATCH` / `DELETE` | `/api/timeline/dependencies*`, `/api/brief-templates*` | Scoped / Head | Manajemen dependensi timeline dan template brief |

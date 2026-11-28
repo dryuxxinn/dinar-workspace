@@ -48,7 +48,7 @@ ON CONFLICT (id) DO NOTHING;
 -- ============================================================================
 CREATE TABLE IF NOT EXISTS public.notification_preferences (
   user_id UUID PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE,
-  email_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  email_enabled BOOLEAN NOT NULL DEFAULT TRUE,
   email_on_assigned BOOLEAN NOT NULL DEFAULT TRUE,
   email_on_qc BOOLEAN NOT NULL DEFAULT TRUE,
   email_on_deadline BOOLEAN NOT NULL DEFAULT TRUE,

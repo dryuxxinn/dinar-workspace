@@ -82,8 +82,22 @@ test.describe("Negative Authentication & Authorization Checks", () => {
     });
     expect([401, 503]).toContain(teamCreateRes.status());
 
+    const passwordResetRes = await request.post(
+      `/api/team/members/${SAMPLE_UUID}/password`,
+      {
+        data: {
+          new_password: "NewPassword123!",
+          confirm_password: "NewPassword123!",
+        },
+      }
+    );
+    expect([401, 503]).toContain(passwordResetRes.status());
+
     const cronRes = await request.get("/api/cron/deadline-reminders");
     expect([401, 503]).toContain(cronRes.status());
+
+    const testEmailRes = await request.post("/api/notifications/test-email");
+    expect([401, 503]).toContain(testEmailRes.status());
   });
 });
 

@@ -8,8 +8,23 @@ import {
 import { AppError } from "@/lib/errors/app-error";
 import {
   createTeamMemberSchema,
+  resetTeamMemberPasswordSchema,
   updateTeamMemberSchema,
 } from "@/features/team/schemas/team.schema";
+import {
+  getTimelinePhaseForStatus,
+  groupTasksByTimelinePhase,
+  TIMELINE_PHASES,
+} from "@/features/timeline/utils/phases";
+import {
+  DEFAULT_DINARKR_TEMPLATES,
+  extractBriefPreviewLines,
+  toVirtualPresetRows,
+} from "@/features/brief-templates/constants/default-templates";
+import {
+  escapeHtml,
+  renderWorkspaceEmailHtml,
+} from "@/lib/notifications/email-notifier";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -160,5 +175,94 @@ describe("Team, Collaboration & Notification Preference Schemas", () => {
     });
     expect(pref.email_enabled).toBe(true);
     expect(pref.email_on_qc).toBe(false);
+  });
+});
+
+describe("Timeline Phases, Standard Brief Presets & Password Reset Schema", () => {
+  it("groups tasks accurately across the 5 operational timeline phases", () => {
+    expect(TIMELINE_PHASES).toHaveLength(5);
+    expect(getTimelinePhaseForStatus("brief")).toBe("persiapan");
+    expect(getTimelinePhaseForStatus("in_production")).toBe("produksi");
+    expect(getTimelinePhaseForStatus("revision")).toBe("produksi");
+    expect(getTimelinePhaseForStatus("in_review")).toBe("pascaproduksi");
+    expect(getTimelinePhaseForStatus("approved")).toBe("pascaproduksi");
+    expect(getTimelinePhaseForStatus("ready_to_publish")).toBe("publikasi");
+    expect(getTimelinePhaseForStatus("completed")).toBe("selesai");
+    expect(getTimelinePhaseForStatus("cancelled")).toBeNull();
+
+    const grouped = groupTasksByTimelinePhase([
+      { id: "1", status: "brief" as const },
+      { id: "2", status: "in_production" as const },
+      { id: "3", status: "revision" as const },
+      { id: "4", status: "in_review" as const },
+      { id: "5", status: "ready_to_publish" as const },
+      { id: "6", status: "completed" as const },
+      { id: "7", status: "cancelled" as const },
+    ]);
+
+    expect(grouped.find((g) => g.id === "persiapan")?.items).toHaveLength(1);
+    expect(grouped.find((g) => g.id === "produksi")?.items).toHaveLength(2);
+    expect(grouped.find((g) => g.id === "pascaproduksi")?.items).toHaveLength(1);
+    expect(grouped.find((g) => g.id === "publikasi")?.items).toHaveLength(1);
+    expect(grouped.find((g) => g.id === "selesai")?.items).toHaveLength(1);
+  });
+
+  it("provides 6 standard DinarKR brief presets with 4-line preview extraction", () => {
+    expect(DEFAULT_DINARKR_TEMPLATES).toHaveLength(6);
+    const virtualRows = toVirtualPresetRows();
+    expect(virtualRows).toHaveLength(6);
+    expect(virtualRows[0]?.name).toBe("Brief desain");
+    expect(virtualRows[5]?.name).toBe("Recap acara");
+
+    for (const row of virtualRows) {
+      const preview = extractBriefPreviewLines(row.brief_body, 4);
+      expect(preview).toHaveLength(4);
+      expect(Array.isArray(row.default_checklists)).toBe(true);
+    }
+  });
+
+  it("validates resetTeamMemberPasswordSchema length and password confirmation match", () => {
+    const valid = resetTeamMemberPasswordSchema.parse({
+      new_password: "PasswordBaru2026!",
+      confirm_password: "PasswordBaru2026!",
+    });
+    expect(valid.new_password).toBe("PasswordBaru2026!");
+
+    expect(() =>
+      resetTeamMemberPasswordSchema.parse({
+        new_password: "PasswordBaru2026!",
+        confirm_password: "BerbedaPassword!",
+      })
+    ).toThrow();
+
+    expect(() =>
+      resetTeamMemberPasswordSchema.parse({
+        new_password: "short",
+        confirm_password: "short",
+      })
+    ).toThrow();
+  });
+});
+
+describe("Branded HTML Email Renderer (Resend)", () => {
+  it("escapes HTML special characters and renders CTA link safely", () => {
+    expect(escapeHtml(`<script>alert("x")</script> & 'y'`)).toBe(
+      "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;"
+    );
+
+    const html = renderWorkspaceEmailHtml({
+      recipientName: "Salwa <Designer>",
+      categoryLabel: "Penugasan & Pembaruan Tugas",
+      title: "Tugas baru: Reels & Poster",
+      message: "Brief siap dikerjakan.\n\nDeadline: Besok 17.00 WIB",
+      ctaLabel: "Buka Tugas",
+      ctaUrl: "https://dinar-workspace.vercel.app/tasks/123",
+    });
+
+    expect(html).toContain("Salwa &lt;Designer&gt;");
+    expect(html).toContain("Tugas baru: Reels &amp; Poster");
+    expect(html).toContain("https://dinar-workspace.vercel.app/tasks/123");
+    expect(html).toContain("Buka Tugas");
+    expect(html).not.toContain("<Designer>");
   });
 });

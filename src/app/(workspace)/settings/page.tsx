@@ -21,6 +21,7 @@ export default async function SettingsPage() {
         initialPreferences={notifPrefState.preferences}
         migrationPending={notifPrefState.migrationPending}
         emailProviderConfigured={notifPrefState.emailProviderConfigured}
+        userEmail={profile.email}
       />
     </div>
   );

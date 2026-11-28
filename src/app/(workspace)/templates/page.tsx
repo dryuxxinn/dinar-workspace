@@ -11,13 +11,29 @@ export const metadata: Metadata = {
 };
 
 export default async function BriefTemplatesPage() {
-  const { profile } = await requireAuthenticatedContext();
-  const result = await listBriefTemplates();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  const isHead = isHeadOfMediaRole(profile.role);
+
+  const [result, projectsRes, creativesRes] = await Promise.all([
+    listBriefTemplates(),
+    supabase
+      .from("projects")
+      .select("id, name")
+      .is("archived_at", null)
+      .order("name", { ascending: true }),
+    supabase
+      .from("profiles")
+      .select("id, full_name, email")
+      .eq("is_active", true)
+      .order("full_name", { ascending: true }),
+  ]);
 
   return (
     <BriefTemplatesClient
       initialTemplates={result.data}
-      isHeadOfMedia={isHeadOfMediaRole(profile.role)}
+      projects={projectsRes.data ?? []}
+      creatives={creativesRes.data ?? []}
+      isHeadOfMedia={isHead}
       migrationPending={result.migrationPending}
     />
   );

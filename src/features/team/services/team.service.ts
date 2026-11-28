@@ -5,10 +5,15 @@ import {
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import {
+  notifyUserByEmailIfEnabled,
+  scheduleEmailDispatch,
+} from "@/lib/notifications/email-notifier";
 import { isTaskOverdue } from "@/lib/utils/format";
 import { uuidSchema } from "@/lib/validations/common";
 import {
   createTeamMemberSchema,
+  resetTeamMemberPasswordSchema,
   updateTeamMemberSchema,
 } from "@/features/team/schemas/team.schema";
 import { recordActivityLog } from "@/features/activity-logs";
@@ -181,6 +186,20 @@ export async function createTeamMember(rawInput: unknown): Promise<ProfileRow> {
     },
   });
 
+  scheduleEmailDispatch(async () => {
+    await notifyUserByEmailIfEnabled({
+      supabaseAdmin: createAdminSupabaseClient(),
+      userId: createdProfile.id,
+      category: "security",
+      subject: "[DinarKR] Akun Media Workspace Anda telah aktif",
+      title: "Selamat datang di DinarKR Media Workspace",
+      text: `${profile.full_name} telah membuat akun workspace untuk Anda dengan email ${createdProfile.email}. Silakan masuk menggunakan kredensial awal yang disampaikan oleh Head of Media.`,
+      actionPath: "/login",
+      ctaLabel: "Masuk ke Workspace",
+      bypassPreferences: true,
+    });
+  });
+
   return createdProfile;
 }
 
@@ -309,4 +328,93 @@ export async function updateTeamMember(
   });
 
   return updatedProfile;
+}
+
+export async function resetTeamMemberPassword(
+  rawTargetUserId: string,
+  rawInput: unknown
+): Promise<{ user_id: string; full_name: string; email: string }> {
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const targetUserId = uuidSchema.parse(rawTargetUserId);
+  const input = resetTeamMemberPasswordSchema.parse(rawInput);
+
+  if (targetUserId === userId) {
+    throw new AppError(
+      "WORKFLOW_CONFLICT",
+      "Fitur ini khusus untuk mengubah password anggota tim lain.",
+      409
+    );
+  }
+
+  const admin = createAdminSupabaseClient();
+
+  const { data: targetProfile, error: lookupError } = await admin
+    .from("profiles")
+    .select("id, full_name, email")
+    .eq("id", targetUserId)
+    .maybeSingle();
+
+  if (lookupError) throw mapPostgresError(lookupError);
+  if (!targetProfile) {
+    throw new AppError("NOT_FOUND", "Anggota tim tidak ditemukan.", 404);
+  }
+
+  const { error: authError } = await admin.auth.admin.updateUserById(
+    targetUserId,
+    { password: input.new_password }
+  );
+
+  if (authError) {
+    throw new AppError(
+      "DATABASE_ERROR",
+      "Gagal memperbarui password pada layanan autentikasi Supabase.",
+      500
+    );
+  }
+
+  // Never log the password value itself in activity_logs
+  await recordActivityLog({
+    supabase,
+    entityType: "profile",
+    entityId: targetProfile.id,
+    action: "password_reset_by_head",
+    details: {
+      full_name: targetProfile.full_name,
+      email: targetProfile.email,
+    },
+  });
+
+  await admin
+    .from("notifications")
+    .insert({
+      user_id: targetProfile.id,
+      title: "Password akun diperbarui oleh Head of Media",
+      message: `${profile.full_name} telah memperbarui password akun Anda. Gunakan password baru yang diberikan saat login berikutnya.`,
+      type: "account_security",
+      reference_type: "profile",
+      reference_id: targetProfile.id,
+    })
+    .then(undefined, () => undefined);
+
+  scheduleEmailDispatch(async () => {
+    await notifyUserByEmailIfEnabled({
+      supabaseAdmin: createAdminSupabaseClient(),
+      userId: targetProfile.id,
+      category: "security",
+      subject: "[DinarKR] Password akun Anda telah diperbarui",
+      title: "Password akun diperbarui oleh Head of Media",
+      text: `${profile.full_name} telah memperbarui password akun DinarKR Media Workspace Anda. Silakan gunakan password baru yang disampaikan secara aman untuk login berikutnya.`,
+      actionPath: "/login",
+      ctaLabel: "Masuk ke Workspace",
+      bypassPreferences: true,
+    });
+  });
+
+  return {
+    user_id: targetProfile.id,
+    full_name: targetProfile.full_name,
+    email: targetProfile.email,
+  };
 }

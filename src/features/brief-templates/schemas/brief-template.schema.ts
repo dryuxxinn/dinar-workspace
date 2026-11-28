@@ -3,7 +3,12 @@ import { TASK_PRIORITIES } from "@/lib/constants/workspace";
 import type { BriefTemplateRow, Json } from "@/types/database.types";
 
 export const BRIEF_TEMPLATE_CATEGORIES = [
+  "Desain / Poster",
+  "Script / Naskah",
+  "Koordinasi / Liputan",
   "Video / Reels",
+  "Awarding / Carousel",
+  "Recap / Reels",
   "Desain / Carousel",
   "Liputan Event",
   "Campaign / Promosi",

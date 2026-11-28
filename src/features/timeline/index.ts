@@ -7,6 +7,14 @@ export {
 } from "./schemas/timeline.schema";
 
 export {
+  TIMELINE_PHASES,
+  getTimelinePhaseForStatus,
+  groupTasksByTimelinePhase,
+  type TimelinePhaseId,
+  type TimelinePhaseConfig,
+} from "./utils/phases";
+
+export {
   getTimelineData,
   addTaskDependency,
   removeTaskDependency,

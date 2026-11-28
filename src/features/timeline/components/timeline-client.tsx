@@ -4,6 +4,8 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
   TASK_STATUSES,
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
@@ -12,6 +14,7 @@ import {
   DEPENDENCY_TYPE_LABELS,
   wouldCreateDependencyCycle,
 } from "@/features/timeline/schemas/timeline.schema";
+import { TimelinePhaseBoard } from "@/features/timeline/components/timeline-phase-board";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -36,6 +39,7 @@ interface TimelineClientProps {
   migrationPending: boolean;
 }
 
+type ViewMode = "phases" | "gantt";
 type RangeDays = 14 | 30 | 60;
 type GroupMode = "project" | "pic";
 
@@ -77,8 +81,11 @@ export function TimelineClient({
   migrationPending,
 }: TimelineClientProps) {
   const router = useRouter();
+  const searchInputId = useId();
   const projectFilterId = useId();
+  const picFilterId = useId();
   const statusFilterId = useId();
+  const priorityFilterId = useId();
   const depPredId = useId();
   const depSuccId = useId();
   const depTypeId = useId();
@@ -89,10 +96,14 @@ export function TimelineClient({
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
   const [dependencies, setDependencies] =
     useState<TaskDependencyRow[]>(initialDependencies);
+  const [viewMode, setViewMode] = useState<ViewMode>("phases");
   const [rangeDays, setRangeDays] = useState<RangeDays>(30);
   const [groupMode, setGroupMode] = useState<GroupMode>("project");
+  const [searchQuery, setSearchQuery] = useState("");
   const [projectFilter, setProjectFilter] = useState("all");
+  const [picFilter, setPicFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [priorityFilter, setPriorityFilter] = useState("all");
   const [onlyAtRisk, setOnlyAtRisk] = useState(false);
 
   const todayMs = useMemo(() => startOfDayUtc(new Date()), []);
@@ -140,12 +151,45 @@ export function TimelineClient({
     return map;
   }, [dependencies, taskById]);
 
+  const picOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const task of tasks) {
+      for (const assignment of task.task_assignments) {
+        if (assignment.profile) {
+          map.set(assignment.user_id, assignment.profile.full_name);
+        }
+      }
+    }
+    return Array.from(map.entries())
+      .map(([id, full_name]) => ({ id, full_name }))
+      .sort((a, b) => a.full_name.localeCompare(b.full_name, "id"));
+  }, [tasks]);
+
   const filteredTasks = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return tasks.filter((task) => {
+      if (q) {
+        const matchTitle = task.title.toLowerCase().includes(q);
+        const matchProject = task.project?.name.toLowerCase().includes(q) ?? false;
+        const matchPic = task.task_assignments.some((a) =>
+          a.profile?.full_name.toLowerCase().includes(q)
+        );
+        if (!matchTitle && !matchProject && !matchPic) return false;
+      }
       if (projectFilter !== "all" && task.project_id !== projectFilter) {
         return false;
       }
+      if (picFilter === "unassigned") {
+        if (task.task_assignments.length > 0) return false;
+      } else if (picFilter !== "all") {
+        if (!task.task_assignments.some((a) => a.user_id === picFilter)) {
+          return false;
+        }
+      }
       if (statusFilter !== "all" && task.status !== statusFilter) {
+        return false;
+      }
+      if (priorityFilter !== "all" && task.priority !== priorityFilter) {
         return false;
       }
       if (onlyAtRisk) {
@@ -155,7 +199,25 @@ export function TimelineClient({
       }
       return true;
     });
-  }, [tasks, projectFilter, statusFilter, onlyAtRisk, blockersByTask]);
+  }, [
+    tasks,
+    searchQuery,
+    projectFilter,
+    picFilter,
+    statusFilter,
+    priorityFilter,
+    onlyAtRisk,
+    blockersByTask,
+  ]);
+
+  function resetFilters() {
+    setSearchQuery("");
+    setProjectFilter("all");
+    setPicFilter("all");
+    setStatusFilter("all");
+    setPriorityFilter("all");
+    setOnlyAtRisk(false);
+  }
 
   const scheduledTasks = useMemo(
     () =>
@@ -368,19 +430,27 @@ export function TimelineClient({
         </div>
 
         {isHeadOfMedia && (
-          <button
-            type="button"
-            disabled={migrationPending}
-            onClick={() => {
-              setErrorMsg(null);
-              setSuccessMsg(null);
-              setDepModalOpen(true);
-            }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-50"
-          >
-            <WorkspaceIcon name="plus" size={16} />
-            <span>Atur dependensi ({dependencies.length})</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={migrationPending}
+              onClick={() => {
+                setErrorMsg(null);
+                setSuccessMsg(null);
+                setDepModalOpen(true);
+              }}
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>Dependensi ({dependencies.length})</span>
+            </button>
+            <Link
+              href="/tasks?new=1"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            >
+              <WorkspaceIcon name="plus" size={16} />
+              <span>Tambah tugas</span>
+            </Link>
+          </div>
         )}
       </div>
 
@@ -391,7 +461,7 @@ export function TimelineClient({
         >
           <p className="font-bold uppercase">Migrasi SQL 0014 Belum Dijalankan</p>
           <p className="mt-1">
-            Tampilan Gantt timeline tetap dapat digunakan. Untuk mengaktifkan penyimpanan relasi dependensi antar-tugas, jalankan file{" "}
+            Tampilan 5 fase dan Gantt timeline tetap dapat digunakan. Untuk mengaktifkan penyimpanan relasi dependensi antar-tugas, jalankan file{" "}
             <code>supabase/migrations/20261128001400_create_timeline_dependencies_and_brief_templates.sql</code>{" "}
             di Supabase SQL Editor.
           </p>
@@ -412,22 +482,26 @@ export function TimelineClient({
       {/* Controls & Filters */}
       <div className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Group mode tabs */}
-          <div role="tablist" aria-label="Kelompokkan timeline" className="flex gap-1.5">
+          {/* Hybrid View Switcher */}
+          <div
+            role="tablist"
+            aria-label="Mode tampilan timeline"
+            className="flex flex-wrap gap-1.5"
+          >
             {(
               [
-                { value: "project", label: "Per Proyek" },
-                { value: "pic", label: "Per PIC" },
+                { value: "phases", label: "Fase Produksi (5 Kolom)" },
+                { value: "gantt", label: "Gantt & Dependensi" },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.value}
                 type="button"
                 role="tab"
-                aria-selected={groupMode === opt.value}
-                onClick={() => setGroupMode(opt.value)}
-                className={`inline-flex h-11 items-center rounded-[6px] px-3.5 text-xs font-bold ${
-                  groupMode === opt.value
+                aria-selected={viewMode === opt.value}
+                onClick={() => setViewMode(opt.value)}
+                className={`inline-flex h-11 cursor-pointer items-center rounded-[6px] px-3.5 text-xs font-bold ${
+                  viewMode === opt.value
                     ? "bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                     : "border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 }`}
@@ -437,68 +511,119 @@ export function TimelineClient({
             ))}
           </div>
 
-          {/* Range zoom + Window navigation */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] p-1">
-              {([14, 30, 60] as const).map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  onClick={() => setRangeDays(days)}
-                  className={`inline-flex h-9 items-center rounded-[4px] px-2.5 text-xs font-bold ${
-                    rangeDays === days
-                      ? "bg-[var(--bg-subtle)] text-[var(--brand-primary)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {days} Hari
-                </button>
-              ))}
-            </div>
+          {/* Gantt-specific controls (group mode, zoom, pan) */}
+          {viewMode === "gantt" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                role="group"
+                aria-label="Kelompokkan Gantt"
+                className="flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] p-1"
+              >
+                {(
+                  [
+                    { value: "project", label: "Per Proyek" },
+                    { value: "pic", label: "Per PIC" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={groupMode === opt.value}
+                    onClick={() => setGroupMode(opt.value)}
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-bold ${
+                      groupMode === opt.value
+                        ? "bg-[var(--bg-subtle)] text-[var(--brand-primary)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setWindowStartMs((prev) => prev - Math.floor(rangeDays / 2) * MS_PER_DAY)
-                }
-                className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-              >
-                Mundur
-              </button>
-              <button
-                type="button"
-                onClick={() => setWindowStartMs(todayMs - 3 * MS_PER_DAY)}
-                className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-              >
-                Hari ini
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setWindowStartMs((prev) => prev + Math.floor(rangeDays / 2) * MS_PER_DAY)
-                }
-                className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-              >
-                Maju
-              </button>
+              <div className="flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] p-1">
+                {([14, 30, 60] as const).map((days) => (
+                  <button
+                    key={days}
+                    type="button"
+                    onClick={() => setRangeDays(days)}
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-bold ${
+                      rangeDays === days
+                        ? "bg-[var(--bg-subtle)] text-[var(--brand-primary)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {days} Hari
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setWindowStartMs(
+                      (prev) => prev - Math.floor(rangeDays / 2) * MS_PER_DAY
+                    )
+                  }
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  Mundur
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWindowStartMs(todayMs - 3 * MS_PER_DAY)}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  Hari ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setWindowStartMs(
+                      (prev) => prev + Math.floor(rangeDays / 2) * MS_PER_DAY
+                    )
+                  }
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  Maju
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
-        <div className="grid gap-3 border-t border-[var(--border-default)] pt-3 sm:grid-cols-3">
-          <div>
+        {/* Multi-criteria Filter Bar (inspired by reference) */}
+        <div className="grid gap-3 border-t border-[var(--border-default)] pt-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="lg:col-span-3">
+            <label
+              htmlFor={searchInputId}
+              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+            >
+              Cari tugas atau PIC
+            </label>
+            <input
+              id={searchInputId}
+              type="search"
+              placeholder="Cari judul, proyek, atau PIC..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="field-control min-h-11"
+            />
+          </div>
+
+          <div className="lg:col-span-2">
             <label
               htmlFor={projectFilterId}
               className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
             >
-              Filter proyek
+              Proyek
             </label>
             <select
               id={projectFilterId}
               value={projectFilter}
               onChange={(e) => setProjectFilter(e.target.value)}
-              className="field-control"
+              className="field-control min-h-11"
             >
               <option value="all">Semua proyek</option>
               {projects.map((p) => (
@@ -509,20 +634,43 @@ export function TimelineClient({
             </select>
           </div>
 
-          <div>
+          <div className="lg:col-span-2">
+            <label
+              htmlFor={picFilterId}
+              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+            >
+              PIC
+            </label>
+            <select
+              id={picFilterId}
+              value={picFilter}
+              onChange={(e) => setPicFilter(e.target.value)}
+              className="field-control min-h-11"
+            >
+              <option value="all">Semua PIC</option>
+              <option value="unassigned">Belum ditentukan</option>
+              {picOptions.map((member) => (
+                <option key={member.id} value={member.id}>
+                  {member.full_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
             <label
               htmlFor={statusFilterId}
               className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
             >
-              Filter status
+              Status
             </label>
             <select
               id={statusFilterId}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="field-control"
+              className="field-control min-h-11"
             >
-              <option value="all">Semua status aktif</option>
+              <option value="all">Semua status</option>
               {TASK_STATUSES.filter((s) => s !== "cancelled").map((s) => (
                 <option key={s} value={s}>
                   {TASK_STATUS_LABELS[s]}
@@ -531,32 +679,76 @@ export function TimelineClient({
             </select>
           </div>
 
-          <div className="flex items-end">
-            <label className="inline-flex min-h-11 items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-              <input
-                type="checkbox"
-                checked={onlyAtRisk}
-                onChange={(e) => setOnlyAtRisk(e.target.checked)}
-                className="h-4 w-4"
-              />
-              <span>Hanya tampilkan tugas terhambat / terlambat</span>
+          <div className="lg:col-span-2">
+            <label
+              htmlFor={priorityFilterId}
+              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+            >
+              Prioritas
             </label>
+            <select
+              id={priorityFilterId}
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              className="field-control min-h-11"
+            >
+              <option value="all">Semua prioritas</option>
+              {TASK_PRIORITIES.map((p) => (
+                <option key={p} value={p}>
+                  {TASK_PRIORITY_LABELS[p]}
+                </option>
+              ))}
+            </select>
           </div>
+
+          <div className="flex items-end lg:col-span-1">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+            <input
+              type="checkbox"
+              checked={onlyAtRisk}
+              onChange={(e) => setOnlyAtRisk(e.target.checked)}
+              className="h-4 w-4 cursor-pointer"
+            />
+            <span>Hanya tampilkan tugas terhambat / terlambat</span>
+          </label>
+          <span className="text-xs text-[var(--text-muted)]">
+            Menampilkan <strong className="text-[var(--text-primary)]">{filteredTasks.length}</strong> dari {tasks.length} tugas aktif
+          </span>
         </div>
       </div>
 
-      {/* Desktop Gantt View */}
-      {scheduledTasks.length === 0 ? (
+      {/* Mode 1: 5-Stage Phase Board (reference-aligned) | Mode 2: Gantt Chart */}
+      {viewMode === "phases" ? (
+        <TimelinePhaseBoard
+          tasks={filteredTasks}
+          totalCount={tasks.length}
+          blockersByTask={blockersByTask}
+          isHeadOfMedia={isHeadOfMedia}
+          onReschedule={openReschedule}
+        />
+      ) : scheduledTasks.length === 0 ? (
         <EmptyState
           title="Belum ada tugas terjadwal pada filter ini"
-          description="Tambahkan tanggal mulai, deadline, atau target tayang pada tugas agar tampil sebagai batang jadwal di timeline."
+          description="Tambahkan tanggal mulai, deadline, atau target tayang pada tugas agar tampil sebagai batang jadwal di mode Gantt, atau lihat semua tugas pada mode Fase Produksi."
           action={
-            <Link
-              href="/tasks"
-              className="inline-flex h-10 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
+            <button
+              type="button"
+              onClick={() => setViewMode("phases")}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
             >
-              Buka Board Produksi
-            </Link>
+              Lihat Fase Produksi (5 Kolom)
+            </button>
           }
         />
       ) : (

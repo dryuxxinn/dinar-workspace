@@ -50,6 +50,14 @@ export function TeamManagerClient({
   const [editSubmitting, setEditSubmitting] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
+  // Reset other member's password dialog state (Head of Media only)
+  const [passwordMember, setPasswordMember] = useState<TeamMemberDetail | null>(null);
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+
   const activeCount = members.filter((m) => m.profile.is_active).length;
   const inactiveCount = members.length - activeCount;
 
@@ -83,6 +91,74 @@ export function TeamManagerClient({
     setEditFullName(member.profile.full_name);
     setEditRole(member.profile.role);
     setEditIsActive(member.profile.is_active);
+  }
+
+  function openPasswordDialog(member: TeamMemberDetail) {
+    setPasswordError(null);
+    setPasswordMember(member);
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setShowResetPassword(false);
+  }
+
+  function closePasswordDialog() {
+    setPasswordMember(null);
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setShowResetPassword(false);
+    setPasswordError(null);
+  }
+
+  async function handleResetMemberPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!passwordMember) return;
+
+    setPasswordError(null);
+    setBannerSuccess(null);
+    setBannerError(null);
+
+    if (resetNewPassword.length < 8) {
+      setPasswordError("Password baru minimal 8 karakter.");
+      return;
+    }
+
+    if (resetNewPassword !== resetConfirmPassword) {
+      setPasswordError("Konfirmasi password tidak cocok dengan password baru.");
+      return;
+    }
+
+    setPasswordSubmitting(true);
+    try {
+      const response = await fetch(
+        `/api/team/members/${passwordMember.profile.id}/password`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            new_password: resetNewPassword,
+            confirm_password: resetConfirmPassword,
+          }),
+        }
+      );
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setPasswordError(
+          payload?.error?.message ?? "Gagal mengubah password anggota."
+        );
+        return;
+      }
+
+      const targetName = passwordMember.profile.full_name;
+      closePasswordDialog();
+      setBannerSuccess(
+        `Password akun "${targetName}" telah diperbarui. Sampaikan password baru secara aman kepada anggota tersebut.`
+      );
+    } catch {
+      setPasswordError("Koneksi terputus saat memperbarui password anggota.");
+    } finally {
+      setPasswordSubmitting(false);
+    }
   }
 
   async function handleCreateMember(event: FormEvent) {
@@ -302,10 +378,19 @@ export function TeamManagerClient({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="shrink-0 rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-primary)]">
                       {member.counts.active} aktif
                     </span>
+                    {isHeadOfMedia && !isSelf && (
+                      <button
+                        type="button"
+                        onClick={() => openPasswordDialog(member)}
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
+                      >
+                        Ubah password
+                      </button>
+                    )}
                     {isHeadOfMedia && (
                       <button
                         type="button"
@@ -609,6 +694,108 @@ export function TeamManagerClient({
                 className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {editSubmitting ? "Menyimpan..." : "Simpan perubahan"}
+              </button>
+            </div>
+          </form>
+        )}
+      </ModalDialog>
+
+      {/* Modal Ubah Password Anggota Lain (Head of Media) */}
+      <ModalDialog
+        open={Boolean(passwordMember)}
+        onClose={closePasswordDialog}
+        title="Ubah Password Anggota"
+        description={
+          passwordMember
+            ? `Tetapkan password baru untuk akun ${passwordMember.profile.full_name} (${passwordMember.profile.email}).`
+            : undefined
+        }
+      >
+        {passwordMember && (
+          <form onSubmit={handleResetMemberPassword} className="space-y-4">
+            {passwordError && (
+              <ErrorBanner
+                title="Gagal memperbarui password"
+                message={passwordError}
+              />
+            )}
+
+            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-muted)]">
+              Target akun:{" "}
+              <strong className="text-[var(--text-primary)]">
+                {passwordMember.profile.full_name}
+              </strong>{" "}
+              ({passwordMember.profile.email}). Perubahan password berlaku segera dan tercatat di audit trail tanpa menyimpan isi password.
+            </div>
+
+            <div>
+              <label
+                htmlFor="reset-member-new-password"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Password baru
+              </label>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Minimal 8 karakter. Sampaikan secara aman ke anggota terkait setelah disimpan.
+              </p>
+              <div className="relative mt-1.5">
+                <input
+                  id="reset-member-new-password"
+                  type={showResetPassword ? "text" : "password"}
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  value={resetNewPassword}
+                  onChange={(e) => setResetNewPassword(e.target.value)}
+                  placeholder="Minimal 8 karakter"
+                  className="field-control min-h-11 pr-28"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowResetPassword((prev) => !prev)}
+                  className="absolute inset-y-0 right-1.5 my-auto inline-flex min-h-11 cursor-pointer items-center px-2.5 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
+                >
+                  {showResetPassword ? "Sembunyikan" : "Tampilkan"}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="reset-member-confirm-password"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Konfirmasi password baru
+              </label>
+              <input
+                id="reset-member-confirm-password"
+                type={showResetPassword ? "text" : "password"}
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete="new-password"
+                value={resetConfirmPassword}
+                onChange={(e) => setResetConfirmPassword(e.target.value)}
+                placeholder="Ketik ulang password baru"
+                className="field-control mt-1.5 min-h-11"
+              />
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={closePasswordDialog}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={passwordSubmitting}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {passwordSubmitting ? "Menyimpan..." : "Simpan password baru"}
               </button>
             </div>
           </form>

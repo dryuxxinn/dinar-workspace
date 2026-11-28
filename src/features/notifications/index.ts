@@ -13,4 +13,5 @@ export {
   getNotificationPreferences,
   updateNotificationPreferences,
   runDeadlineRemindersJob,
+  sendTestNotificationEmail,
 } from "./services/notification.service";

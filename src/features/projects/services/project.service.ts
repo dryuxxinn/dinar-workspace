@@ -6,6 +6,11 @@ import { AppError, mapPostgresError } from "@/lib/errors/app-error";
 import { buildPagination, uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
 import {
+  notifyUsersByEmailIfEnabled,
+  scheduleEmailDispatch,
+} from "@/lib/notifications/email-notifier";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import {
   createProjectSchema,
   listProjectsQuerySchema,
   updateProjectSchema,
@@ -138,6 +143,27 @@ export async function createProject(rawInput: unknown): Promise<ProjectRow> {
     entityId: data.id,
     action: "project_created",
     details: { name: data.name, status: data.status },
+  });
+
+  scheduleEmailDispatch(async () => {
+    const admin = createAdminSupabaseClient();
+    const { data: heads } = await admin
+      .from("profiles")
+      .select("id")
+      .eq("role", "head_of_media")
+      .eq("is_active", true);
+
+    await notifyUsersByEmailIfEnabled({
+      supabaseAdmin: admin,
+      userIds: (heads ?? []).map((h) => h.id),
+      excludeUserId: userId,
+      category: "assigned",
+      subject: `[DinarKR] Proyek baru dibuat: ${data.name}`,
+      title: `Proyek baru: ${data.name}`,
+      text: `${profile.full_name} membuat proyek baru "${data.name}".`,
+      actionPath: `/projects/${data.id}`,
+      ctaLabel: "Buka Proyek",
+    });
   });
 
   return data;

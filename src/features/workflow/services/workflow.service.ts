@@ -4,8 +4,8 @@ import {
 } from "@/lib/permissions/permissions";
 import { mapPostgresError } from "@/lib/errors/app-error";
 import {
-  isEmailNotificationConfigured,
-  notifyUserByEmailIfEnabled,
+  notifyUsersByEmailIfEnabled,
+  scheduleEmailDispatch,
 } from "@/lib/notifications/email-notifier";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { uuidSchema } from "@/lib/validations/common";
@@ -24,6 +24,52 @@ import {
   submitReviewSchema,
 } from "@/features/workflow/schemas/workflow.schema";
 import type { TaskRow } from "@/types/database.types";
+
+const ACTION_COPY: Record<
+  WorkflowAction,
+  { subjectPrefix: string; summary: string; targetAudience: "heads" | "assignees" }
+> = {
+  start: {
+    subjectPrefix: "Produksi dimulai",
+    summary: "memulai tahap produksi pada tugas",
+    targetAudience: "heads",
+  },
+  submit_review: {
+    subjectPrefix: "Menunggu QC",
+    summary: "mengirim materi untuk pemeriksaan QC pada tugas",
+    targetAudience: "heads",
+  },
+  resubmit: {
+    subjectPrefix: "Revisi dikirim ulang (QC)",
+    summary: "mengirim ulang hasil revisi untuk pemeriksaan QC pada tugas",
+    targetAudience: "heads",
+  },
+  request_revision: {
+    subjectPrefix: "Revisi diminta",
+    summary: "meminta revisi pada tugas",
+    targetAudience: "assignees",
+  },
+  approve: {
+    subjectPrefix: "Materi disetujui (QC)",
+    summary: "menyetujui hasil QC pada tugas",
+    targetAudience: "assignees",
+  },
+  ready_to_publish: {
+    subjectPrefix: "Tugas siap tayang",
+    summary: "menandai siap tayang pada tugas",
+    targetAudience: "assignees",
+  },
+  complete: {
+    subjectPrefix: "Tugas selesai dipublikasikan",
+    summary: "menandai selesai pada tugas",
+    targetAudience: "assignees",
+  },
+  cancel: {
+    subjectPrefix: "Tugas dibatalkan",
+    summary: "membatalkan tugas",
+    targetAudience: "assignees",
+  },
+};
 
 async function runAtomicWorkflowRpc(params: {
   taskId: string;
@@ -53,65 +99,57 @@ async function runAtomicWorkflowRpc(params: {
     throw mapPostgresError(error ?? { message: "Workflow transition failed" });
   }
 
-  // Optional external email dispatch for QC events (zero overhead if Resend not configured)
-  if (
-    isEmailNotificationConfigured() &&
-    (params.action === "submit_review" ||
-      params.action === "resubmit" ||
-      params.action === "request_revision" ||
-      params.action === "approve")
-  ) {
-    try {
-      const admin = createAdminSupabaseClient();
-      const recipientIds = new Set<string>();
+  const copy = ACTION_COPY[params.action];
+  scheduleEmailDispatch(async () => {
+    const admin = createAdminSupabaseClient();
+    const recipientIds: string[] = [];
 
-      if (params.action === "submit_review" || params.action === "resubmit") {
-        const { data: heads } = await admin
-          .from("profiles")
-          .select("id")
-          .eq("role", "head_of_media")
-          .eq("is_active", true);
-        for (const h of heads ?? []) {
-          if (h.id !== profile.id) recipientIds.add(h.id);
-        }
-      } else {
-        const { data: assignees } = await admin
-          .from("task_assignments")
-          .select("user_id")
-          .eq("task_id", data.id);
-        for (const a of assignees ?? []) {
-          if (a.user_id !== profile.id) recipientIds.add(a.user_id);
-        }
+    if (copy.targetAudience === "heads") {
+      const { data: heads } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("role", "head_of_media")
+        .eq("is_active", true);
+      for (const h of heads ?? []) {
+        recipientIds.push(h.id);
       }
-
-      const subjectMap: Record<string, string> = {
-        submit_review: `[DinarKR] Menunggu QC: ${data.title}`,
-        resubmit: `[DinarKR] Revisi dikirim ulang untuk QC: ${data.title}`,
-        request_revision: `[DinarKR] Revisi diminta: ${data.title}`,
-        approve: `[DinarKR] Materi disetujui (QC): ${data.title}`,
-      };
-
-      const bodyDetail = params.feedback
-        ? `\n\nCatatan: ${params.feedback}`
-        : params.note
-          ? `\n\nCatatan: ${params.note}`
-          : "";
-
-      await Promise.all(
-        Array.from(recipientIds).map((recipientId) =>
-          notifyUserByEmailIfEnabled({
-            supabaseAdmin: admin,
-            userId: recipientId,
-            category: "qc",
-            subject: subjectMap[params.action] ?? `[DinarKR] Pembaruan tugas: ${data.title}`,
-            text: `${profile.full_name} memperbarui status tugas "${data.title}" (${params.action}).${bodyDetail}`,
-          })
-        )
-      );
-    } catch {
-      // Non-fatal: workflow transition already committed atomically.
+    } else {
+      const { data: assignees } = await admin
+        .from("task_assignments")
+        .select("user_id")
+        .eq("task_id", data.id);
+      for (const a of assignees ?? []) {
+        recipientIds.push(a.user_id);
+      }
     }
-  }
+
+    const extraLines: string[] = [];
+    if (params.feedback?.trim()) {
+      extraLines.push(`Catatan QC / Revisi:\n${params.feedback.trim()}`);
+    } else if (params.note?.trim()) {
+      extraLines.push(`Catatan:\n${params.note.trim()}`);
+    }
+    if (params.publicationUrl?.trim()) {
+      extraLines.push(`Tautan Publikasi: ${params.publicationUrl.trim()}`);
+    }
+
+    const bodyText = [
+      `${profile.full_name} ${copy.summary} "${data.title}".`,
+      ...extraLines,
+    ].join("\n\n");
+
+    await notifyUsersByEmailIfEnabled({
+      supabaseAdmin: admin,
+      userIds: recipientIds,
+      excludeUserId: profile.id,
+      category: "qc",
+      subject: `[DinarKR] ${copy.subjectPrefix}: ${data.title}`,
+      title: `${copy.subjectPrefix}: ${data.title}`,
+      text: bodyText,
+      actionPath: `/tasks/${data.id}`,
+      ctaLabel: "Buka Detail Tugas",
+    });
+  });
 
   return data;
 }

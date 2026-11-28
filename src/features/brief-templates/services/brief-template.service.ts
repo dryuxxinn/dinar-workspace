@@ -9,6 +9,7 @@ import {
   createBriefTemplateSchema,
   updateBriefTemplateSchema,
 } from "@/features/brief-templates/schemas/brief-template.schema";
+import { DEFAULT_DINARKR_TEMPLATES } from "@/features/brief-templates/constants/default-templates";
 import type { BriefTemplateRow } from "@/types/database.types";
 
 export interface BriefTemplatesResult {
@@ -24,7 +25,7 @@ export async function listBriefTemplates(options?: {
   let builder = supabase
     .from("brief_templates")
     .select("*")
-    .order("category", { ascending: true })
+    .order("created_at", { ascending: true })
     .order("name", { ascending: true });
 
   if (!options?.includeInactive) {
@@ -170,4 +171,76 @@ export async function archiveBriefTemplate(
   templateId: string
 ): Promise<BriefTemplateRow> {
   return updateBriefTemplate(templateId, { is_active: false });
+}
+
+export async function seedDefaultBriefTemplates(): Promise<{
+  created_count: number;
+  skipped_count: number;
+  templates: BriefTemplateRow[];
+}> {
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data: existing, error: existingErr } = await supabase
+    .from("brief_templates")
+    .select("id, name, is_active");
+
+  if (existingErr) {
+    if (existingErr.code === "42P01" || existingErr.code === "PGRST205") {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Tabel brief_templates belum tersedia. Jalankan migrasi SQL 0014 di Supabase terlebih dahulu.",
+        503
+      );
+    }
+    throw mapPostgresError(existingErr);
+  }
+
+  const existingNames = new Set(
+    (existing ?? [])
+      .filter((row) => row.is_active)
+      .map((row) => row.name.trim().toLowerCase())
+  );
+
+  const toInsert = DEFAULT_DINARKR_TEMPLATES.filter(
+    (preset) => !existingNames.has(preset.name.trim().toLowerCase())
+  ).map((preset) => ({
+    name: preset.name,
+    category: preset.category,
+    objective: preset.objective,
+    output_specs: preset.output_specs,
+    brief_body: preset.brief_body,
+    default_priority: preset.default_priority,
+    default_checklists: preset.default_checklists,
+    reference_notes: preset.reference_notes,
+    created_by: userId,
+  }));
+
+  if (toInsert.length > 0) {
+    const { data: inserted, error: insertErr } = await supabase
+      .from("brief_templates")
+      .insert(toInsert)
+      .select("*");
+
+    if (insertErr) {
+      throw mapPostgresError(insertErr);
+    }
+
+    if (inserted && inserted[0]) {
+      await recordActivityLog({
+        supabase,
+        entityType: "brief_template",
+        entityId: inserted[0].id,
+        action: "brief_templates_seeded",
+        details: { created_count: inserted.length },
+      });
+    }
+  }
+
+  const latest = await listBriefTemplates();
+  return {
+    created_count: toInsert.length,
+    skipped_count: DEFAULT_DINARKR_TEMPLATES.length - toInsert.length,
+    templates: latest.data,
+  };
 }
