@@ -1,8 +1,8 @@
 # Deployment Documentation — DinarKR Media Workspace
 
-**Document Status:** Draft / Proposed  
-**Version:** 1.0  
-**Deployment Architecture:** Next.js + Vercel + Supabase  
+**Document Status:** Aligned Specification  
+**Version:** 1.1 (Aligned)  
+**Deployment Architecture:** Next.js App Router + Vercel + Supabase  
 **Deployment Model:** Git-based Continuous Deployment (CD)
 
 ---
@@ -153,6 +153,7 @@ main
 | `main` | Production-ready code |
 | `develop` | Integration and development testing |
 | `feature/*` | Individual feature development |
+| `fix/*` | Non-urgent bug fixes toward `develop` |
 | `hotfix/*` | Urgent production fixes |
 
 ### 4.3 Development Workflow
@@ -226,21 +227,20 @@ Staging dapat menggunakan project tersendiri ketika proses pengujian mulai membu
 
 ### 6.2 Database Setup
 
-Database utama menggunakan PostgreSQL.
-
-Tabel yang direncanakan:
+Database utama menggunakan PostgreSQL dengan **10 tabel MVP**:
 
 - `profiles`
 - `projects`
 - `tasks`
 - `task_assignments`
 - `task_reviews`
+- `task_status_history`
 - `task_resources`
-- `activity_logs`
 - `task_checklists`
+- `activity_logs`
 - `notifications`
 
-Konfigurasi tabel, index, constraints, functions, dan RLS harus dikelola melalui migration files.
+Konfigurasi tabel, index, constraints, functions/RPC, dan RLS harus dikelola melalui migration files.
 
 ### 6.3 Authentication Setup
 
@@ -257,7 +257,7 @@ Tambahkan URL production serta URL preview yang memang diperlukan ke konfigurasi
 
 ### 6.4 Realtime Configuration
 
-Supabase Realtime dapat digunakan untuk:
+Supabase Realtime digunakan sebagai mekanisme sinkronisasi utama (dengan *fallback* refresh berkala 30 detik bila koneksi terputus, selaras dengan [system-doc.md](./system-doc.md)) untuk:
 - Pembaruan status task.
 - Notifikasi baru.
 - Perubahan approval.
@@ -271,7 +271,7 @@ Pastikan akses data tetap mengikuti kebijakan RLS.
 
 ### 7.1 Required Variables
 
-Contoh konfigurasi:
+Konfigurasi standar (selaras dengan [security.md](./security.md)):
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
@@ -280,9 +280,9 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Nama environment variable harus disesuaikan dengan versi Supabase SDK yang digunakan.
+`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` adalah kunci publik klien Supabase (pada proyek Supabase legacy sebelumnya dikenal sebagai `anon` key).
 
-`SUPABASE_SERVICE_ROLE_KEY` hanya digunakan di server untuk operasi administratif yang memang membutuhkan akses istimewa.
+`SUPABASE_SERVICE_ROLE_KEY` hanya digunakan di server untuk operasi administratif yang memang membutuhkan akses istimewa dan tidak boleh memakai prefix `NEXT_PUBLIC_`.
 
 ### 7.2 Environment Variable Management
 
@@ -314,15 +314,22 @@ Struktur direktori:
 supabase/
 ├── config.toml
 ├── migrations/
-│   ├── 202611280001_initial_schema.sql
-│   ├── 202611280002_profiles.sql
-│   ├── 202611280003_projects_tasks.sql
-│   ├── 202611280004_rls_policies.sql
-│   └── 202611280005_workflow_functions.sql
+│   ├── 20261128000100_create_profiles.sql
+│   ├── 20261128000200_create_projects.sql
+│   ├── 20261128000300_create_tasks.sql
+│   ├── 20261128000400_create_task_assignments.sql
+│   ├── 20261128000500_create_task_reviews.sql
+│   ├── 20261128000600_create_task_status_history.sql
+│   ├── 20261128000700_create_task_resources.sql
+│   ├── 20261128000800_create_task_checklists.sql
+│   ├── 20261128000900_create_activity_logs.sql
+│   ├── 20261128001000_create_notifications.sql
+│   ├── 20261128001100_rls_policies.sql
+│   └── 20261128001200_workflow_rpc_functions.sql
 └── seed.sql
 ```
 
-Nama dan urutan file migration di atas merupakan contoh struktur, bukan migration yang sudah dibuat.
+Struktur di atas menggunakan format timestamp 14-digit standar Supabase CLI dan selaras dengan [database-schema.md](./database-schema.md) serta [code-structure.md](./code-structure.md).
 
 ### 8.2 Migration Workflow
 
@@ -386,17 +393,17 @@ Application Live
 
 ### 9.2 Quality Checks
 
-Sebelum deployment, jalankan:
+Sebelum deployment, jalankan (selaras dengan [code-structure.md](./code-structure.md)):
 
 ```bash
 pnpm install --frozen-lockfile
 pnpm lint
-pnpm exec tsc --noEmit
+pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-Perintah `pnpm test` perlu disesuaikan dengan test runner yang dipilih dan tersedia dalam repository.
+Pastikan `package.json` mendefinisikan `"typecheck": "tsc --noEmit"` dan script `test` sesuai test runner (`vitest` / `playwright`) yang dikonfigurasi pada repository.
 
 ### 9.3 Deployment Responsibility
 
@@ -600,6 +607,6 @@ DinarKR Media Workspace menggunakan prinsip deployment berikut:
 6. **Recoverability** — Rollback dan backup disiapkan sebelum operasional.
 7. **Minimal Infrastructure Maintenance** — Hosting dan backend memanfaatkan layanan managed dan serverless.
 
-**Document Status:** Draft — Proposed Deployment Strategy
+**Document Status:** Aligned — Deployment Strategy
 
 Dokumen ini menjadi pedoman deployment dan operasional teknis DinarKR Media Workspace sebelum sistem digunakan secara production.

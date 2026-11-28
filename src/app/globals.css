@@ -1,0 +1,484 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   DinarKR Media Workspace Design Tokens & Base Styles
+   - Follows modern-web-guidance: dark-mode, dark-mode-toggle, dialog,
+     prevent-page-scroll-under-modal-dialog, responsive-table,
+     validate-input-after-interaction.
+   - Follows antislop (DURING): WCAG AA contrast, restrained radii,
+     keyboard focus rings, cursor affordances, reduced motion support.
+   ========================================================================== */
+
+:root {
+  --font-display: "Oswald";
+  --font-sans: "Plus Jakarta Sans";
+
+  /* Light mode raw palette (derived from DinarKR wireframe, contrast-checked WCAG AA) */
+  --canvas-light: #f6f7f7;
+  --surface-light: #ffffff;
+  --surface-subtle-light: #eef2f3;
+  --border-light: #dce3e6;
+  --border-strong-light: #c3cfd4;
+  --ink-light: #1c2f35;
+  --ink-muted-light: #4a5c63;
+  --brand-teal-light: #1d424f;
+  --brand-teal-hover-light: #15323d;
+  --brand-teal-ink-light: #ffffff;
+  --brand-khaki-light: #736443;
+  --brand-gold-light: #e9ca55;
+  --hero-bg-light: #1d424f;
+  --hero-ink-light: #ffffff;
+  --hero-muted-light: #d2e0e4;
+  --status-ok-bg-light: #e4f3eb;
+  --status-ok-ink-light: #015632;
+  --status-warn-bg-light: #fdf2da;
+  --status-warn-ink-light: #784b00;
+  --status-danger-bg-light: #fcebe8;
+  --status-danger-ink-light: #961500;
+  --status-info-bg-light: #e6eff2;
+  --status-info-ink-light: #1d424f;
+  --focus-ring-light: #1d424f;
+  --scrollbar-track-light: #edf1f2;
+  --scrollbar-thumb-light: #8da0a7;
+
+  /* Dark mode raw palette (petrol slate night palette, contrast-checked WCAG AA) */
+  --canvas-dark: #0d1518;
+  --surface-dark: #132024;
+  --surface-subtle-dark: #1b2c32;
+  --border-dark: #283f47;
+  --border-strong-dark: #3b5862;
+  --ink-dark: #edf3f5;
+  --ink-muted-dark: #9fb5bd;
+  --brand-teal-dark: #7ec4d8;
+  --brand-teal-hover-dark: #9ad3e3;
+  --brand-teal-ink-dark: #0b1b21;
+  --brand-khaki-dark: #d8c69e;
+  --brand-gold-dark: #e9ca55;
+  --hero-bg-dark: #112830;
+  --hero-ink-dark: #f2f7f8;
+  --hero-muted-dark: #c5d7dd;
+  --status-ok-bg-dark: #0f3022;
+  --status-ok-ink-dark: #84e4b4;
+  --status-warn-bg-dark: #34250a;
+  --status-warn-ink-dark: #f4d078;
+  --status-danger-bg-dark: #3b1712;
+  --status-danger-ink-dark: #ffa193;
+  --status-info-bg-dark: #163039;
+  --status-info-ink-dark: #9ad3e3;
+  --focus-ring-dark: #e9ca55;
+  --scrollbar-track-dark: #132024;
+  --scrollbar-thumb-dark: #4f6c75;
+
+  /* Active tokens: default to light for browsers lacking light-dark() */
+  --bg-canvas: var(--canvas-light);
+  --bg-surface: var(--surface-light);
+  --bg-subtle: var(--surface-subtle-light);
+  --border-default: var(--border-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--ink-light);
+  --text-muted: var(--ink-muted-light);
+  --brand-primary: var(--brand-teal-light);
+  --brand-primary-hover: var(--brand-teal-hover-light);
+  --brand-primary-ink: var(--brand-teal-ink-light);
+  --brand-khaki: var(--brand-khaki-light);
+  --brand-gold: var(--brand-gold-light);
+  --hero-bg: var(--hero-bg-light);
+  --hero-ink: var(--hero-ink-light);
+  --hero-muted: var(--hero-muted-light);
+  --status-ok-bg: var(--status-ok-bg-light);
+  --status-ok-ink: var(--status-ok-ink-light);
+  --status-warn-bg: var(--status-warn-bg-light);
+  --status-warn-ink: var(--status-warn-ink-light);
+  --status-danger-bg: var(--status-danger-bg-light);
+  --status-danger-ink: var(--status-danger-ink-light);
+  --status-info-bg: var(--status-info-bg-light);
+  --status-info-ink: var(--status-info-ink-light);
+  --focus-ring: var(--focus-ring-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  /* Fallback for browsers without light-dark() following system preference */
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--canvas-dark);
+    --bg-surface: var(--surface-dark);
+    --bg-subtle: var(--surface-subtle-dark);
+    --border-default: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--ink-dark);
+    --text-muted: var(--ink-muted-dark);
+    --brand-primary: var(--brand-teal-dark);
+    --brand-primary-hover: var(--brand-teal-hover-dark);
+    --brand-primary-ink: var(--brand-teal-ink-dark);
+    --brand-khaki: var(--brand-khaki-dark);
+    --brand-gold: var(--brand-gold-dark);
+    --hero-bg: var(--hero-bg-dark);
+    --hero-ink: var(--hero-ink-dark);
+    --hero-muted: var(--hero-muted-dark);
+    --status-ok-bg: var(--status-ok-bg-dark);
+    --status-ok-ink: var(--status-ok-ink-dark);
+    --status-warn-bg: var(--status-warn-bg-dark);
+    --status-warn-ink: var(--status-warn-ink-dark);
+    --status-danger-bg: var(--status-danger-bg-dark);
+    --status-danger-ink: var(--status-danger-ink-dark);
+    --status-info-bg: var(--status-info-bg-dark);
+    --status-info-ink: var(--status-info-ink-dark);
+    --focus-ring: var(--focus-ring-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  /* Modern adaptive color tokens via light-dark() */
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--canvas-light), var(--canvas-dark));
+    --bg-surface: light-dark(var(--surface-light), var(--surface-dark));
+    --bg-subtle: light-dark(var(--surface-subtle-light), var(--surface-subtle-dark));
+    --border-default: light-dark(var(--border-light), var(--border-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--ink-light), var(--ink-dark));
+    --text-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    --brand-primary: light-dark(var(--brand-teal-light), var(--brand-teal-dark));
+    --brand-primary-hover: light-dark(var(--brand-teal-hover-light), var(--brand-teal-hover-dark));
+    --brand-primary-ink: light-dark(var(--brand-teal-ink-light), var(--brand-teal-ink-dark));
+    --brand-khaki: light-dark(var(--brand-khaki-light), var(--brand-khaki-dark));
+    --brand-gold: light-dark(var(--brand-gold-light), var(--brand-gold-dark));
+    --hero-bg: light-dark(var(--hero-bg-light), var(--hero-bg-dark));
+    --hero-ink: light-dark(var(--hero-ink-light), var(--hero-ink-dark));
+    --hero-muted: light-dark(var(--hero-muted-light), var(--hero-muted-dark));
+    --status-ok-bg: light-dark(var(--status-ok-bg-light), var(--status-ok-bg-dark));
+    --status-ok-ink: light-dark(var(--status-ok-ink-light), var(--status-ok-ink-dark));
+    --status-warn-bg: light-dark(var(--status-warn-bg-light), var(--status-warn-bg-dark));
+    --status-warn-ink: light-dark(var(--status-warn-ink-light), var(--status-warn-ink-dark));
+    --status-danger-bg: light-dark(var(--status-danger-bg-light), var(--status-danger-bg-dark));
+    --status-danger-ink: light-dark(var(--status-danger-ink-light), var(--status-danger-ink-dark));
+    --status-info-bg: light-dark(var(--status-info-bg-light), var(--status-info-bg-dark));
+    --status-info-ink: light-dark(var(--status-info-ink-light), var(--status-info-ink-dark));
+    --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  /* MANDATORY: Keep base color-scheme as light dark, then reflect <meta> override */
+  color-scheme: light dark;
+  accent-color: var(--brand-primary);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+/* Fallback token overrides for manual <meta> toggle on browsers without light-dark() */
+@supports not (color: light-dark(white, black)) {
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    --bg-canvas: var(--canvas-dark);
+    --bg-surface: var(--surface-dark);
+    --bg-subtle: var(--surface-subtle-dark);
+    --border-default: var(--border-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--ink-dark);
+    --text-muted: var(--ink-muted-dark);
+    --brand-primary: var(--brand-teal-dark);
+    --brand-primary-hover: var(--brand-teal-hover-dark);
+    --brand-primary-ink: var(--brand-teal-ink-dark);
+    --brand-khaki: var(--brand-khaki-dark);
+    --hero-bg: var(--hero-bg-dark);
+    --hero-ink: var(--hero-ink-dark);
+    --hero-muted: var(--hero-muted-dark);
+    --status-ok-bg: var(--status-ok-bg-dark);
+    --status-ok-ink: var(--status-ok-ink-dark);
+    --status-warn-bg: var(--status-warn-bg-dark);
+    --status-warn-ink: var(--status-warn-ink-dark);
+    --status-danger-bg: var(--status-danger-bg-dark);
+    --status-danger-ink: var(--status-danger-ink-dark);
+    --status-info-bg: var(--status-info-bg-dark);
+    --status-info-ink: var(--status-info-ink-dark);
+    --focus-ring: var(--focus-ring-dark);
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    --bg-canvas: var(--canvas-light);
+    --bg-surface: var(--surface-light);
+    --bg-subtle: var(--surface-subtle-light);
+    --border-default: var(--border-light);
+    --border-strong: var(--border-strong-light);
+    --text-primary: var(--ink-light);
+    --text-muted: var(--ink-muted-light);
+    --brand-primary: var(--brand-teal-light);
+    --brand-primary-hover: var(--brand-teal-hover-light);
+    --brand-primary-ink: var(--brand-teal-ink-light);
+    --brand-khaki: var(--brand-khaki-light);
+    --hero-bg: var(--hero-bg-light);
+    --hero-ink: var(--hero-ink-light);
+    --hero-muted: var(--hero-muted-light);
+    --status-ok-bg: var(--status-ok-bg-light);
+    --status-ok-ink: var(--status-ok-ink-light);
+    --status-warn-bg: var(--status-warn-bg-light);
+    --status-warn-ink: var(--status-warn-ink-light);
+    --status-danger-bg: var(--status-danger-bg-light);
+    --status-danger-ink: var(--status-danger-ink-light);
+    --status-info-bg: var(--status-info-bg-light);
+    --status-info-ink: var(--status-info-ink-light);
+    --focus-ring: var(--focus-ring-light);
+  }
+}
+
+/* Theme toggle icon branching without relying solely on JS classes */
+.theme-icon-to-dark {
+  display: inline-flex;
+}
+.theme-icon-to-light {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-dark {
+    display: none;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-icon-to-light {
+    display: inline-flex;
+  }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-dark {
+  display: none;
+}
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-icon-to-light {
+  display: inline-flex;
+}
+
+/* Base layer resets & affordances (R-32, R-39) */
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: var(--font-display), Impact, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.font-editorial {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* Accessible visually hidden helper */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Validate input after interaction (modern-web-guidance: validate-input-after-interaction) */
+.field-control {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.625rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.field-control:hover:not(:disabled) {
+  border-color: var(--brand-primary);
+}
+
+.field-control:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--status-danger-ink);
+  background-color: var(--status-danger-bg);
+}
+
+.field-control:is(:user-invalid, .user-invalid-fallback) + .field-error-msg {
+  display: block;
+}
+
+.field-error-msg {
+  display: none;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+  color: var(--status-danger-ink);
+  font-weight: 500;
+}
+
+/* Native <dialog> modal rules (modern-web-guidance: dialog + prevent-page-scroll-under-modal-dialog) */
+dialog.workspace-dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  box-shadow: 0 20px 50px rgba(10, 22, 27, 0.32);
+}
+
+dialog.workspace-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.workspace-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.workspace-dialog::backdrop {
+  background-color: rgba(11, 24, 29, 0.56);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive data table with container query stacking (modern-web-guidance: responsive-table) */
+.table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background-color: var(--bg-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+.data-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-default);
+  white-space: nowrap;
+}
+
+.data-table tbody td,
+.data-table tbody th {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--border-default);
+  vertical-align: middle;
+  text-align: left;
+  font-weight: 400;
+}
+
+.data-table tbody tr:last-child td,
+.data-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.data-table tbody tr:hover {
+  background-color: var(--bg-subtle);
+}
+
+@container (width < 640px) {
+  .data-table,
+  .data-table thead,
+  .data-table tbody,
+  .data-table tr,
+  .data-table th,
+  .data-table td {
+    display: block;
+  }
+
+  .data-table thead {
+    display: none;
+  }
+
+  .data-table tbody tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .data-table tbody th,
+  .data-table tbody td {
+    padding: 0.35rem 0;
+    border-bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+
+  .data-table tbody th {
+    display: block;
+    font-weight: 600;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px dashed var(--border-default);
+  }
+
+  .data-table tbody td::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+}
+
+/* Reduced motion compliance (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

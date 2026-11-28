@@ -1,7 +1,7 @@
 # API Documentation — DinarKR Media Workspace
 
-**Document Status:** Draft / Proposed  
-**Version:** 1.0  
+**Document Status:** Aligned Specification  
+**Version:** 1.1 (Aligned)  
 **Architecture:** Next.js App Router + Vercel Serverless Functions + Supabase  
 **API Style:** RESTful JSON
 
@@ -112,7 +112,7 @@ Digunakan untuk mengelola project atau campaign media.
 
 **GET `/api/projects`**
 
-Mengambil daftar project.
+Mengambil daftar project sesuai hak akses pengguna. Head of Media dapat melihat seluruh project, sedangkan Creative hanya melihat project yang memiliki minimal satu task yang ditugaskan kepadanya (*scoped project visibility*).
 
 Query parameters:
 
@@ -199,16 +199,17 @@ Request:
   "title": "Instagram Reels - Product Introduction",
   "description": "Membuat video pengenalan produk",
   "priority": "high",
-  "due_date": "2026-11-29",
+  "due_date": "2026-11-29T17:00:00Z",
   "publish_at": "2026-11-30T10:00:00Z",
   "assignee_ids": [
     "user-uuid-1",
     "user-uuid-2"
-  ]
+  ],
+  "primary_assignee_id": "user-uuid-1"
 }
 ```
 
-Task baru akan memiliki status awal `brief`.
+Nilai `priority` yang didukung: `low`, `medium`, `high`, `urgent`. Jika `primary_assignee_id` diisi, nilainya harus termasuk dalam `assignee_ids` dan ditandai `is_primary = true`. Task baru memiliki status awal `brief` dan langsung mencatat entri awal di `task_status_history`.
 
 ### 5.3 Get Task Detail
 
@@ -217,12 +218,13 @@ Task baru akan memiliki status awal `brief`.
 Mengambil detail task, termasuk:
 - Informasi project.
 - Deskripsi dan brief.
-- Assignment anggota.
+- Assignment anggota (beserta penanda `is_primary`).
 - Deadline dan jadwal publikasi.
 - Resources.
 - Checklist.
-- Review history.
-- Activity history.
+- Review history (`task_reviews`).
+- Status history (`task_status_history`).
+- Activity history (`activity_logs`).
 
 ### 5.4 Update Task
 
@@ -240,11 +242,11 @@ Perubahan status workflow tidak dilakukan melalui endpoint PATCH umum. Gunakan e
 
 Permission: Head of Media only.
 
-Penghapusan sebaiknya menggunakan soft delete atau mekanisme arsip agar riwayat pekerjaan tetap dapat dipertahankan.
+Penghapusan menggunakan soft-delete/arsip dengan mengisi kolom `archived_at` agar riwayat pekerjaan, review, dan audit log tetap terjaga.
 
 ## 6. Task Assignment API
 
-Mengelola anggota yang bertanggung jawab atas suatu task.
+Mengelola anggota yang bertanggung jawab atas suatu task (mendukung multi-PIC dengan maksimal 1 PIC utama melalui `is_primary`).
 
 ### 6.1 Assign Members
 
@@ -259,11 +261,28 @@ Request:
   "user_ids": [
     "user-uuid-1",
     "user-uuid-2"
-  ]
+  ],
+  "primary_assignee_id": "user-uuid-1"
 }
 ```
 
-### 6.2 Remove Assignment
+### 6.2 Set Primary PIC
+
+**PATCH `/api/tasks/{taskId}/assignments/{userId}`**
+
+Menetapkan anggota yang sudah ditugaskan sebagai PIC utama (`is_primary = true`) sekaligus menonaktifkan flag `is_primary` pada PIC lain pada task yang sama secara atomik.
+
+Permission: Head of Media only.
+
+Request:
+
+```json
+{
+  "is_primary": true
+}
+```
+
+### 6.3 Remove Assignment
 
 **DELETE `/api/tasks/{taskId}/assignments/{userId}`**
 
@@ -271,11 +290,11 @@ Menghapus anggota dari assignment task.
 
 Permission: Head of Media only.
 
-### 6.3 Get Assignments
+### 6.4 Get Assignments
 
 **GET `/api/tasks/{taskId}/assignments`**
 
-Mengambil daftar anggota yang ditugaskan.
+Mengambil daftar anggota yang ditugaskan beserta status `is_primary`.
 
 ## 7. Workflow and Status API
 
@@ -362,7 +381,7 @@ Mengubah status:
 
 `in_review` → `approved`
 
-Request:
+Request (`feedback` bersifat opsional):
 
 ```json
 {
@@ -401,36 +420,61 @@ Request:
 }
 ```
 
-Publication URL dapat disimpan sebagai resource atau metadata publikasi sesuai implementasi database.
+`publication_url` bersifat opsional dan disimpan pada kolom `tasks.publication_url` (serta dapat dirujuk pada riwayat aktivitas).
 
-### 7.8 Workflow Transition Rules
+### 7.8 Cancel Task
 
-| Current Status | Action | Next Status | Authorized Role |
-|---|---|---|---|
-| `brief` | Start production | `in_production` | Assigned Creative / Head |
-| `in_production` | Submit for QC | `in_review` | Assigned Creative / Head |
-| `in_review` | Request revision | `revision` | Head |
-| `revision` | Resubmit | `in_review` | Assigned Creative / Head |
-| `in_review` | Approve | `approved` | Head |
-| `approved` | Ready to publish | `ready_to_publish` | Head |
-| `ready_to_publish` | Complete | `completed` | Head |
+**POST `/api/tasks/{taskId}/cancel`**
+
+Permission: Head of Media only.
+
+Mengubah status task yang belum berstatus `completed` menjadi `cancelled`.
+
+Request (`note` bersifat opsional):
+
+```json
+{
+  "note": "Campaign dijadwalkan ulang oleh klien."
+}
+```
+
+### 7.9 Workflow Transition Rules
+
+| Current Status | Action | Next Status | Authorized Role | Notes |
+|---|---|---|---|---|
+| `brief` | Start production | `in_production` | Assigned Creative / Head | — |
+| `in_production` | Submit for QC | `in_review` | Assigned Creative / Head | Head sebagai *override* operasional |
+| `in_review` | Request revision | `revision` | Head | `feedback` wajib diisi |
+| `revision` | Resubmit | `in_review` | Assigned Creative / Head | Head sebagai *override* operasional |
+| `in_review` | Approve | `approved` | Head | `feedback` opsional |
+| `approved` | Ready to publish | `ready_to_publish` | Head | — |
+| `ready_to_publish` | Complete | `completed` | Head | Mengisi `completed_at` & opsional `publication_url` |
+| Non-`completed` | Cancel task | `cancelled` | Head | `note` opsional |
 
 Revision dapat dilakukan berulang kali sampai Head of Media memberikan approval.
 
 Setiap transisi harus:
 1. Memvalidasi status saat ini.
-2. Memvalidasi identitas dan role pengguna.
+2. Memvalidasi identitas, status akun aktif, dan role pengguna.
 3. Memvalidasi kelengkapan data yang diperlukan.
 4. Memperbarui status task.
-5. Menyimpan riwayat status.
-6. Mencatat activity log.
-7. Menghasilkan notifikasi jika diperlukan.
+5. Menyimpan riwayat status pada `task_status_history`.
+6. Menyimpan record review pada `task_reviews` (untuk `request-revision` dan `approve`).
+7. Mencatat `activity_logs` dan menghasilkan `notifications` jika diperlukan.
 
-Seluruh operasi penting tersebut sebaiknya dilakukan secara atomik melalui transaksi database atau PostgreSQL RPC.
+Seluruh operasi penting tersebut wajib dilakukan secara atomik melalui transaksi database atau PostgreSQL RPC.
 
 ## 8. Review and Approval API
 
-### 8.1 Get Review History
+### 8.1 Get Approval Queue
+
+**GET `/api/approvals`**
+
+Permission: Head of Media only.
+
+Mengambil daftar antrean task yang berstatus `in_review` dan membutuhkan keputusan QC/approval dari Head of Media. Mendukung query `project_id`, `priority`, `page`, dan `limit`.
+
+### 8.2 Get Review History
 
 **GET `/api/tasks/{taskId}/reviews`**
 
@@ -463,12 +507,12 @@ Contoh response:
 }
 ```
 
-### 8.2 Approval Constraints
+### 8.3 Approval Constraints
 
-- Creative tidak dapat melakukan approval.
+- Creative tidak dapat melakukan approval maupun mengakses `/api/approvals`.
 - Approval harus berasal dari Head of Media.
-- Keputusan review disimpan sebagai riwayat, bukan menimpa keputusan sebelumnya.
-- Feedback revisi wajib tersedia ketika keputusan adalah `revision_requested`.
+- Keputusan review disimpan sebagai riwayat (*append-only*), bukan menimpa keputusan sebelumnya.
+- `feedback` wajib tersedia ketika keputusan adalah `revision_requested`, dan bersifat opsional ketika keputusan adalah `approved`.
 - Approval hanya dapat dilakukan ketika task berada pada status `in_review`.
 
 ## 9. Task Resources API
@@ -698,19 +742,21 @@ Seluruh endpoint harus menerapkan autentikasi dan otorisasi.
 
 | Action | Head of Media | Creative |
 |---|---|---|
-| View dashboard | Yes | Yes, scoped |
-| View projects | Yes | Based on access |
-| Create project | Yes | No |
-| Update project | Yes | No |
-| Create task | Yes | No |
-| Assign members | Yes | No |
+| View dashboard | Full | Scoped (assigned tasks & projects) |
+| View projects | Full | Scoped (hanya project dengan task assignment) |
+| Create / Update / Archive project | Yes | No |
+| Create / Archive task | Yes | No |
+| Assign members & set `is_primary` | Yes | No |
 | View assigned task | Yes | Yes |
-| Update production progress | Yes | Assigned tasks |
-| Submit for QC | Yes | Assigned tasks |
+| Update production progress / resources / checklists | Yes | Assigned tasks |
+| Start production | Yes | Assigned tasks |
+| Submit for QC | Yes (override) | Assigned tasks |
+| Resubmit revision | Yes (override) | Assigned tasks |
+| View approval queue (`/api/approvals`) | Yes | No |
 | Request revision | Yes | No |
 | Approve task | Yes | No |
-| Mark ready to publish | Yes | No |
-| Complete task | Yes | No |
+| Mark ready to publish / Complete / Cancel task | Yes | No |
+| View activity logs | Full | Scoped |
 | Manage team | Yes | No |
 
 ### 16.2 Security Requirements
@@ -730,23 +776,27 @@ Seluruh endpoint harus menerapkan autentikasi dan otorisasi.
 
 ### 17.1 Next.js Route Handlers
 
-API dibuat menggunakan Next.js App Router.
-
-Contoh struktur:
+API dibuat menggunakan Next.js App Router dan diselaraskan dengan [code-structure.md](./code-structure.md):
 
 ```text
-app/
+src/app/
 └── api/
     ├── profile/
     │   └── route.ts
     ├── projects/
     │   ├── route.ts
     │   └── [projectId]/
-    │       └── route.ts
+    │       ├── route.ts
+    │       └── archive/
+    │           └── route.ts
     ├── tasks/
     │   ├── route.ts
     │   └── [taskId]/
     │       ├── route.ts
+    │       ├── assignments/
+    │       │   ├── route.ts
+    │       │   └── [userId]/
+    │       │       └── route.ts
     │       ├── start/
     │       │   └── route.ts
     │       ├── submit-review/
@@ -757,9 +807,33 @@ app/
     │       │   └── route.ts
     │       ├── approve/
     │       │   └── route.ts
-    │       └── complete/
+    │       ├── ready-to-publish/
+    │       │   └── route.ts
+    │       ├── complete/
+    │       │   └── route.ts
+    │       ├── cancel/
+    │       │   └── route.ts
+    │       ├── reviews/
+    │       │   └── route.ts
+    │       ├── resources/
+    │       │   ├── route.ts
+    │       │   └── [resourceId]/
+    │       │       └── route.ts
+    │       └── checklists/
     │           └── route.ts
+    ├── checklists/
+    │   └── [checklistId]/
+    │       └── route.ts
+    ├── approvals/
+    │   └── route.ts
     ├── notifications/
+    │   ├── route.ts
+    │   ├── read-all/
+    │   │   └── route.ts
+    │   └── [notificationId]/
+    │       └── read/
+    │           └── route.ts
+    ├── activity-logs/
     │   └── route.ts
     └── dashboard/
         └── route.ts
@@ -767,36 +841,52 @@ app/
 
 ### 17.2 Recommended Backend Structure
 
+Sesuai arsitektur **Feature-Based Modular Monolith** pada [code-structure.md](./code-structure.md), business logic dan schema validasi ditempatkan di dalam masing-masing domain pada `src/features/`, sementara infrastruktur bersama berada di `src/lib/`:
+
 ```text
-lib/
-├── supabase/
-│   ├── client.ts
-│   ├── server.ts
-│   └── admin.ts
-├── auth/
-│   └── permissions.ts
-├── validations/
-│   ├── project.schema.ts
-│   └── task.schema.ts
-└── services/
-    ├── project.service.ts
-    ├── task.service.ts
-    ├── workflow.service.ts
-    └── notification.service.ts
+src/
+├── features/
+│   ├── projects/
+│   │   ├── schemas/project.schema.ts
+│   │   └── services/project.service.ts
+│   ├── tasks/
+│   │   ├── schemas/task.schema.ts
+│   │   └── services/task.service.ts
+│   ├── workflow/
+│   │   ├── schemas/workflow.schema.ts
+│   │   └── services/
+│   │       ├── workflow.service.ts
+│   │       ├── submit-review.service.ts
+│   │       ├── request-revision.service.ts
+│   │       └── approve-task.service.ts
+│   ├── approvals/
+│   │   └── services/approval.service.ts
+│   └── notifications/
+│       └── services/notification.service.ts
+└── lib/
+    ├── supabase/
+    │   ├── client.ts
+    │   ├── server.ts
+    │   ├── middleware.ts
+    │   └── admin.ts
+    ├── permissions/
+    │   └── permissions.ts
+    └── errors/
+        └── app-error.ts
 ```
 
 `admin.ts` hanya boleh digunakan pada server untuk operasi yang benar-benar membutuhkan hak istimewa. Jangan mengimpor modul tersebut ke Client Components.
 
 ### 17.3 Database Transaction
 
-Operasi workflow seperti approval dan request revision harus menjaga konsistensi antara:
-- Status task.
-- Review record.
-- Status history.
-- Activity log.
-- Notification.
+Operasi workflow seperti approval, request revision, dan cancel harus menjaga konsistensi antara:
+- `tasks` (status, `completed_at`, `publication_url`).
+- `task_reviews` (untuk review/revisi/approval).
+- `task_status_history` (riwayat transisi status).
+- `activity_logs` (audit trail).
+- `notifications` (notifikasi penerima terkait).
 
-Disarankan menggunakan PostgreSQL function/RPC atau transaksi database yang sesuai. Jangan mengandalkan beberapa request terpisah yang dapat meninggalkan data dalam kondisi tidak konsisten.
+Seluruh operasi tersebut wajib dijalankan secara atomik melalui PostgreSQL function/RPC atau transaksi database. Jangan mengandalkan beberapa request terpisah yang dapat meninggalkan data dalam kondisi tidak konsisten.
 
 ## 18. Testing Requirements
 
@@ -830,18 +920,18 @@ Pengujian role dan RLS harus dilakukan menggunakan akun Head of Media dan Creati
 | 7 | Notifications and Activity Logs | High |
 | 8 | Advanced Filtering and Reporting | Medium |
 
-## 20. Notes and Open Decisions
+## 20. Resolved Design Decisions
 
-Hal-hal yang perlu dikonfirmasi sebelum implementasi:
+Keputusan yang telah ditetapkan untuk kontrak API MVP:
 
-1. Apakah Creative dapat melihat seluruh project atau hanya project yang memiliki task assignment untuk dirinya?
-2. Apakah satu task dapat memiliki beberapa Creative dengan satu PIC utama?
-3. Apakah Head of Media harus mengisi catatan ketika melakukan approval, atau catatan bersifat opsional?
-4. Apakah publikasi dilakukan langsung oleh tim melalui platform media sosial atau hanya dicatat sebagai konfirmasi publikasi?
-5. Apakah notifikasi cukup menggunakan in-app notification atau perlu integrasi email/WhatsApp pada tahap berikutnya?
+1. **Visibilitas project untuk Creative:** Creative hanya dapat melihat project yang memiliki task assignment untuk dirinya (*scoped*).
+2. **Multi-PIC pada task:** Satu task mendukung beberapa Creative dengan maksimal 1 PIC utama melalui flag `is_primary` (`primary_assignee_id`).
+3. **Catatan saat QC/Approval:** `feedback` wajib diisi pada `request-revision`, dan bersifat opsional pada `approve`.
+4. **Konfirmasi publikasi:** Pada MVP, publikasi dilakukan secara manual di platform media sosial dan dicatat melalui `POST /api/tasks/{taskId}/complete` (dengan `publication_url` opsional).
+5. **Kanal notifikasi:** MVP menggunakan in-app notification + Supabase Realtime; integrasi email/WhatsApp ditunda ke tahap P2/Future.
 
 ---
 
-**Document Status:** Draft — Proposed API Contract
+**Document Status:** Aligned — MVP API Contract
 
-Dokumen ini menjadi acuan awal implementasi backend. Endpoint, payload, dan permission dapat disesuaikan ketika database schema serta kebutuhan operasional telah difinalisasi.
+Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan database schema, code structure, dan security design.

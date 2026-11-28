@@ -1,8 +1,8 @@
 # Security Documentation — DinarKR Media Workspace
 
-**Document Status:** Draft / Proposed  
-**Version:** 1.0  
-**Architecture:** Next.js + Vercel + Supabase  
+**Document Status:** Aligned Specification  
+**Version:** 1.1 (Aligned)  
+**Architecture:** Next.js App Router + Vercel + Supabase  
 **Security Model:** Authentication + Role-Based Access Control + Row Level Security
 
 ---
@@ -146,23 +146,24 @@ Creative tidak memiliki kewenangan untuk:
 
 | Feature | Head of Media | Creative |
 |---|---|---|
-| Dashboard | Full | Scoped |
-| View Projects | Full | Based on access |
-| Create Project | Yes | No |
-| Edit Project | Yes | No |
-| Create Task | Yes | No |
-| Assign Members | Yes | No |
+| Dashboard | Full | Scoped (assigned tasks & projects) |
+| View Projects | Full | Scoped (hanya project dengan task assignment) |
+| Create / Edit / Archive Project | Yes | No |
+| Create / Archive Task | Yes | No |
+| Assign Members & Set `is_primary` | Yes | No |
 | View Assigned Task | Yes | Yes |
-| Update Production | Yes | Assigned tasks |
-| Submit QC | Yes | Assigned tasks |
+| Update Production / Resources / Checklists | Yes | Assigned tasks |
+| Start Production | Yes | Assigned tasks |
+| Submit QC | Yes (override) | Assigned tasks |
+| Resubmit Revision | Yes (override) | Assigned tasks |
+| View Approval Queue (`/api/approvals`) | Yes | No |
 | Request Revision | Yes | No |
 | Approve Task | Yes | No |
-| Ready to Publish | Yes | No |
-| Complete Task | Yes | No |
+| Ready to Publish / Complete / Cancel Task | Yes | No |
 | View Activity Logs | Full | Scoped |
 | Manage Team | Yes | No |
 
-Catatan: Akses Creative terhadap detail project perlu difinalisasi. Rekomendasi awal adalah memberikan akses hanya ke project yang memiliki task assignment relevan.
+Keputusan akses project: Creative hanya dapat melihat project yang memiliki minimal satu task yang ditugaskan kepadanya (*scoped project visibility*).
 
 ## 5. Role Enforcement
 
@@ -234,17 +235,20 @@ Prinsip kebijakan:
 
 ### 6.3 Recommended Table Protection
 
+Seluruh **10 tabel MVP** wajib mengaktifkan RLS:
+
 | Table | RLS Requirement |
 |---|---|
-| `profiles` | User can view permitted profiles; restricted profile updates |
-| `projects` | Head full access; Creative based on project access |
-| `tasks` | Head full access; Creative assigned-task access |
-| `task_assignments` | Head manages; assigned users can view permitted records |
+| `profiles` | User can view permitted profiles; restricted profile updates (no self role escalation) |
+| `projects` | Head full access; Creative read-only pada project yang memiliki task assignment untuk dirinya (`EXISTS` via `tasks` & `task_assignments`) |
+| `tasks` | Head full access; Creative assigned-task access (kolom non-workflow) |
+| `task_assignments` | Head manages (`is_primary` unik per task); assigned users can view permitted records |
 | `task_reviews` | Read according to task access; inserts restricted to Head |
+| `task_status_history` | Read according to task access; append-only via protected server/RPC, no user modification |
 | `task_resources` | Access follows task permission |
 | `task_checklists` | Access follows task permission |
-| `activity_logs` | Read scoped; no ordinary user modification |
-| `notifications` | User can access own notifications |
+| `activity_logs` | Read scoped; append-only, no ordinary user modification |
+| `notifications` | User can access own notifications (`user_id = auth.uid()`) |
 
 ### 6.4 Important RLS Implementation Notes
 
@@ -283,15 +287,16 @@ Alur resmi:
 
 ### 7.2 Workflow Validation
 
-| Action | Required Permission | Required Status |
-|---|---|---|
-| Start Production | Assigned Creative / Head | `brief` |
-| Submit QC | Assigned Creative / Head | `in_production` |
-| Request Revision | Head | `in_review` |
-| Resubmit Revision | Assigned Creative / Head | `revision` |
-| Approve | Head | `in_review` |
-| Ready to Publish | Head | `approved` |
-| Complete | Head | `ready_to_publish` |
+| Action | Required Permission | Required Status | Notes |
+|---|---|---|---|
+| Start Production | Assigned Creative / Head | `brief` | — |
+| Submit QC | Assigned Creative / Head | `in_production` | Head sebagai *override* operasional |
+| Request Revision | Head | `in_review` | `feedback` wajib diisi |
+| Resubmit Revision | Assigned Creative / Head | `revision` | Head sebagai *override* operasional |
+| Approve | Head | `in_review` | `feedback` bersifat opsional |
+| Ready to Publish | Head | `approved` | — |
+| Complete | Head | `ready_to_publish` | Mengisi `completed_at` & opsional `publication_url` |
+| Cancel Task | Head | Non-`completed` | Mengubah status menjadi `cancelled` |
 
 ### 7.3 Preventing Unauthorized Approval
 
@@ -301,8 +306,8 @@ Untuk memastikan hanya Head of Media yang dapat melakukan approval:
 2. Database harus memvalidasi otorisasi operasi.
 3. Review record hanya boleh dibuat melalui jalur yang terproteksi.
 4. Status task hanya boleh berubah apabila status sebelumnya `in_review`.
-5. Setiap keputusan approval harus memiliki identitas reviewer dan timestamp.
-6. Approval harus dicatat dalam activity log dan status history.
+5. Setiap keputusan approval harus memiliki identitas reviewer dan timestamp (`feedback` opsional; wajib hanya untuk `revision_requested`).
+6. Approval harus dicatat secara atomik pada `task_reviews`, `task_status_history`, dan `activity_logs`.
 
 Validasi harus dilakukan secara atomik untuk menghindari race condition, misalnya dua pengguna mencoba memberikan keputusan pada task yang sama secara bersamaan.
 
@@ -402,7 +407,7 @@ Contoh variabel lingkungan:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 
 SUPABASE_SERVICE_ROLE_KEY=
 ```
@@ -412,7 +417,7 @@ Keterangan:
 | Variable | Exposure | Purpose |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Public | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public | Client-side Supabase key |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Public | Client-side Supabase key (pada konfigurasi Supabase legacy dikenal sebagai `anon` key) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Privileged administrative operations |
 
 Publishable/anon key bukan pengganti RLS. Keamanan data tetap harus bergantung pada policy dan otorisasi yang benar.
@@ -579,6 +584,6 @@ DinarKR Media Workspace menerapkan prinsip berikut:
 6. **Approval Integrity** — Keputusan approval hanya dapat diberikan oleh Head of Media.
 7. **Recoverability** — Data harus dapat dipulihkan ketika terjadi gangguan.
 
-**Document Status:** Draft — Proposed Security Design
+**Document Status:** Aligned — Security Design
 
 Dokumen ini menjadi acuan implementasi dan pengujian keamanan sebelum sistem digunakan dalam lingkungan production.

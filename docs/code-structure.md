@@ -1,8 +1,8 @@
 # Code Structure & Development Standards
 ## DinarKR Media Workspace
 
-**Document Status:** Proposed Development Standard  
-**Version:** 1.0  
+**Document Status:** Aligned Development Standard  
+**Version:** 1.1 (Aligned)  
 **Architecture:** Feature-Based Modular Monolith  
 **Framework:** Next.js App Router  
 **Language:** TypeScript  
@@ -137,10 +137,13 @@ dinar-media-workspace/
 │   │   │       └── page.tsx
 │   │   │
 │   │   ├── api/
+│   │   │   ├── profile/
 │   │   │   ├── projects/
 │   │   │   ├── tasks/
+│   │   │   ├── checklists/
 │   │   │   ├── approvals/
 │   │   │   ├── notifications/
+│   │   │   ├── activity-logs/
 │   │   │   └── dashboard/
 │   │   │
 │   │   ├── layout.tsx
@@ -309,7 +312,15 @@ supabase/
 │   ├── 20261128000100_create_profiles.sql
 │   ├── 20261128000200_create_projects.sql
 │   ├── 20261128000300_create_tasks.sql
-│   └── 20261128000400_create_workflow.sql
+│   ├── 20261128000400_create_task_assignments.sql
+│   ├── 20261128000500_create_task_reviews.sql
+│   ├── 20261128000600_create_task_status_history.sql
+│   ├── 20261128000700_create_task_resources.sql
+│   ├── 20261128000800_create_task_checklists.sql
+│   ├── 20261128000900_create_activity_logs.sql
+│   ├── 20261128001000_create_notifications.sql
+│   ├── 20261128001100_rls_policies.sql
+│   └── 20261128001200_workflow_rpc_functions.sql
 │
 ├── seed.sql
 └── config.toml
@@ -424,10 +435,14 @@ API menggunakan Next.js Route Handlers.
 Struktur:
 
 ```text
-app/api/
+src/app/api/
 └── tasks/
     └── [taskId]/
         ├── route.ts
+        ├── assignments/
+        │   ├── route.ts
+        │   └── [userId]/
+        │       └── route.ts
         ├── start/
         │   └── route.ts
         ├── submit-review/
@@ -436,7 +451,13 @@ app/api/
         │   └── route.ts
         ├── resubmit/
         │   └── route.ts
-        └── approve/
+        ├── approve/
+        │   └── route.ts
+        ├── ready-to-publish/
+        │   └── route.ts
+        ├── complete/
+        │   └── route.ts
+        └── cancel/
             └── route.ts
 ```
 
@@ -605,6 +626,14 @@ export const TASK_STATUSES = [
   "approved",
   "ready_to_publish",
   "completed",
+  "cancelled",
+] as const;
+
+export const TASK_PRIORITIES = [
+  "low",
+  "medium",
+  "high",
+  "urgent",
 ] as const;
 ```
 
@@ -620,6 +649,7 @@ export interface Project {
 }
 
 export type ProjectStatus =
+  | "planning"
   | "active"
   | "completed"
   | "archived";
@@ -677,10 +707,14 @@ import { z } from "zod";
 
 export const createTaskSchema = z.object({
   project_id: z.string().uuid(),
-  title: z.string().min(3).max(150),
+  title: z.string().min(3).max(200),
   description: z.string().max(5000).optional(),
-  priority: z.enum(["low", "medium", "high"]),
-  due_date: z.string().date().optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]),
+  start_date: z.string().date().optional(),
+  due_date: z.string().datetime().optional(),
+  publish_at: z.string().datetime().optional(),
+  assignee_ids: z.array(z.string().uuid()).optional(),
+  primary_assignee_id: z.string().uuid().optional(),
 });
 
 export type CreateTaskInput =
@@ -804,13 +838,14 @@ Gunakan standar berikut:
 Sebelum pull request:
 
 ```bash
+pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-Script harus disediakan di `package.json` sesuai konfigurasi project.
+Pastikan `package.json` mendefinisikan script `"typecheck": "tsc --noEmit"` agar konsisten dengan CI/CD di [deployment.md](./deployment.md).
 
 Semua pemeriksaan wajib lolos sebelum perubahan digabungkan ke branch utama.
 
@@ -1000,6 +1035,6 @@ Ketentuan utamanya:
 
 Arsitektur ini dipilih untuk menjaga keseimbangan antara maintainability, development speed, security, dan scalability.
 
-**Document Status:** Proposed Development Standard
+**Document Status:** Aligned Development Standard
 
 Dokumen ini menjadi pedoman teknis bagi seluruh developer yang mengembangkan DinarKR Media Workspace.

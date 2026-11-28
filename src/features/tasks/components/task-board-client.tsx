@@ -1,0 +1,611 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  TASK_PRIORITIES,
+  TASK_PRIORITY_LABELS,
+  TASK_STATUSES,
+  TASK_STATUS_LABELS,
+} from "@/lib/constants/workspace";
+import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import { AvatarChip } from "@/components/ui/avatar-chip";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import {
+  TaskPriorityBadge,
+  TaskStatusBadge,
+} from "@/components/ui/status-badge";
+import { EmptyState, ErrorBanner } from "@/components/ui/state-feedback";
+import { WorkspaceIcon } from "@/components/ui/workspace-icon";
+import type { TaskListItem } from "@/features/tasks";
+import type {
+  ProfileRow,
+  ProjectRow,
+  TaskPriority,
+} from "@/types/database.types";
+
+interface TaskBoardClientProps {
+  initialTasks: TaskListItem[];
+  projects: Pick<ProjectRow, "id" | "name">[];
+  creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
+  isHeadOfMedia: boolean;
+  defaultOpenCreate?: boolean;
+  defaultProjectId?: string;
+  initialStatusFilter?: string;
+}
+
+export function TaskBoardClient({
+  initialTasks,
+  projects,
+  creatives,
+  isHeadOfMedia,
+  defaultOpenCreate = false,
+  defaultProjectId = "",
+  initialStatusFilter = "all",
+}: TaskBoardClientProps) {
+  const router = useRouter();
+  const searchId = useId();
+  const projectFilterId = useId();
+  const statusFilterId = useId();
+  const priorityFilterId = useId();
+  const titleId = useId();
+  const formProjectId = useId();
+  const formDescId = useId();
+  const formPriorityId = useId();
+  const formStartId = useId();
+  const formDueId = useId();
+  const formPublishId = useId();
+
+  const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
+  const [search, setSearch] = useState("");
+  const [projectFilter, setProjectFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
+  const [priorityFilter, setPriorityFilter] = useState("all");
+
+  const [createOpen, setCreateOpen] = useState(defaultOpenCreate && isHeadOfMedia);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [projectId, setProjectId] = useState(defaultProjectId || projects[0]?.id || "");
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [startDate, setStartDate] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [publishAt, setPublishAt] = useState("");
+  const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
+  const [primaryAssigneeId, setPrimaryAssigneeId] = useState<string>("");
+
+  const filtered = tasks.filter((task) => {
+    const matchSearch =
+      !search.trim() ||
+      task.title.toLowerCase().includes(search.trim().toLowerCase()) ||
+      task.task_assignments.some((a) =>
+        a.profile?.full_name.toLowerCase().includes(search.trim().toLowerCase())
+      );
+    const matchProject =
+      projectFilter === "all" || task.project_id === projectFilter;
+    const matchStatus = statusFilter === "all" || task.status === statusFilter;
+    const matchPriority =
+      priorityFilter === "all" || task.priority === priorityFilter;
+    return matchSearch && matchProject && matchStatus && matchPriority;
+  });
+
+  function toggleAssignee(userId: string) {
+    setSelectedAssignees((prev) => {
+      const exists = prev.includes(userId);
+      const next = exists ? prev.filter((id) => id !== userId) : [...prev, userId];
+      if (exists && primaryAssigneeId === userId) {
+        setPrimaryAssigneeId(next[0] ?? "");
+      } else if (!exists && next.length === 1) {
+        setPrimaryAssigneeId(userId);
+      }
+      return next;
+    });
+  }
+
+  async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMsg(null);
+    if (!projectId) {
+      setErrorMsg("Pilih proyek terlebih dahulu sebelum membuat tugas.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: projectId,
+          title,
+          description: description.trim() || null,
+          priority,
+          start_date: startDate || null,
+          due_date: dueDate ? new Date(dueDate).toISOString() : null,
+          publish_at: publishAt ? new Date(publishAt).toISOString() : null,
+          assignee_ids: selectedAssignees.length > 0 ? selectedAssignees : undefined,
+          primary_assignee_id:
+            selectedAssignees.length > 0 && primaryAssigneeId
+              ? primaryAssigneeId
+              : null,
+        }),
+      });
+
+      const json = await response.json();
+      if (!response.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal membuat tugas produksi.");
+        return;
+      }
+
+      const refreshed = await fetch("/api/tasks?page=1&limit=100");
+      if (refreshed.ok) {
+        const listJson = await refreshed.json();
+        setTasks(listJson.data ?? []);
+      }
+
+      setTitle("");
+      setDescription("");
+      setPriority("medium");
+      setStartDate("");
+      setDueDate("");
+      setPublishAt("");
+      setSelectedAssignees([]);
+      setPrimaryAssigneeId("");
+      setCreateOpen(false);
+      router.refresh();
+    } catch {
+      setErrorMsg("Terjadi gangguan jaringan saat membuat tugas.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  function resetFilters() {
+    setSearch("");
+    setProjectFilter("all");
+    setStatusFilter("all");
+    setPriorityFilter("all");
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
+            Board Produksi
+          </p>
+          <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
+            Tugas Produksi ({filtered.length})
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-muted)]">
+            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, dan kontrol transisi status QC.
+          </p>
+        </div>
+
+        {isHeadOfMedia && (
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+          >
+            <WorkspaceIcon name="plus" size={16} />
+            <span>Tambah tugas</span>
+          </button>
+        )}
+      </div>
+
+      {errorMsg && <ErrorBanner message={errorMsg} />}
+
+      {/* Filter toolbar */}
+      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <label
+            htmlFor={searchId}
+            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+          >
+            Cari judul atau PIC
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            enterKeyHint="search"
+            placeholder="Cari tugas atau nama PIC..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="field-control"
+          />
+        </div>
+
+        <div className="lg:col-span-3">
+          <label
+            htmlFor={projectFilterId}
+            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+          >
+            Proyek
+          </label>
+          <select
+            id={projectFilterId}
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value)}
+            className="field-control"
+          >
+            <option value="all">Semua proyek</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <label
+            htmlFor={statusFilterId}
+            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+          >
+            Status
+          </label>
+          <select
+            id={statusFilterId}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="field-control"
+          >
+            <option value="all">Semua status</option>
+            {TASK_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {TASK_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <label
+            htmlFor={priorityFilterId}
+            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+          >
+            Prioritas
+          </label>
+          <select
+            id={priorityFilterId}
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="field-control"
+          >
+            <option value="all">Semua prioritas</option>
+            {TASK_PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {TASK_PRIORITY_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-end lg:col-span-1">
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex h-11 w-full items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="Belum ada tugas yang cocok"
+          description={
+            tasks.length === 0
+              ? isHeadOfMedia
+                ? "Buat tugas pertama dari tombol Tambah tugas di kanan atas."
+                : "Anda belum memiliki tugas produksi aktif saat ini."
+              : "Ubah kriteria pencarian atau klik Reset untuk menampilkan seluruh tugas."
+          }
+        />
+      ) : (
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Tabel board tugas produksi"
+          className="table-wrapper"
+        >
+          <table className="data-table">
+            <caption className="visually-hidden">
+              Daftar tugas produksi DinarKR Media Workspace
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Output / Kebutuhan</th>
+                <th scope="col">PIC</th>
+                <th scope="col">Status</th>
+                <th scope="col">Prioritas</th>
+                <th scope="col">Deadline</th>
+                <th scope="col">Target Tayang</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((task) => {
+                const overdue = isTaskOverdue(task.due_date, task.status);
+                const sortedAssignees = [...task.task_assignments].sort(
+                  (a, b) => Number(b.is_primary) - Number(a.is_primary)
+                );
+
+                return (
+                  <tr key={task.id}>
+                    <th scope="row">
+                      <Link
+                        href={`/tasks/${task.id}`}
+                        className="font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] hover:underline"
+                      >
+                        {task.title}
+                      </Link>
+                      {task.project && (
+                        <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+                          {task.project.name}
+                        </div>
+                      )}
+                    </th>
+                    <td data-label="PIC">
+                      {sortedAssignees.length === 0 ? (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          Belum ditentukan
+                        </span>
+                      ) : (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {sortedAssignees.map((assignee) =>
+                            assignee.profile ? (
+                              <span
+                                key={assignee.id}
+                                className="inline-flex items-center gap-1.5"
+                              >
+                                <AvatarChip
+                                  name={assignee.profile.full_name}
+                                  isPrimary={assignee.is_primary}
+                                />
+                                <span className="text-xs font-medium">
+                                  {assignee.profile.full_name}
+                                  {assignee.is_primary ? " (Utama)" : ""}
+                                </span>
+                              </span>
+                            ) : null
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td data-label="Status">
+                      <TaskStatusBadge status={task.status} />
+                    </td>
+                    <td data-label="Prioritas">
+                      <TaskPriorityBadge priority={task.priority} />
+                    </td>
+                    <td data-label="Deadline">
+                      <span
+                        className={`text-xs font-semibold ${
+                          overdue
+                            ? "text-[var(--status-danger-ink)]"
+                            : "text-[var(--text-primary)]"
+                        }`}
+                      >
+                        {formatDate(task.due_date)}
+                        {overdue ? " (Terlambat)" : ""}
+                      </span>
+                    </td>
+                    <td data-label="Target Tayang">
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {formatDate(task.publish_at)}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <ModalDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Tambah Tugas Produksi"
+        description="Tugas baru akan dimulai pada status Brief dan otomatis mengirim notifikasi ke PIC yang ditugaskan."
+      >
+        <form onSubmit={handleCreateTask} className="space-y-4">
+          <div>
+            <label
+              htmlFor={formProjectId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Proyek terkait
+            </label>
+            <select
+              id={formProjectId}
+              required
+              value={projectId}
+              onChange={(e) => setProjectId(e.target.value)}
+              className="field-control"
+            >
+              <option value="">Pilih proyek...</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor={titleId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Judul output / kebutuhan
+            </label>
+            <input
+              id={titleId}
+              type="text"
+              required
+              minLength={3}
+              maxLength={200}
+              placeholder="Contoh: Reels Instagram Pengenalan Program"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="field-control"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor={formDescId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Brief &amp; catatan produksi
+            </label>
+            <textarea
+              id={formDescId}
+              rows={3}
+              placeholder="Pesan utama, format rasio, durasi, dan poin wajib..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="field-control"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor={formPriorityId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Prioritas
+              </label>
+              <select
+                id={formPriorityId}
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                className="field-control"
+              >
+                {TASK_PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {TASK_PRIORITY_LABELS[p]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor={formStartId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Tanggal mulai
+              </label>
+              <input
+                id={formStartId}
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="field-control"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={formDueId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Deadline produksi
+              </label>
+              <input
+                id={formDueId}
+                type="datetime-local"
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="field-control"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor={formPublishId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Target tayang
+              </label>
+              <input
+                id={formPublishId}
+                type="datetime-local"
+                value={publishAt}
+                onChange={(e) => setPublishAt(e.target.value)}
+                className="field-control"
+              />
+            </div>
+          </div>
+
+          {creatives.length > 0 && (
+            <fieldset className="space-y-2 rounded-[6px] border border-[var(--border-default)] p-3">
+              <legend className="px-1 text-xs font-bold text-[var(--text-muted)] uppercase">
+                Tugaskan PIC (multi-PIC + 1 PIC utama)
+              </legend>
+              <div className="space-y-2">
+                {creatives.map((member) => {
+                  const checked = selectedAssignees.includes(member.id);
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                    >
+                      <label className="inline-flex min-h-10 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleAssignee(member.id)}
+                          className="h-4 w-4"
+                        />
+                        <span className="font-medium text-[var(--text-primary)]">
+                          {member.full_name}
+                        </span>
+                      </label>
+                      {checked && (
+                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-khaki)]">
+                          <input
+                            type="radio"
+                            name="primary-assignee"
+                            checked={primaryAssigneeId === member.id}
+                            onChange={() => setPrimaryAssigneeId(member.id)}
+                          />
+                          <span>PIC Utama</span>
+                        </label>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+            >
+              {submitting ? "Menyimpan..." : "Simpan tugas"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+    </div>
+  );
+}

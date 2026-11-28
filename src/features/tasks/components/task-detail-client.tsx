@@ -1,0 +1,934 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  RESOURCE_TYPES,
+  RESOURCE_TYPE_LABELS,
+  TASK_STATUS_LABELS,
+} from "@/lib/constants/workspace";
+import { formatDate, formatDateTime, isTaskOverdue } from "@/lib/utils/format";
+import { AvatarChip } from "@/components/ui/avatar-chip";
+import { ModalDialog } from "@/components/ui/modal-dialog";
+import {
+  TaskPriorityBadge,
+  TaskStatusBadge,
+} from "@/components/ui/status-badge";
+import { ErrorBanner } from "@/components/ui/state-feedback";
+import { WorkspaceIcon } from "@/components/ui/workspace-icon";
+import type { TaskDetail } from "@/features/tasks";
+import type { ProfileRow, ResourceType } from "@/types/database.types";
+
+interface TaskDetailClientProps {
+  initialTask: TaskDetail;
+  currentUserId: string;
+  isHeadOfMedia: boolean;
+  creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
+}
+
+type ActionModalType =
+  | null
+  | "submit_review"
+  | "resubmit"
+  | "request_revision"
+  | "approve"
+  | "complete"
+  | "cancel";
+
+export function TaskDetailClient({
+  initialTask,
+  currentUserId,
+  isHeadOfMedia,
+  creatives,
+}: TaskDetailClientProps) {
+  const router = useRouter();
+  const checklistInputId = useId();
+  const resNameId = useId();
+  const resUrlId = useId();
+  const resTypeId = useId();
+  const assignSelectId = useId();
+  const modalTextId = useId();
+  const modalUrlId = useId();
+
+  const [task, setTask] = useState<TaskDetail>(initialTask);
+  const [busy, setBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Action modal state
+  const [activeModal, setActiveModal] = useState<ActionModalType>(null);
+  const [modalText, setModalText] = useState("");
+  const [modalUrl, setModalUrl] = useState("");
+
+  // Checklist & Resource & Assignment inputs
+  const [checklistTitle, setChecklistTitle] = useState("");
+  const [resName, setResName] = useState("");
+  const [resUrl, setResUrl] = useState("");
+  const [resType, setResType] = useState<ResourceType>("google_drive");
+  const [addMemberId, setAddMemberId] = useState("");
+
+  const isAssigned = task.task_assignments.some(
+    (a) => a.user_id === currentUserId
+  );
+  const canOperateProduction = isHeadOfMedia || isAssigned;
+  const overdue = isTaskOverdue(task.due_date, task.status);
+
+  const unassignedCreatives = creatives.filter(
+    (c) => !task.task_assignments.some((a) => a.user_id === c.id)
+  );
+
+  async function reloadTask() {
+    const res = await fetch(`/api/tasks/${task.id}`);
+    if (res.ok) {
+      const json = await res.json();
+      setTask(json.data);
+    }
+    router.refresh();
+  }
+
+  async function postWorkflow(
+    endpoint: string,
+    payload: Record<string, unknown> = {}
+  ) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/tasks/${task.id}/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal mengubah status tugas.");
+        return;
+      }
+      setSuccessMsg(json.meta?.message ?? "Status tugas berhasil diperbarui.");
+      setActiveModal(null);
+      setModalText("");
+      setModalUrl("");
+      await reloadTask();
+    } catch {
+      setErrorMsg("Terjadi kesalahan jaringan saat memproses workflow.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleModalSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!activeModal) return;
+
+    if (activeModal === "submit_review") {
+      await postWorkflow("submit-review", {
+        note: modalText.trim() || undefined,
+        resource_urls: modalUrl.trim() ? [modalUrl.trim()] : undefined,
+      });
+    } else if (activeModal === "resubmit") {
+      await postWorkflow("resubmit", {
+        note: modalText.trim() || undefined,
+        resource_urls: modalUrl.trim() ? [modalUrl.trim()] : undefined,
+      });
+    } else if (activeModal === "request_revision") {
+      await postWorkflow("request-revision", { feedback: modalText.trim() });
+    } else if (activeModal === "approve") {
+      await postWorkflow("approve", {
+        feedback: modalText.trim() || undefined,
+      });
+    } else if (activeModal === "complete") {
+      await postWorkflow("complete", {
+        publication_url: modalUrl.trim() || undefined,
+        note: modalText.trim() || undefined,
+      });
+    } else if (activeModal === "cancel") {
+      await postWorkflow("cancel", {
+        note: modalText.trim() || undefined,
+      });
+    }
+  }
+
+  async function handleAddChecklist(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!checklistTitle.trim()) return;
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/checklists`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: checklistTitle.trim(),
+        position: task.checklists.length,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setErrorMsg(json.error?.message ?? "Gagal menambah checklist.");
+      return;
+    }
+    setChecklistTitle("");
+    await reloadTask();
+  }
+
+  async function handleToggleChecklist(id: string, isCompleted: boolean) {
+    setErrorMsg(null);
+    const res = await fetch(`/api/checklists/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_completed: !isCompleted }),
+    });
+    if (!res.ok) {
+      const json = await res.json();
+      setErrorMsg(json.error?.message ?? "Gagal memperbarui checklist.");
+      return;
+    }
+    await reloadTask();
+  }
+
+  async function handleDeleteChecklist(id: string) {
+    setErrorMsg(null);
+    const res = await fetch(`/api/checklists/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setErrorMsg("Gagal menghapus item checklist.");
+      return;
+    }
+    await reloadTask();
+  }
+
+  async function handleAddResource(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/resources`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: resName.trim(),
+        url: resUrl.trim(),
+        resource_type: resType,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setErrorMsg(json.error?.message ?? "Gagal menambahkan referensi.");
+      return;
+    }
+    setResName("");
+    setResUrl("");
+    await reloadTask();
+  }
+
+  async function handleDeleteResource(resourceId: string) {
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/resources/${resourceId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      setErrorMsg("Gagal menghapus referensi.");
+      return;
+    }
+    await reloadTask();
+  }
+
+  async function handleAddAssignment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!addMemberId) return;
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/assignments`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_ids: [addMemberId],
+        primary_assignee_id:
+          task.task_assignments.length === 0 ? addMemberId : undefined,
+      }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setErrorMsg(json.error?.message ?? "Gagal menugaskan anggota.");
+      return;
+    }
+    setAddMemberId("");
+    await reloadTask();
+  }
+
+  async function handleSetPrimary(userId: string) {
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/assignments/${userId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ is_primary: true }),
+    });
+    if (!res.ok) {
+      const json = await res.json();
+      setErrorMsg(json.error?.message ?? "Gagal menetapkan PIC utama.");
+      return;
+    }
+    await reloadTask();
+  }
+
+  async function handleRemoveAssignment(userId: string) {
+    setErrorMsg(null);
+    const res = await fetch(`/api/tasks/${task.id}/assignments/${userId}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      setErrorMsg("Gagal menghapus penugasan.");
+      return;
+    }
+    await reloadTask();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link
+          href="/tasks"
+          className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4"
+        >
+          Kembali ke board produksi
+        </Link>
+
+        <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="space-y-2">
+            {task.project && (
+              <Link
+                href={`/projects/${task.project.id}`}
+                className="text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase hover:underline"
+              >
+                {task.project.name}
+              </Link>
+            )}
+            <h1 className="font-display text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
+              {task.title}
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <TaskStatusBadge status={task.status} />
+              <TaskPriorityBadge priority={task.priority} />
+              {overdue && (
+                <span className="rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger-ink)]">
+                  Melewati deadline
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Dedicated workflow action controls matching role + current status */}
+          <div className="flex flex-wrap items-center gap-2">
+            {task.status === "brief" && canOperateProduction && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => postWorkflow("start")}
+                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              >
+                Mulai produksi
+              </button>
+            )}
+
+            {task.status === "in_production" && canOperateProduction && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setActiveModal("submit_review")}
+                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              >
+                Kirim untuk QC
+              </button>
+            )}
+
+            {task.status === "revision" && canOperateProduction && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setActiveModal("resubmit")}
+                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              >
+                Kirim ulang revisi
+              </button>
+            )}
+
+            {task.status === "in_review" && isHeadOfMedia && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setActiveModal("request_revision")}
+                  className="inline-flex h-11 items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-4 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:opacity-60"
+                >
+                  Minta revisi
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setActiveModal("approve")}
+                  className="inline-flex h-11 items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+                >
+                  Setujui materi
+                </button>
+              </>
+            )}
+
+            {task.status === "approved" && isHeadOfMedia && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => postWorkflow("ready-to-publish")}
+                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              >
+                Tandai siap tayang
+              </button>
+            )}
+
+            {task.status === "ready_to_publish" && isHeadOfMedia && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setActiveModal("complete")}
+                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+              >
+                Tandai selesai
+              </button>
+            )}
+
+            {isHeadOfMedia &&
+              task.status !== "completed" &&
+              task.status !== "cancelled" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setActiveModal("cancel")}
+                  className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
+                >
+                  Batalkan tugas
+                </button>
+              )}
+          </div>
+        </div>
+      </div>
+
+      {errorMsg && <ErrorBanner message={errorMsg} />}
+
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+        >
+          {successMsg}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Main content column */}
+        <div className="space-y-6 lg:col-span-8">
+          {/* Brief */}
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Brief &amp; Kebutuhan Output
+            </h2>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
+              {task.description || "Belum ada deskripsi brief tambahan pada tugas ini."}
+            </p>
+            {task.publication_url && (
+              <div className="mt-4 border-t border-[var(--border-default)] pt-3">
+                <a
+                  href={task.publication_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--brand-primary)] underline underline-offset-4"
+                >
+                  <WorkspaceIcon name="external" size={14} />
+                  <span>Tautan publikasi: {task.publication_url}</span>
+                </a>
+              </div>
+            )}
+          </section>
+
+          {/* Checklist */}
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Checklist Pelaksanaan ({task.checklists.filter((c) => c.is_completed).length}/{task.checklists.length})
+            </h2>
+
+            {task.checklists.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada item checklist pada tugas ini.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--border-default)]">
+                {task.checklists.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 py-2.5"
+                  >
+                    <label className="flex min-h-10 flex-1 items-center gap-2.5 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={item.is_completed}
+                        onChange={() =>
+                          handleToggleChecklist(item.id, item.is_completed)
+                        }
+                        className="h-4 w-4 shrink-0"
+                      />
+                      <span
+                        className={
+                          item.is_completed
+                            ? "text-[var(--text-muted)] line-through"
+                            : "text-[var(--text-primary)]"
+                        }
+                      >
+                        {item.title}
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteChecklist(item.id)}
+                      aria-label={`Hapus checklist ${item.title}`}
+                      className="rounded-[4px] px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                    >
+                      Hapus
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <form
+              onSubmit={handleAddChecklist}
+              className="mt-4 flex flex-col gap-2 sm:flex-row"
+            >
+              <label htmlFor={checklistInputId} className="visually-hidden">
+                Tambah item checklist baru
+              </label>
+              <input
+                id={checklistInputId}
+                type="text"
+                minLength={2}
+                placeholder="Tambah langkah pemeriksaan..."
+                value={checklistTitle}
+                onChange={(e) => setChecklistTitle(e.target.value)}
+                className="field-control flex-1"
+              />
+              <button
+                type="submit"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+              >
+                Tambah item
+              </button>
+            </form>
+          </section>
+
+          {/* Resources */}
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Referensi &amp; Aset Produksi ({task.resources.length})
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              Pastikan izin akses Google Drive sudah dibagikan ke anggota tim dan Head of Media.
+            </p>
+
+            {task.resources.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada tautan referensi atau hasil produksi yang dilampirkan.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--border-default)]">
+                {task.resources.map((resource) => (
+                  <li
+                    key={resource.id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <a
+                        href={resource.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:underline"
+                      >
+                        <WorkspaceIcon name="external" size={14} />
+                        <span className="truncate">{resource.name}</span>
+                      </a>
+                      <p className="text-xs text-[var(--text-muted)]">
+                        {RESOURCE_TYPE_LABELS[resource.resource_type]} ·{" "}
+                        {formatDateTime(resource.created_at)}
+                      </p>
+                    </div>
+                    {(isHeadOfMedia || resource.added_by === currentUserId) && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteResource(resource.id)}
+                        className="rounded-[4px] px-2 py-1 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <form
+              onSubmit={handleAddResource}
+              className="mt-4 grid gap-2 border-t border-[var(--border-default)] pt-4 sm:grid-cols-12"
+            >
+              <div className="sm:col-span-4">
+                <label htmlFor={resNameId} className="visually-hidden">
+                  Nama referensi
+                </label>
+                <input
+                  id={resNameId}
+                  type="text"
+                  required
+                  minLength={2}
+                  placeholder="Nama dokumen / draft"
+                  value={resName}
+                  onChange={(e) => setResName(e.target.value)}
+                  className="field-control"
+                />
+              </div>
+              <div className="sm:col-span-5">
+                <label htmlFor={resUrlId} className="visually-hidden">
+                  URL Google Drive atau tautan eksternal
+                </label>
+                <input
+                  id={resUrlId}
+                  type="url"
+                  required
+                  placeholder="https://drive.google.com/..."
+                  value={resUrl}
+                  onChange={(e) => setResUrl(e.target.value)}
+                  className="field-control"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label htmlFor={resTypeId} className="visually-hidden">
+                  Jenis resource
+                </label>
+                <select
+                  id={resTypeId}
+                  value={resType}
+                  onChange={(e) => setResType(e.target.value as ResourceType)}
+                  className="field-control"
+                >
+                  {RESOURCE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {RESOURCE_TYPE_LABELS[t]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-12">
+                <button
+                  type="submit"
+                  className="inline-flex h-10 items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                >
+                  Simpan tautan referensi
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* QC Review History */}
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Riwayat QC &amp; Keputusan ({task.reviews.length})
+            </h2>
+            {task.reviews.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada pemeriksaan QC dari Head of Media.
+              </p>
+            ) : (
+              <ol className="mt-3 space-y-3">
+                {task.reviews.map((review) => (
+                  <li
+                    key={review.id}
+                    className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${
+                          review.decision === "approved"
+                            ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
+                            : "bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)]"
+                        }`}
+                      >
+                        {review.decision === "approved"
+                          ? "Disetujui"
+                          : "Revisi diminta"}
+                      </span>
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {review.reviewer?.full_name ?? "Head of Media"} ·{" "}
+                        {formatDateTime(review.reviewed_at)}
+                      </span>
+                    </div>
+                    {review.feedback && (
+                      <p className="mt-2 text-sm text-[var(--text-primary)]">
+                        {review.feedback}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </div>
+
+        {/* Metadata & History Sidebar */}
+        <aside className="space-y-6 lg:col-span-4">
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Jadwal Produksi
+            </h2>
+            <dl className="mt-3 space-y-2.5 text-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-muted)]">Mulai</dt>
+                <dd className="font-semibold text-[var(--text-primary)]">
+                  {formatDate(task.start_date)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-muted)]">Deadline</dt>
+                <dd
+                  className={`font-semibold ${
+                    overdue
+                      ? "text-[var(--status-danger-ink)]"
+                      : "text-[var(--text-primary)]"
+                  }`}
+                >
+                  {formatDateTime(task.due_date)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[var(--text-muted)]">Target tayang</dt>
+                <dd className="font-semibold text-[var(--text-primary)]">
+                  {formatDateTime(task.publish_at)}
+                </dd>
+              </div>
+              {task.completed_at && (
+                <div className="flex justify-between gap-2">
+                  <dt className="text-[var(--text-muted)]">Selesai pada</dt>
+                  <dd className="font-semibold text-[var(--status-ok-ink)]">
+                    {formatDateTime(task.completed_at)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              PIC &amp; Penugasan
+            </h2>
+            {task.task_assignments.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada PIC ditugaskan.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2.5">
+                {task.task_assignments.map((assignee) => (
+                  <li
+                    key={assignee.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border-default)] p-2.5"
+                  >
+                    <div className="flex items-center gap-2">
+                      <AvatarChip
+                        name={assignee.profile?.full_name ?? "?"}
+                        isPrimary={assignee.is_primary}
+                      />
+                      <div>
+                        <p className="text-xs font-bold text-[var(--text-primary)]">
+                          {assignee.profile?.full_name ?? "Anggota"}
+                        </p>
+                        {assignee.is_primary && (
+                          <span className="text-[11px] font-semibold text-[var(--brand-khaki)]">
+                            PIC Utama
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {isHeadOfMedia && (
+                      <div className="flex items-center gap-1.5">
+                        {!assignee.is_primary && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetPrimary(assignee.user_id)}
+                            className="rounded-[4px] border border-[var(--border-default)] px-2 py-1 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                          >
+                            Set Utama
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveAssignment(assignee.user_id)}
+                          className="rounded-[4px] px-2 py-1 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        >
+                          Lepas
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {isHeadOfMedia && unassignedCreatives.length > 0 && (
+              <form
+                onSubmit={handleAddAssignment}
+                className="mt-4 flex gap-2 border-t border-[var(--border-default)] pt-3"
+              >
+                <label htmlFor={assignSelectId} className="visually-hidden">
+                  Tambahkan PIC baru
+                </label>
+                <select
+                  id={assignSelectId}
+                  value={addMemberId}
+                  onChange={(e) => setAddMemberId(e.target.value)}
+                  className="field-control flex-1"
+                >
+                  <option value="">Tambah anggota...</option>
+                  {unassignedCreatives.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.full_name}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  disabled={!addMemberId}
+                  className="inline-flex h-11 shrink-0 items-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-50"
+                >
+                  Tugaskan
+                </button>
+              </form>
+            )}
+          </section>
+
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Riwayat Status ({task.status_history.length})
+            </h2>
+            {task.status_history.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada riwayat perubahan status.
+              </p>
+            ) : (
+              <ol className="mt-3 space-y-3 text-xs">
+                {task.status_history.map((item) => (
+                  <li
+                    key={item.id}
+                    className="border-l-2 border-[var(--border-strong)] pl-3"
+                  >
+                    <p className="font-bold text-[var(--text-primary)]">
+                      {item.from_status
+                        ? `${TASK_STATUS_LABELS[item.from_status]} ke ${TASK_STATUS_LABELS[item.to_status]}`
+                        : TASK_STATUS_LABELS[item.to_status]}
+                    </p>
+                    <p className="mt-0.5 text-[var(--text-muted)]">
+                      {item.actor?.full_name ?? "Sistem"} ·{" "}
+                      {formatDateTime(item.created_at)}
+                    </p>
+                    {item.note && (
+                      <p className="mt-1 text-[var(--text-primary)]">{item.note}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      {/* Workflow transition modal */}
+      <ModalDialog
+        open={activeModal !== null}
+        onClose={() => {
+          setActiveModal(null);
+          setModalText("");
+          setModalUrl("");
+        }}
+        title={
+          activeModal === "submit_review"
+            ? "Kirim Materi untuk QC"
+            : activeModal === "resubmit"
+              ? "Kirim Ulang Hasil Revisi"
+              : activeModal === "request_revision"
+                ? "Minta Revisi Materi"
+                : activeModal === "approve"
+                  ? "Setujui Materi (Approve)"
+                  : activeModal === "complete"
+                    ? "Konfirmasi Publikasi & Selesai"
+                    : "Batalkan Tugas"
+        }
+      >
+        <form onSubmit={handleModalSubmit} className="space-y-4">
+          {(activeModal === "submit_review" ||
+            activeModal === "resubmit" ||
+            activeModal === "complete") && (
+            <div>
+              <label
+                htmlFor={modalUrlId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                {activeModal === "complete"
+                  ? "URL hasil publikasi (opsional)"
+                  : "URL Google Drive hasil produksi (opsional jika sudah dilampirkan)"}
+              </label>
+              <input
+                id={modalUrlId}
+                type="url"
+                placeholder="https://..."
+                value={modalUrl}
+                onChange={(e) => setModalUrl(e.target.value)}
+                className="field-control"
+              />
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor={modalTextId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              {activeModal === "request_revision"
+                ? "Feedback revisi (wajib diisi)"
+                : activeModal === "approve"
+                  ? "Catatan approval (opsional)"
+                  : "Catatan tambahan (opsional)"}
+            </label>
+            <textarea
+              id={modalTextId}
+              rows={4}
+              required={activeModal === "request_revision"}
+              minLength={activeModal === "request_revision" ? 3 : undefined}
+              placeholder={
+                activeModal === "request_revision"
+                  ? "Tuliskan bagian spesifik yang perlu diperbaiki tim kreatif..."
+                  : "Tambahkan ringkasan singkat jika diperlukan..."
+              }
+              value={modalText}
+              onChange={(e) => setModalText(e.target.value)}
+              className="field-control"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+            >
+              {busy ? "Memproses..." : "Konfirmasi"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+    </div>
+  );
+}

@@ -3,10 +3,10 @@
 
 **Project:** DinarKR Media Workspace  
 **Document:** User Flow  
-**Version:** 1.0  
-**Status:** Proposed  
+**Version:** 1.1 (Aligned)  
+**Status:** Aligned Specification  
 **Platform:** Web Application  
-**Architecture:** Next.js + Vercel + Supabase
+**Architecture:** Next.js App Router + Vercel + Supabase
 
 ---
 
@@ -128,18 +128,18 @@ Creative Team tidak diberikan akses untuk mengubah role sendiri atau membuat aku
 2. Memilih Add Task.
 3. Mengisi nama pekerjaan.
 4. Mengisi deskripsi dan brief.
-5. Menentukan prioritas.
-6. Menentukan PIC.
-7. Menentukan deadline.
+5. Menentukan prioritas (`low`, `medium`, `high`, `urgent`).
+6. Menentukan PIC (mendukung multi-PIC dengan 1 PIC utama melalui `is_primary`).
+7. Menentukan deadline (`due_date`) dan target publikasi (`publish_at`) jika tersedia.
 8. Menambahkan referensi Google Drive jika tersedia.
 9. Menyimpan task.
-10. Sistem membuat record task dan assignment.
-11. Task muncul pada Production Board.
+10. Sistem membuat record task, assignment, status history awal, dan activity log.
+11. Task muncul pada Production Board dengan status `brief`.
 
 ### 4.4 Review & QC
 
-1. Head of Media membuka menu Approval & QC.
-2. Sistem menampilkan daftar task berstatus In Review.
+1. Head of Media membuka menu Approval & QC (memuat daftar antrean review dari `/api/approvals`).
+2. Sistem menampilkan daftar task berstatus `in_review`.
 3. Head of Media memilih task.
 4. Sistem menampilkan detail task dan referensi hasil produksi.
 5. Head of Media memeriksa hasil pekerjaan.
@@ -152,17 +152,15 @@ Pilihan keputusan:
 
 Jika memilih Request Revision:
 
-1. Head of Media mengisi feedback.
-2. Sistem menyimpan record review.
-3. Status task berubah menjadi Revision.
-4. Creative Team menerima notifikasi.
+1. Head of Media wajib mengisi feedback revisi.
+2. Sistem menyimpan record review, memperbarui status task menjadi `revision`, mencatat `task_status_history`, serta `activity_logs` secara atomik.
+3. Creative Team yang ditugaskan menerima notifikasi.
 
 Jika memilih Approve:
 
-1. Head of Media mengonfirmasi keputusan.
-2. Sistem menyimpan record approval.
-3. Status task berubah menjadi Approved.
-4. Creative Team menerima informasi keputusan.
+1. Head of Media mengonfirmasi keputusan (catatan feedback bersifat opsional).
+2. Sistem menyimpan record review/approval, memperbarui status task menjadi `approved`, mencatat `task_status_history`, serta `activity_logs` secara atomik.
+3. Creative Team yang ditugaskan menerima notifikasi keputusan.
 
 ### 4.5 Mark Ready to Publish
 
@@ -174,11 +172,19 @@ Jika memilih Approve:
 
 ### 4.6 Complete Task
 
-1. Head of Media membuka task berstatus Ready to Publish.
+1. Head of Media membuka task berstatus `ready_to_publish`.
 2. Memastikan proses publikasi telah dilakukan.
-3. Mengubah status menjadi Completed.
-4. Sistem mencatat waktu penyelesaian.
-5. Task tidak lagi dihitung sebagai pekerjaan aktif.
+3. Mengisi `publication_url` (opsional) dan catatan penyelesaian.
+4. Mengubah status menjadi `completed`.
+5. Sistem mencatat waktu penyelesaian (`completed_at`), `task_status_history`, dan `activity_logs` secara atomik.
+6. Task tidak lagi dihitung sebagai pekerjaan aktif.
+
+### 4.7 Cancel Task
+
+1. Head of Media membuka task yang belum berstatus `completed`.
+2. Memilih opsi Cancel Task dan mengisi alasan pembatalan (opsional).
+3. Sistem mengubah status menjadi `cancelled`, mencatat `task_status_history`, serta `activity_logs` secara atomik.
+4. Task tidak lagi dihitung sebagai pekerjaan aktif.
 
 ---
 
@@ -187,10 +193,9 @@ Jika memilih Approve:
 ### 5.1 Dashboard
 
 1. Creative Team login.
-2. Sistem membuka dashboard.
-3. Dashboard menampilkan pekerjaan yang relevan dengan pengguna.
-4. Pengguna melihat deadline dan prioritas.
-5. Pengguna memilih task yang ingin dikerjakan.
+2. Sistem membuka dashboard dengan cakupan akses (*scoped*): hanya menampilkan project dan task yang memiliki assignment untuk pengguna tersebut.
+3. Pengguna melihat deadline dan prioritas.
+4. Pengguna memilih task yang ingin dikerjakan.
 
 ### 5.2 View Task Detail
 
@@ -258,45 +263,46 @@ Creative Team tidak memiliki akses untuk mengubah keputusan approval.
 
 ```mermaid
 flowchart TD
-    A[Head of Media Creates Brief] --> B[Create Task and Assign PIC]
-    B --> C[Creative Team Starts Production]
-    C --> D[Submit for QC]
+    A[Head of Media Creates Brief] --> B[Create Task & Assign PIC]
+    B --> C[Start Production: in_production]
+    C --> D[Submit for QC: in_review]
     D --> E[Head of Media Reviews]
     E --> F{QC Decision}
-    F -->|Revision| G[Feedback and Revision]
-    G --> C
-    F -->|Approved| H[Approved]
+    F -->|Request Revision| G[Revision + Wajib Feedback]
+    G -->|Resubmit for QC| D
+    F -->|Approve| H[Approved]
     H --> I[Ready to Publish]
-    I --> J[Publication]
+    I --> J[Publication Confirmation]
     J --> K[Completed]
 ```
+
+*Catatan: Head of Media dapat membatalkan task yang belum berstatus `completed` ke status `cancelled` melalui aksi Cancel Task.*
 
 ---
 
 ## 7. Task Status Management
 
-| Status | Description | Responsible |
-|---|---|---|
-| Brief | Task dibuat dan menunggu pengerjaan | Head of Media |
-| In Production | Pekerjaan sedang dilakukan | Creative |
-| In Review | Hasil menunggu QC | Head of Media |
-| Revision | Hasil membutuhkan perbaikan | Creative |
-| Approved | Hasil disetujui | Head of Media |
-| Ready to Publish | Materi siap dipublikasikan | Head of Media |
-| Completed | Pekerjaan selesai | Head of Media |
-| Cancelled | Pekerjaan dibatalkan | Head of Media |
+| Status | Technical Value | Description | Responsible |
+|---|---|---|---|
+| Brief | `brief` | Task dibuat dan menunggu pengerjaan | Head of Media |
+| In Production | `in_production` | Pekerjaan sedang dilakukan | Assigned Creative / Head of Media |
+| In Review | `in_review` | Hasil menunggu QC | Head of Media |
+| Revision | `revision` | Hasil membutuhkan perbaikan | Assigned Creative |
+| Approved | `approved` | Hasil disetujui | Head of Media |
+| Ready to Publish | `ready_to_publish` | Materi siap dipublikasikan | Head of Media |
+| Completed | `completed` | Pekerjaan selesai | Head of Media |
+| Cancelled | `cancelled` | Pekerjaan dibatalkan | Head of Media |
 
 ### 7.1 Transition Rules
 
-- Task baru dimulai dari Brief.
-- Creative dapat memulai produksi.
-- Creative hanya dapat mengajukan QC setelah pekerjaan siap diperiksa.
-- Hanya Head of Media yang dapat memberikan keputusan QC.
-- Revisi harus disertai feedback.
-- Task yang direvisi harus diajukan ulang untuk QC.
-- Task hanya dapat masuk Approved setelah keputusan Head of Media.
-- Task yang telah Approved dapat dilanjutkan ke Ready to Publish.
-- Task selesai setelah proses publikasi dikonfirmasi.
+- Task baru dimulai dari `brief`.
+- Assigned Creative maupun Head of Media dapat memulai produksi (`brief` → `in_production`), mengajukan QC (`in_production` → `in_review`), dan mengajukan ulang revisi (`revision` → `in_review`) sebagai *override* operasional.
+- Hanya Head of Media yang dapat memberikan keputusan QC (`request-revision` atau `approve`).
+- Revisi (`in_review` → `revision`) **wajib** disertai `feedback`; catatan pada *Approve* (`in_review` → `approved`) bersifat **opsional**.
+- Task yang direvisi diajukan ulang langsung ke `in_review` melalui aksi `Resubmit`.
+- Task yang telah `approved` dilanjutkan ke `ready_to_publish`, lalu `completed` setelah publikasi dikonfirmasi oleh Head of Media.
+- Pembatalan (`cancelled`) hanya dapat dilakukan oleh Head of Media untuk task yang belum berstatus `completed`.
+- Setiap transisi status wajib tercatat secara atomik pada `task_status_history` dan `activity_logs`.
 
 ---
 
@@ -424,11 +430,10 @@ Dokumen ini menjadi acuan untuk pengembangan UI, backend API, database policies,
 
 **Next Step:**
 
-1. Menyelesaikan desain API.
-2. Menentukan kontrak request dan response.
-3. Menentukan validasi backend.
-4. Mengimplementasikan workflow berdasarkan user flow.
-5. Melakukan permission testing.
+1. Inisialisasi repository Next.js + Supabase sesuai [code-structure.md](./code-structure.md) dan [deployment.md](./deployment.md).
+2. Terapkan 10 tabel MVP, kebijakan RLS, dan fungsi RPC workflow sesuai [database-schema.md](./database-schema.md).
+3. Implementasikan endpoint API dan validasi Zod sesuai [api-documentation.md](./api-documentation.md).
+4. Lakukan pengujian fungsional, workflow, dan permission testing sesuai [security.md](./security.md).
 
 ---
 

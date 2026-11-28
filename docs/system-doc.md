@@ -3,8 +3,9 @@
 
 **Nama Project:** DinarKR — Media Workspace  
 **Nama Workspace:** DinarKR / Creative Operations  
-**Versi Dokumentasi:** 1.0  
-**Status Project:** Wireframe / Perancangan Sistem  
+**Versi Dokumentasi:** 1.1 (Aligned)  
+**Status Project:** Aligned System Specification (Siap Implementasi MVP)  
+**Arsitektur:** Next.js App Router + Vercel + Supabase  
 **Referensi UI:** https://dinarkr-sgs7-media-hub.mrmedia1441.chatgpt.site/
 
 ---
@@ -118,7 +119,7 @@ Wireframe menampilkan lima anggota tim kreatif:
 
 Daftar anggota dan peran ditampilkan sebagai informasi yang telah diverifikasi oleh Head of Media.
 
-**Catatan:** Hak akses teknis masing-masing peran masih perlu ditentukan pada tahap desain autentikasi dan otorisasi.
+**Catatan:** Hak akses teknis masing-masing peran telah ditetapkan pada [security.md](./security.md) dan [database-schema.md](./database-schema.md): Head of Media memiliki akses pengelolaan penuh dan keputusan QC/approval, sedangkan Creative Team hanya mengakses project dan task yang memiliki assignment untuk dirinya (*scoped access*).
 
 ---
 
@@ -153,7 +154,7 @@ Fungsi utama:
 - Menampilkan daftar proyek yang sedang berjalan.
 - Menghubungkan tugas produksi dengan proyek terkait.
 
-Struktur detail proyek, atribut campaign, dan mekanisme pengarsipan masih perlu ditentukan.
+Struktur detail proyek (`planning`, `active`, `completed`, `archived`) dan mekanisme pengarsipan non-destruktif (`archived_at` melalui `POST /api/projects/{projectId}/archive`) dijabarkan pada [database-schema.md](./database-schema.md) dan [api-documentation.md](./api-documentation.md).
 
 ### 4.3 Production Board
 
@@ -184,7 +185,7 @@ Fungsi yang direncanakan:
 - Mempermudah identifikasi pekerjaan terdekat.
 - Menghubungkan jadwal dengan detail tugas.
 
-Tampilan kalender dan mekanisme pengelolaan jadwal perlu dikonfirmasi pada tahap pengembangan.
+Pada MVP, modul kalender menampilkan jadwal langsung dari kolom `start_date`, `due_date`, dan `publish_at` pada tabel `tasks`, sedangkan tabel `calendar_events` terpisah dijadwalkan pada tahap P2/Future.
 
 ### 4.5 Approval & Quality Control
 
@@ -198,7 +199,7 @@ Fungsi utama:
 - Mendukung tindak lanjut revisi.
 - Memantau status QC.
 
-Detail alur persetujuan, jumlah tahap approval, dan mekanisme revisi masih perlu ditentukan.
+Alur persetujuan ditetapkan satu tahap oleh Head of Media (`in_review` → `revision` dengan `feedback` wajib, atau `in_review` → `approved` dengan `feedback` opsional) dan dicatat atomik pada `task_reviews`, `task_status_history`, serta `activity_logs` sesuai [api-documentation.md](./api-documentation.md).
 
 ### 4.6 Team & Workload
 
@@ -231,7 +232,7 @@ Modul Checklist Tim digunakan untuk membantu anggota tim mengikuti langkah-langk
 
 Checklist dapat digunakan sebagai panduan pelaksanaan tugas dan pemeriksaan kelengkapan pekerjaan.
 
-Struktur checklist, template, dan aturan penyelesaiannya masih perlu ditentukan.
+Struktur checklist MVP ditetapkan melalui tabel `task_checklists` (`title`, `is_completed`, `completed_by`, `completed_at`, `position`) pada [database-schema.md](./database-schema.md) dan API checklist pada [api-documentation.md](./api-documentation.md).
 
 ### 4.9 Template Brief
 
@@ -247,7 +248,7 @@ Informasi yang dapat direncanakan dalam template meliputi:
 - Prioritas.
 - Referensi dan catatan tambahan.
 
-Daftar field tersebut merupakan rancangan awal dan perlu dikonfirmasi dengan kebutuhan tim.
+Modul `Template Brief` (`brief_templates`) ditempatkan pada tahap ekspansi P2/Future; pada MVP, kebutuhan brief diisi langsung pada kolom `description` task dan referensi `task_resources`.
 
 ### 4.10 Notifications
 
@@ -261,7 +262,7 @@ Contoh kebutuhan notifikasi:
 - Hasil QC.
 - Pekerjaan yang mendekati deadline.
 
-Jenis notifikasi, kanal pengiriman, dan aturan pemicunya belum ditetapkan.
+Pada MVP, notifikasi menggunakan kanal *in-app notification* (`notifications` + Supabase Realtime) dengan daftar event pemicu pada [user-flow.md](./user-flow.md). Kanal eksternal (email/WhatsApp) ditunda ke tahap P2/Future.
 
 ---
 
@@ -269,37 +270,34 @@ Jenis notifikasi, kanal pengiriman, dan aturan pemicunya belum ditetapkan.
 
 ### 5.1 Main Production Workflow
 
-Alur utama sistem berdasarkan identitas proses pada wireframe:
+Alur konseptual pada wireframe (**Brief → Produksi → QC → Publikasi → Selesai**) dijabarkan menjadi 8 status teknis pada sistem:
 
-**Brief → Produksi → QC → Publikasi → Selesai**
+**`brief` → `in_production` → `in_review` → (`revision` ↔ `in_review`) → `approved` → `ready_to_publish` → `completed`** *(serta `cancelled` untuk pekerjaan yang dibatalkan oleh Head of Media)*
 
-#### Tahap 1 — Brief
+#### Tahap 1 — Brief (`brief`)
 
-Kebutuhan produksi dibuat dan dijelaskan melalui brief.
+Kebutuhan produksi dibuat oleh Head of Media melalui brief, lalu ditugaskan ke Creative Team (mendukung multi-PIC dengan satu PIC utama melalui `is_primary`).
 
-Informasi brief digunakan sebagai dasar pembuatan tugas dan penentuan kebutuhan output.
+#### Tahap 2 — Produksi (`in_production`)
 
-#### Tahap 2 — Produksi
+Anggota tim yang ditugaskan (atau Head of Media sebagai *override* operasional) memulai produksi dan melaksanakan pekerjaan sesuai brief, prioritas (`low`, `medium`, `high`, `urgent`), checklist, dan deadline.
 
-Tugas diberikan kepada anggota tim yang bertanggung jawab.
+#### Tahap 3 — QC & Revisi (`in_review` / `revision`)
 
-Anggota tim melaksanakan pekerjaan sesuai brief, prioritas, dan deadline.
+Materi yang telah diproduksi diserahkan untuk QC (`in_review`) oleh Assigned Creative atau Head of Media. Head of Media melakukan pemeriksaan kualitas dan memilih keputusan:
 
-#### Tahap 3 — QC
+- **Request Revision** (`revision`): wajib menyertakan feedback; Creative melakukan perbaikan lalu mengajukan ulang (`Resubmit`) langsung kembali ke `in_review`.
+- **Approve** (`approved`): catatan feedback bersifat opsional; hanya dapat dilakukan oleh Head of Media.
 
-Materi yang telah diproduksi masuk ke proses pemeriksaan kualitas.
+#### Tahap 4 — Publikasi (`ready_to_publish`)
 
-Apabila materi membutuhkan revisi, pekerjaan perlu ditindaklanjuti sebelum dapat melanjutkan proses.
+Materi yang telah berstatus `approved` dijadwalkan dan ditandai siap tayang (`ready_to_publish`) oleh Head of Media.
 
-#### Tahap 4 — Publikasi
+#### Tahap 5 — Selesai (`completed`)
 
-Materi yang telah memenuhi kebutuhan produksi dan proses QC dapat dilanjutkan ke tahap publikasi.
+Setelah proses publikasi dikonfirmasi oleh Head of Media (beserta tautan publikasi bila tersedia), pekerjaan ditandai `completed`.
 
-#### Tahap 5 — Selesai
-
-Pekerjaan ditandai selesai setelah proses yang ditentukan telah terpenuhi.
-
-**Catatan:** Alur ini merupakan alur konseptual. Detail transisi status, aturan revisi, dan persetujuan akhir belum dikonfirmasi.
+Detail aturan transisi status, otorisasi, dan eksekusi atomik dijabarkan secara konsisten pada [user-flow.md](./user-flow.md), [database-schema.md](./database-schema.md), [api-documentation.md](./api-documentation.md), dan [security.md](./security.md).
 
 ---
 
@@ -354,52 +352,48 @@ Arsitektur konseptual sistem terdiri dari beberapa komponen utama:
 
 ### 7.2 Architecture Components
 
-| Komponen | Tanggung Jawab |
-|---|---|
-| Web UI | Menampilkan dashboard dan modul workspace |
-| Application Layer | Menangani aturan bisnis dan proses sistem |
-| Project Service | Mengelola proyek dan campaign |
-| Task Service | Mengelola tugas, PIC, status, prioritas, dan deadline |
-| Review / QC Service | Mengelola pemeriksaan dan keputusan |
-| Data Storage | Menyimpan data workspace |
-| Workspace Sync | Menyediakan pembaruan data antar pengguna |
+| Komponen | Tanggung Jawab | Implementasi yang Ditetapkan |
+|---|---|---|
+| Web UI | Menampilkan dashboard dan modul workspace | Next.js App Router (TypeScript, Server Components first) |
+| Application Layer | Menangani aturan bisnis dan proses sistem | Feature-Based Modular Monolith (`src/features/*/services/`) + Next.js Route Handlers (`/api`) |
+| Project Service | Mengelola proyek dan campaign | Feature module `projects` |
+| Task Service | Mengelola tugas, PIC (`is_primary`), status, prioritas, dan deadline | Feature modules `tasks` & `workflow` |
+| Review / QC Service | Mengelola pemeriksaan, revisi, dan keputusan approval | Feature module `approvals` + PostgreSQL RPC atomik |
+| Data Storage & Auth | Menyimpan data workspace, autentikasi, dan RLS | Supabase PostgreSQL + Supabase Auth (SSR cookies) |
+| Workspace Sync | Menyediakan pembaruan data antar pengguna | Supabase Realtime + fallback reconnect/polling 30 detik |
+| Hosting & CD | Deployment serverless dan preview environment | Vercel (Git-based Continuous Deployment) |
 
-**Catatan:** Diagram di atas merupakan logical architecture, bukan gambaran implementasi aktual. Framework frontend, backend, database, dan mekanisme sinkronisasi belum dapat dipastikan dari wireframe.
+Detail standar arsitektur dan struktur kode dijabarkan pada [code-structure.md](./code-structure.md) dan [deployment.md](./deployment.md).
 
 ### 7.3 Workspace Synchronization
 
-Wireframe menyatakan bahwa workspace melakukan sinkronisasi otomatis setiap 30 detik.
+Wireframe menyatakan bahwa workspace melakukan sinkronisasi otomatis setiap 30 detik. Pada rancangan teknis, kebutuhan tersebut diimplementasikan dengan pendekatan hybrid:
 
-Perilaku yang perlu diperhatikan:
-
-- Pembaruan data perlu tersedia bagi pengguna workspace.
-- Perubahan data harus tetap konsisten antar pengguna.
-- Status koneksi perlu ditampilkan.
-- Pengguna perlu dapat mencoba kembali ketika koneksi gagal.
-
-Metode sinkronisasi aktual, seperti polling, WebSocket, atau mekanisme lain, belum diketahui.
+- **Mekanisme utama:** **Supabase Realtime** untuk pembaruan status task, keputusan QC/approval, dan notifikasi secara *live* (tetap tunduk pada kebijakan RLS).
+- **Mekanisme cadangan (*fallback*):** refresh berkala setiap 30 detik serta tombol coba ulang manual apabila koneksi Realtime terganggu.
+- Konsistensi data antar pengguna dijaga di server melalui transaksi database / PostgreSQL RPC.
+- Status koneksi ditampilkan secara jelas di UI workspace.
 
 ---
 
 ## 8. Data Management Overview
 
-Data utama yang diperkirakan dibutuhkan oleh sistem:
+Rancangan MVP menetapkan **10 tabel inti** di Supabase PostgreSQL:
 
-| Entity | Fungsi |
+| Tabel MVP | Fungsi |
 |---|---|
-| Users | Menyimpan informasi pengguna |
-| Roles | Menyimpan peran dan hak akses |
-| Projects | Menyimpan proyek dan campaign |
-| Tasks | Menyimpan pekerjaan produksi |
-| Task Assignments | Menghubungkan tugas dengan PIC |
-| Reviews | Menyimpan proses pemeriksaan materi |
-| Approvals | Menyimpan keputusan persetujuan |
-| Calendar Events | Menyimpan jadwal produksi dan publikasi |
-| Checklists | Menyimpan daftar pemeriksaan |
-| Brief Templates | Menyimpan template brief |
-| Notifications | Menyimpan informasi notifikasi |
+| `profiles` | Profil pengguna terhubung ke `auth.users`, menyimpan `role` (`head_of_media`, `creative`) dan `is_active` |
+| `projects` | Menyimpan proyek dan campaign (`planning`, `active`, `completed`, `archived`) |
+| `tasks` | Menyimpan pekerjaan produksi, jadwal, prioritas, status, dan soft-archive |
+| `task_assignments` | Menghubungkan tugas dengan multi-PIC beserta penanda PIC utama (`is_primary`) |
+| `task_reviews` | Menyimpan riwayat keputusan QC dan feedback secara *append-only* |
+| `task_status_history` | Menyimpan riwayat setiap perpindahan status task secara terstruktur (*append-only*) |
+| `task_resources` | Menyimpan tautan referensi/hasil produksi eksternal (Google Drive & external link) |
+| `task_checklists` | Menyimpan daftar pemeriksaan per task |
+| `activity_logs` | Menyimpan audit trail aktivitas operasional workspace (*append-only*) |
+| `notifications` | Menyimpan notifikasi internal aplikasi per pengguna |
 
-Daftar ini merupakan identifikasi awal untuk kebutuhan database. Struktur tabel, relasi, dan field akan dijabarkan lebih lanjut dalam `database-schema.md`.
+Entitas lanjutan seperti `brief_templates`, `calendar_events` terpisah, `task_comments`, dan `storage_files` ditempatkan pada tahap ekspansi berikutnya (P2/Future). Pada MVP, kalender memanfaatkan jadwal langsung dari tabel `tasks` (`start_date`, `due_date`, `publish_at`). Struktur tabel lengkap, relasi, index, dan kebijakan RLS dijabarkan dalam [database-schema.md](./database-schema.md).
 
 ---
 
@@ -420,23 +414,24 @@ Detail implementasi keamanan akan dibahas dalam `security.md`.
 
 ---
 
-## 10. Technical Constraints & Open Questions
+## 10. Resolved Architectural Decisions & MVP Scope Alignment
 
-Hal-hal berikut perlu dikonfirmasi sebelum implementasi:
+Seluruh pertanyaan terbuka dari tahap wireframe telah diselaraskan dengan spesifikasi teknis pada keenam dokumen lainnya:
 
-| Area | Pertanyaan |
-|---|---|
-| Technology Stack | Framework frontend, backend, dan database apa yang digunakan? |
-| Authentication | Apakah login menggunakan akun internal atau layanan pihak ketiga? |
-| Authorization | Apakah terdapat peran selain Head of Media dan Creative Team? |
-| Project Management | Bagaimana struktur proyek dan campaign? |
-| Task Workflow | Apa saja status pekerjaan dan aturan perpindahannya? |
-| Approval | Siapa yang dapat memberikan persetujuan akhir? |
-| Revision | Bagaimana proses revisi dan pengembalian tugas? |
-| File Management | Apakah sistem menyimpan file hasil produksi? |
-| Notifications | Notifikasi ditampilkan di aplikasi atau dikirim melalui kanal eksternal? |
-| Synchronization | Bagaimana implementasi sinkronisasi otomatis setiap 30 detik? |
-| Deployment | Di mana aplikasi akan di-host dan bagaimana lingkungan produksinya? |
+| Area | Keputusan yang Ditetapkan (MVP) | Referensi Dokumen |
+|---|---|---|
+| Technology Stack | Next.js App Router (TypeScript), Next.js Route Handlers, Supabase PostgreSQL, Vercel Serverless | [code-structure.md](./code-structure.md) |
+| Authentication | Akun internal individual melalui Supabase Auth (SSR cookies); registrasi publik dinonaktifkan | [security.md](./security.md) |
+| Authorization | 2 peran (`head_of_media`, `creative`); Creative hanya mengakses project/task yang ditugaskan kepadanya (*scoped*) | [security.md](./security.md) |
+| Project & Task Assignment | Multi-PIC pada satu task didukung dengan 1 PIC utama (`is_primary`) | [database-schema.md](./database-schema.md) |
+| Task Workflow | 8 status (`brief` → `in_production` → `in_review` ↔ `revision` → `approved` → `ready_to_publish` → `completed`, + `cancelled`); `Submit for QC` & `Resubmit` boleh oleh Assigned Creative maupun Head of Media (*override*) | [api-documentation.md](./api-documentation.md) |
+| Approval & Revision | Hanya Head of Media; revisi wajib menyertakan `feedback`; catatan saat *Approve* bersifat opsional; perubahan dicatat atomik di `task_reviews`, `task_status_history`, dan `activity_logs` | [database-schema.md](./database-schema.md) |
+| File Management | MVP menyimpan URL referensi eksternal (Google Drive / external link) di `task_resources`; izin file Drive dikelola terpisah | [security.md](./security.md) |
+| Publication | Konfirmasi publikasi manual oleh Head of Media (`ready_to_publish` → `completed` + `publication_url` opsional); tanpa auto-post media sosial | [api-documentation.md](./api-documentation.md) |
+| Notifications | In-app notification + Supabase Realtime; kanal eksternal (email/WhatsApp) ditunda ke P2 | [user-flow.md](./user-flow.md) |
+| Synchronization | Supabase Realtime sebagai jalur utama + fallback refresh 30 detik | [deployment.md](./deployment.md) |
+| Deployment | Vercel (Preview & Production) + Supabase Cloud (Dev/Staging/Production terpisah) + Supabase CLI migrations | [deployment.md](./deployment.md) |
+| Modul P2 / Future | `brief_templates`, `calendar_events` terpisah, `Timeline` lanjutan, `task_comments`, `storage_files`, notifikasi eksternal | [database-schema.md](./database-schema.md) |
 
 ---
 
@@ -487,25 +482,24 @@ Hal-hal berikut perlu dikonfirmasi sebelum implementasi:
 
 ## 12. Current Project Status
 
-Berdasarkan wireframe yang tersedia:
+Ringkasan status perancangan dan kesiapan implementasi saat ini:
 
-| Komponen | Status |
-|---|---|
-| Dashboard | Tersedia sebagai wireframe |
-| Project & Campaign | Tersedia sebagai navigasi/modul |
-| Production Board | Tersedia sebagai wireframe |
-| Calendar | Tersedia sebagai navigasi/modul |
-| Approval & QC | Tersedia sebagai navigasi/modul |
-| Team & Workload | Tersedia sebagai wireframe |
-| Timeline | Tersedia sebagai navigasi/modul |
-| Checklist Tim | Tersedia sebagai navigasi/modul |
-| Template Brief | Tersedia sebagai navigasi/modul |
-| Notifications | Tersedia sebagai navigasi/modul |
-| Backend & Database | Belum terverifikasi |
-| Authentication & Authorization | Belum terverifikasi |
-| Deployment Architecture | Belum terverifikasi |
+| Komponen | Status | Target Fase |
+|---|---|---|
+| Dashboard | Wireframe & spesifikasi siap | MVP (P0) |
+| Project & Campaign | Wireframe & spesifikasi siap | MVP (P0) |
+| Production Board & Tasks | Wireframe & spesifikasi siap | MVP (P0) |
+| Approval & QC | Wireframe & spesifikasi siap | MVP (P0) |
+| Team & Workload | Wireframe & spesifikasi siap | MVP (P0) |
+| Calendar (berbasis jadwal task) | Spesifikasi siap | MVP (P1) |
+| Checklist Tim | Spesifikasi siap | MVP (P1) |
+| Notifications (In-App + Realtime) | Spesifikasi siap | MVP (P1) |
+| Timeline & Template Brief | Konsep wireframe; detail lanjutan ditunda | Future (P2) |
+| Backend & Database (10 tabel MVP) | Spesifikasi terselaraskan; belum diimplementasikan | MVP (P0–P1) |
+| Authentication, RBAC & RLS | Spesifikasi terselaraskan; belum diimplementasikan | MVP (P0) |
+| Deployment Architecture (Vercel + Supabase) | Spesifikasi terselaraskan; belum di-setup | MVP (P0) |
 
-Status di atas menunjukkan ketersediaan pada wireframe, bukan konfirmasi implementasi sistem.
+Status di atas menunjukkan kesiapan spesifikasi hasil penyelarasan seluruh dokumentasi; tahap berikutnya adalah inisialisasi repository dan implementasi Phase 1–2.
 
 ---
 

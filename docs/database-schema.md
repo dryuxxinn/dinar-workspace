@@ -3,11 +3,11 @@
 
 **Project:** DinarKR Media Workspace  
 **Document:** Database Schema  
-**Version:** 1.0  
+**Version:** 1.1 (Aligned)  
 **Database Engine:** PostgreSQL  
 **Database Platform:** Supabase  
-**Status:** Proposed Schema  
-**Architecture:** Serverless
+**Status:** Aligned Schema  
+**Architecture:** Serverless (Next.js App Router + Vercel + Supabase)
 
 ---
 
@@ -57,29 +57,21 @@ auth.users
     v
 profiles
     |
-    +-------------------+
-    |                   |
-    v                   v
-projects             activity_logs
+    +-------------------+-------------------+
+    |                   |                   |
+    v                   v                   v
+projects          activity_logs       notifications
     |
     v
 tasks
     |
-    +-------------------+
-    |         |         |
-    v         v         v
-task_       task_     task_
-assignments reviews  resources
+    +-------------------+-------------------+-------------------+-------------------+
+    |                   |                   |                   |                   |
+    v                   v                   v                   v                   v
+task_assignments   task_reviews    task_status_history   task_resources     task_checklists
     |
     v
 profiles
-
-tasks
-    |
-    +-------------------+
-    |                   |
-    v                   v
-task_reviews        task_checklists
 ```
 
 ### 2.2 Database Modules
@@ -99,7 +91,7 @@ task_reviews        task_checklists
 
 ## 3. Database Tables
 
-Rancangan MVP menggunakan tabel-tabel berikut.
+Rancangan MVP menggunakan **10 tabel inti** berikut.
 
 ### 3.1 profiles
 
@@ -167,13 +159,15 @@ Tabel utama yang menyimpan seluruh pekerjaan produksi.
 | project_id | UUID | FK | Project terkait |
 | title | VARCHAR(200) | NOT NULL | Nama pekerjaan |
 | description | TEXT | NULL | Detail pekerjaan |
-| status | VARCHAR(40) | NOT NULL | Status produksi |
+| status | VARCHAR(40) | NOT NULL | Status produksi (default `brief`) |
 | priority | VARCHAR(20) | NOT NULL | Prioritas |
 | start_date | DATE | NULL | Tanggal mulai |
 | due_date | TIMESTAMPTZ | NULL | Deadline |
 | publish_at | TIMESTAMPTZ | NULL | Target publikasi |
+| publication_url | TEXT | NULL | URL hasil publikasi (opsional saat selesai) |
 | created_by | UUID | FK | Pembuat task |
 | completed_at | TIMESTAMPTZ | NULL | Waktu penyelesaian |
+| archived_at | TIMESTAMPTZ | NULL | Waktu soft-delete / arsip |
 | created_at | TIMESTAMPTZ | NOT NULL | Waktu pembuatan |
 | updated_at | TIMESTAMPTZ | NOT NULL | Waktu perubahan |
 
@@ -197,30 +191,31 @@ Priority:
 
 Relasi:
 - Satu project dapat memiliki banyak task.
-- Satu task dapat memiliki beberapa anggota yang ditugaskan.
-- Satu task dapat memiliki banyak review.
-- Satu task dapat memiliki banyak resource.
+- Satu task dapat memiliki beberapa anggota yang ditugaskan (`task_assignments`).
+- Satu task dapat memiliki banyak review (`task_reviews`).
+- Satu task memiliki riwayat perpindahan status (`task_status_history`).
+- Satu task dapat memiliki banyak resource (`task_resources`) dan checklist (`task_checklists`).
 - Satu task dapat memiliki banyak activity logs.
 
 ### 3.4 task_assignments
 
-Menghubungkan task dengan anggota tim yang bertanggung jawab.
+Menghubungkan task dengan anggota tim yang bertanggung jawab (mendukung multi-PIC dengan 1 PIC utama).
 
 | Field | Type | Constraint | Description |
 |---|---|---|---|
 | id | UUID | PK | ID assignment |
 | task_id | UUID | FK | Task terkait |
 | user_id | UUID | FK | Anggota tim |
+| is_primary | BOOLEAN | NOT NULL, DEFAULT FALSE | Penanda PIC utama |
 | assigned_by | UUID | FK | Pemberi tugas |
 | assigned_at | TIMESTAMPTZ | NOT NULL | Waktu penugasan |
 
 Constraint:
 
-- Kombinasi `task_id` dan `user_id` harus unik.
+- Kombinasi `task_id` dan `user_id` harus unik (`UNIQUE (task_id, user_id)`).
+- Maksimal satu PIC utama per task menggunakan *partial unique index*: `UNIQUE (task_id) WHERE is_primary = TRUE`.
 - Pengguna dengan role Head of Media tidak ditugaskan sebagai Creative PIC melalui mekanisme assignment ini.
-- Perubahan assignment harus dicatat pada activity history.
-
-Meskipun satu task dapat memiliki lebih dari satu anggota, sistem tetap dapat menentukan satu PIC utama melalui aturan aplikasi atau penambahan field `is_primary`.
+- Perubahan assignment dan PIC utama harus dicatat pada `activity_logs`.
 
 ### 3.5 task_reviews
 
@@ -232,7 +227,7 @@ Menyimpan riwayat pemeriksaan dan keputusan Head of Media.
 | task_id | UUID | FK | Task terkait |
 | reviewer_id | UUID | FK | Head of Media |
 | decision | VARCHAR(30) | NOT NULL | Hasil pemeriksaan |
-| feedback | TEXT | NULL | Catatan review |
+| feedback | TEXT | NULL | Catatan review (wajib jika revisi, opsional jika approve) |
 | reviewed_at | TIMESTAMPTZ | NOT NULL | Waktu pemeriksaan |
 
 Decision:
@@ -242,14 +237,31 @@ Decision:
 
 Aturan:
 - Review hanya dapat dilakukan oleh Head of Media.
-- Keputusan revision akan mengembalikan task ke status `revision`.
-- Keputusan approved akan mengubah task menjadi `approved`.
-- Setiap proses review menghasilkan record baru.
-- Record review sebelumnya tidak boleh ditimpa ketika terjadi revisi.
+- Keputusan `revision_requested` **wajib** menyertakan `feedback` dan mengembalikan task ke status `revision`.
+- Keputusan `approved` menjadikan `feedback` bersifat **opsional** dan mengubah task menjadi `approved`.
+- Setiap proses review menghasilkan record baru (*append-only*) dan tidak boleh menimpa record review sebelumnya.
 
 Dengan demikian, riwayat QC dapat ditelusuri dari review pertama hingga approval terakhir.
 
-### 3.6 task_resources
+### 3.6 task_status_history
+
+Menyimpan riwayat setiap perpindahan status task secara terstruktur (*append-only*).
+
+| Field | Type | Constraint | Description |
+|---|---|---|---|
+| id | UUID | PK | ID riwayat status |
+| task_id | UUID | FK | Task terkait |
+| from_status | VARCHAR(40) | NULL | Status sebelumnya (`NULL` saat task dibuat) |
+| to_status | VARCHAR(40) | NOT NULL | Status baru |
+| changed_by | UUID | FK | Pengguna yang menjalankan transisi |
+| note | TEXT | NULL | Catatan transisi atau alasan pembatalan |
+| created_at | TIMESTAMPTZ | NOT NULL | Waktu perubahan status |
+
+Aturan:
+- Diisi secara atomik di dalam transaksi database / PostgreSQL RPC setiap kali task dibuat atau berubah status.
+- Bersifat *append-only*; pengguna biasa tidak boleh mengubah atau menghapus riwayat status.
+
+### 3.7 task_resources
 
 Menyimpan referensi dokumen, file, dan aset produksi.
 
@@ -272,7 +284,7 @@ Resource type:
 Catatan:
 Pada MVP, sistem hanya menyimpan URL dan informasi referensi. File tidak disimpan langsung di Supabase Storage.
 
-### 3.7 activity_logs
+### 3.8 activity_logs
 
 Menyimpan riwayat aktivitas penting pengguna.
 
@@ -295,6 +307,7 @@ Contoh aktivitas:
 - `review_submitted`
 - `revision_requested`
 - `approval_granted`
+- `task_cancelled`
 - `resource_added`
 
 Activity logs digunakan untuk audit dan pemantauan perubahan pekerjaan.
@@ -302,7 +315,7 @@ Activity logs digunakan untuk audit dan pemantauan perubahan pekerjaan.
 Catatan:
 Penulisan log untuk operasi sensitif sebaiknya dilakukan melalui server-side transaction atau database function agar tidak mudah dimanipulasi pengguna.
 
-### 3.8 task_checklists
+### 3.9 task_checklists
 
 Menyimpan checklist pekerjaan yang berkaitan dengan task.
 
@@ -319,7 +332,7 @@ Menyimpan checklist pekerjaan yang berkaitan dengan task.
 
 Checklist digunakan untuk memastikan kebutuhan produksi telah dipenuhi.
 
-### 3.9 notifications
+### 3.10 notifications
 
 Menyimpan notifikasi internal aplikasi.
 
@@ -355,6 +368,7 @@ erDiagram
     PROFILES ||--o{ TASKS : creates
     PROFILES ||--o{ TASK_ASSIGNMENTS : assigned
     PROFILES ||--o{ TASK_REVIEWS : reviews
+    PROFILES ||--o{ TASK_STATUS_HISTORY : changes
     PROFILES ||--o{ TASK_RESOURCES : adds
     PROFILES ||--o{ NOTIFICATIONS : receives
 
@@ -362,6 +376,7 @@ erDiagram
 
     TASKS ||--o{ TASK_ASSIGNMENTS : has
     TASKS ||--o{ TASK_REVIEWS : undergoes
+    TASKS ||--o{ TASK_STATUS_HISTORY : tracks
     TASKS ||--o{ TASK_RESOURCES : contains
     TASKS ||--o{ TASK_CHECKLISTS : contains
 
@@ -378,6 +393,7 @@ erDiagram
 | Tasks → Assignments | One to Many |
 | Profiles → Assignments | One to Many |
 | Tasks → Reviews | One to Many |
+| Tasks → Status History | One to Many |
 | Tasks → Resources | One to Many |
 | Tasks → Checklists | One to Many |
 | Profiles → Notifications | One to Many |
@@ -394,25 +410,28 @@ flowchart TD
     A[Brief] --> B[In Production]
     B --> C[In Review / QC]
     C -->|Revision Requested| D[Revision]
-    D --> B
+    D -->|Resubmit| C
     C -->|Approved| E[Approved]
     E --> F[Ready to Publish]
     F --> G[Completed]
 ```
 
+*Catatan: Task yang belum berstatus `completed` dapat dibatalkan (`cancelled`) oleh Head of Media.*
+
 ### 5.2 Status Rules
 
-| Current Status | Action | Next Status | Authorized Role |
-|---|---|---|---|
-| brief | Start production | in_production | Creative / Head |
-| in_production | Submit for QC | in_review | Assigned Creative |
-| in_review | Request revision | revision | Head of Media |
-| revision | Resubmit | in_review | Assigned Creative |
-| in_review | Approve | approved | Head of Media |
-| approved | Mark ready to publish | ready_to_publish | Head of Media |
-| ready_to_publish | Complete | completed | Head of Media |
+| Current Status | Action | Next Status | Authorized Role | Notes |
+|---|---|---|---|---|
+| `brief` | Start production | `in_production` | Assigned Creative / Head of Media | — |
+| `in_production` | Submit for QC | `in_review` | Assigned Creative / Head of Media | Head sebagai *override* operasional |
+| `in_review` | Request revision | `revision` | Head of Media | `feedback` wajib diisi |
+| `revision` | Resubmit | `in_review` | Assigned Creative / Head of Media | Head sebagai *override* operasional |
+| `in_review` | Approve | `approved` | Head of Media | `feedback` bersifat opsional |
+| `approved` | Mark ready to publish | `ready_to_publish` | Head of Media | — |
+| `ready_to_publish` | Complete | `completed` | Head of Media | Mengisi `completed_at` & opsional `publication_url` |
+| Non-`completed` | Cancel task | `cancelled` | Head of Media | Catatan alasan opsional |
 
-Status transition harus divalidasi di backend. Pengguna tidak boleh bebas mengubah status menjadi approved hanya dengan mengirim request langsung ke database.
+Status transition harus divalidasi di backend dan dieksekusi secara atomik melalui PostgreSQL RPC/transaksi agar pembaruan `tasks`, `task_status_history`, `task_reviews` (jika ada), `activity_logs`, dan `notifications` selalu konsisten. Pengguna tidak boleh mengubah status secara langsung tanpa melalui alur resmi.
 
 ---
 
@@ -434,40 +453,41 @@ Proses login:
 
 ### 6.2 Role-Based Access Control
 
-Role awal:
+Matriks hak akses yang ditetapkan untuk MVP:
 
 | Permission | Head of Media | Creative |
 |---|---|---|
 | Login | Yes | Yes |
-| View Dashboard | Yes | Yes |
-| Create Project | Yes | No |
-| Edit Project | Yes | No |
-| Create Task | Yes | No |
-| Assign Task | Yes | No |
+| View Dashboard | Full | Scoped (assigned tasks & projects) |
+| View Projects | Full | Scoped (hanya project dengan task assignment) |
+| Create / Edit / Archive Project | Yes | No |
+| Create / Archive Task | Yes | No |
+| Assign Members & Set `is_primary` | Yes | No |
 | View Assigned Tasks | Yes | Yes |
-| Update Assigned Task | Yes | Yes |
-| Submit for QC | No | Yes |
-| Review / QC | Yes | No |
-| Request Revision | Yes | No |
+| Update Production Progress / Resources / Checklists | Yes | Assigned tasks |
+| Start Production (`brief` → `in_production`) | Yes | Assigned tasks |
+| Submit for QC (`in_production` → `in_review`) | Yes (override) | Assigned tasks |
+| Resubmit Revision (`revision` → `in_review`) | Yes (override) | Assigned tasks |
+| View Approval Queue (`/api/approvals`) | Yes | No |
+| Review / QC & Request Revision | Yes | No |
 | Approve Task | Yes | No |
-| View Activity History | Yes | Yes |
-
-Hak akses tersebut merupakan rancangan awal dan perlu disesuaikan apabila ada kebutuhan tambahan dari tim.
+| Mark Ready to Publish / Complete / Cancel Task | Yes | No |
+| View Activity History | Full | Scoped |
+| Manage Team & Accounts | Yes | No |
 
 ### 6.3 Row Level Security
 
-RLS wajib diaktifkan pada seluruh tabel yang dapat diakses melalui Supabase API.
+RLS wajib diaktifkan pada seluruh 10 tabel MVP yang dapat diakses melalui Supabase API.
 
-Aturan awal:
+Aturan utama:
 
-- Pengguna hanya dapat membaca profil sesuai kebijakan akses yang ditentukan.
-- Head of Media memiliki akses manajemen terhadap project dan task.
-- Creative hanya dapat mengubah task yang ditugaskan kepadanya.
-- Creative tidak dapat membuat record approval.
-- Hanya Head of Media yang dapat membuat keputusan review.
-- Pengguna tidak boleh mengubah role miliknya sendiri.
-- Activity logs tidak boleh diubah atau dihapus oleh pengguna biasa.
-- Notifikasi hanya dapat diakses oleh penerimanya.
+- Pengguna hanya dapat membaca profil sesuai kebijakan akses yang ditentukan dan tidak boleh mengubah `role` miliknya sendiri.
+- Head of Media memiliki akses pengelolaan penuh terhadap `projects`, `tasks`, dan `task_assignments`.
+- Creative hanya dapat membaca `projects` yang memiliki minimal satu `task` di mana pengguna terdaftar pada `task_assignments` (*scoped project visibility*).
+- Creative hanya dapat membaca dan memperbarui `tasks` (kolom non-workflow yang diizinkan), `task_resources`, dan `task_checklists` untuk task yang ditugaskan kepadanya.
+- Creative tidak dapat membuat record pada `task_reviews` (hanya membaca riwayat review pada task yang ditugaskan kepadanya).
+- `task_status_history` dan `activity_logs` bersifat *append-only* (diisi melalui PostgreSQL RPC / server terproteksi); pengguna biasa tidak boleh mengubah atau menghapus record.
+- `notifications` hanya dapat dibaca dan ditandai terbaca oleh penerimanya (`user_id = auth.uid()`).
 
 Validasi role juga harus dilakukan di server. RLS menjadi lapisan perlindungan tambahan, bukan pengganti validasi aplikasi.
 
@@ -479,18 +499,21 @@ Untuk menjaga performa query, beberapa kolom perlu diberikan index.
 
 | Table | Column | Purpose |
 |---|---|---|
-| profiles | email | Pencarian pengguna |
-| projects | status | Filter project |
-| projects | created_at | Pengurutan project |
-| tasks | project_id | Filter berdasarkan project |
-| tasks | status | Filter status produksi |
-| tasks | due_date | Pemantauan deadline |
-| tasks | priority | Filter prioritas |
-| task_assignments | user_id | Pencarian tugas anggota |
-| task_assignments | task_id | Pencarian anggota pada task |
-| task_reviews | task_id | Riwayat review |
-| activity_logs | entity_id, entity_type | Pencarian riwayat aktivitas |
-| notifications | user_id, is_read | Pengambilan notifikasi |
+| `profiles` | `email` (unique) | Pencarian & keunikan pengguna |
+| `projects` | `status` | Filter project |
+| `projects` | `created_at` | Pengurutan project |
+| `tasks` | `project_id` | Filter berdasarkan project |
+| `tasks` | `status` | Filter status produksi |
+| `tasks` | `due_date` | Pemantauan deadline |
+| `tasks` | `priority` | Filter prioritas |
+| `tasks` | `archived_at` | Filter task aktif vs arsip |
+| `task_assignments` | `user_id` | Pencarian tugas anggota & RLS project scope |
+| `task_assignments` | `task_id` | Pencarian anggota pada task |
+| `task_assignments` | `(task_id) WHERE is_primary = TRUE` | Menjamin maksimal 1 PIC utama per task |
+| `task_reviews` | `task_id, reviewed_at` | Riwayat review terurut |
+| `task_status_history` | `task_id, created_at` | Riwayat perpindahan status terurut |
+| `activity_logs` | `entity_id, entity_type` | Pencarian riwayat aktivitas |
+| `notifications` | `user_id, is_read` | Pengambilan notifikasi |
 
 Index harus disesuaikan kembali berdasarkan query aktual setelah aplikasi digunakan.
 
@@ -528,12 +551,15 @@ supabase/
 │   ├── 20261128000100_create_profiles.sql
 │   ├── 20261128000200_create_projects.sql
 │   ├── 20261128000300_create_tasks.sql
-│   ├── 20261128000400_create_assignments.sql
-│   ├── 20261128000500_create_reviews.sql
-│   ├── 20261128000600_create_resources.sql
-│   ├── 20261128000700_create_activity_logs.sql
-│   ├── 20261128000800_create_checklists.sql
-│   └── 20261128000900_create_notifications.sql
+│   ├── 20261128000400_create_task_assignments.sql
+│   ├── 20261128000500_create_task_reviews.sql
+│   ├── 20261128000600_create_task_status_history.sql
+│   ├── 20261128000700_create_task_resources.sql
+│   ├── 20261128000800_create_task_checklists.sql
+│   ├── 20261128000900_create_activity_logs.sql
+│   ├── 20261128001000_create_notifications.sql
+│   ├── 20261128001100_rls_policies.sql
+│   └── 20261128001200_workflow_rpc_functions.sql
 │
 └── seed.sql
 ```
@@ -571,18 +597,17 @@ Perlu diperhatikan bahwa backup database tidak otomatis berarti seluruh file eks
 
 ## 11. Future Database Expansion
 
-Struktur database MVP dapat dikembangkan dengan penambahan tabel berikut:
+Struktur 10 tabel database MVP dapat dikembangkan dengan penambahan tabel berikut:
 
 | Table | Purpose |
 |---|---|
-| brief_templates | Template brief |
-| calendar_events | Event kalender terpisah dari task |
-| project_members | Keanggotaan project |
-| notification_preferences | Preferensi notifikasi |
-| task_comments | Diskusi pada task |
-| task_status_history | Riwayat perubahan status terstruktur |
-| storage_files | Metadata file yang disimpan di Supabase Storage |
-| external_integrations | Konfigurasi integrasi pihak ketiga |
+| `brief_templates` | Template brief |
+| `calendar_events` | Event kalender terpisah dari task |
+| `project_members` | Keanggotaan project eksplisit |
+| `notification_preferences` | Preferensi notifikasi (termasuk kanal eksternal) |
+| `task_comments` | Diskusi pada task |
+| `storage_files` | Metadata file yang disimpan di Supabase Storage |
+| `external_integrations` | Konfigurasi integrasi pihak ketiga |
 
 Tabel tambahan tidak perlu dibuat sebelum fitur terkait benar-benar dibutuhkan.
 
@@ -592,19 +617,20 @@ Tabel tambahan tidak perlu dibuat sebelum fitur terkait benar-benar dibutuhkan.
 
 | Priority | Component | Status |
 |---|---|---|
-| P0 | Profiles & Roles | Planned |
-| P0 | Projects | Planned |
-| P0 | Tasks | Planned |
-| P0 | Task Assignments | Planned |
-| P0 | Task Reviews | Planned |
-| P0 | RLS & Authorization | Planned |
-| P1 | Task Resources | Planned |
-| P1 | Activity Logs | Planned |
-| P1 | Task Checklists | Planned |
-| P1 | Notifications | Planned |
-| P2 | Calendar Events | Future |
-| P2 | Brief Templates | Future |
-| P2 | Google Drive Integration | Future |
+| P0 | `profiles` & Roles | Planned |
+| P0 | `projects` | Planned |
+| P0 | `tasks` | Planned |
+| P0 | `task_assignments` (dengan `is_primary`) | Planned |
+| P0 | `task_reviews` | Planned |
+| P0 | `task_status_history` | Planned |
+| P0 | RLS, Workflow RPC & Authorization | Planned |
+| P1 | `task_resources` | Planned |
+| P1 | `activity_logs` | Planned |
+| P1 | `task_checklists` | Planned |
+| P1 | `notifications` | Planned |
+| P2 | `calendar_events` | Future |
+| P2 | `brief_templates` | Future |
+| P2 | Google Drive API / External Notification Integration | Future |
 
 ---
 

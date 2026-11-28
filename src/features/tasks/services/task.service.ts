@@ -1,0 +1,522 @@
+import {
+  assertHeadOfMedia,
+  isHeadOfMediaRole,
+  requireAuthenticatedContext,
+} from "@/lib/permissions/permissions";
+import { AppError, mapPostgresError } from "@/lib/errors/app-error";
+import { buildPagination, uuidSchema } from "@/lib/validations/common";
+import { recordActivityLog } from "@/features/activity-logs";
+import {
+  addResourceSchema,
+  assignMembersSchema,
+  createChecklistSchema,
+  createTaskSchema,
+  listTasksQuerySchema,
+  setPrimaryAssigneeSchema,
+  updateChecklistSchema,
+  updateTaskSchema,
+} from "@/features/tasks/schemas/task.schema";
+import type {
+  ProfileRow,
+  ProjectRow,
+  TaskAssignmentRow,
+  TaskChecklistRow,
+  TaskResourceRow,
+  TaskReviewRow,
+  TaskRow,
+  TaskStatusHistoryRow,
+} from "@/types/database.types";
+
+export interface TaskAssigneeSummary {
+  id: string;
+  user_id: string;
+  is_primary: boolean;
+  assigned_at: string;
+  profile: Pick<ProfileRow, "id" | "full_name" | "email" | "avatar_url"> | null;
+}
+
+export interface TaskListItem extends TaskRow {
+  project: Pick<ProjectRow, "id" | "name" | "status"> | null;
+  task_assignments: TaskAssigneeSummary[];
+}
+
+export interface TaskDetail extends TaskListItem {
+  resources: TaskResourceRow[];
+  checklists: TaskChecklistRow[];
+  reviews: Array<
+    TaskReviewRow & {
+      reviewer: Pick<ProfileRow, "id" | "full_name"> | null;
+    }
+  >;
+  status_history: Array<
+    TaskStatusHistoryRow & {
+      actor: Pick<ProfileRow, "id" | "full_name"> | null;
+    }
+  >;
+}
+
+export async function listTasks(rawQuery: Record<string, string | undefined>) {
+  const query = listTasksQuerySchema.parse(rawQuery);
+  const { supabase } = await requireAuthenticatedContext();
+
+  let assigneeTaskIds: string[] | null = null;
+  if (query.assignee_id) {
+    const { data: rows, error: assignErr } = await supabase
+      .from("task_assignments")
+      .select("task_id")
+      .eq("user_id", query.assignee_id);
+    if (assignErr) throw mapPostgresError(assignErr);
+    assigneeTaskIds = (rows ?? []).map((r) => r.task_id);
+    if (assigneeTaskIds.length === 0) {
+      return {
+        data: [] as TaskListItem[],
+        pagination: buildPagination(query.page, query.limit, 0),
+      };
+    }
+  }
+
+  const from = (query.page - 1) * query.limit;
+  const to = from + query.limit - 1;
+
+  let builder = supabase
+    .from("tasks")
+    .select(
+      "*, project:projects!tasks_project_id_fkey(id, name, status), task_assignments(id, user_id, is_primary, assigned_at, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url))",
+      { count: "exact" }
+    )
+    .is("archived_at", null)
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .range(from, to);
+
+  if (query.project_id) builder = builder.eq("project_id", query.project_id);
+  if (query.status) builder = builder.eq("status", query.status);
+  if (query.priority) builder = builder.eq("priority", query.priority);
+  if (query.due_date_from) builder = builder.gte("due_date", `${query.due_date_from}T00:00:00Z`);
+  if (query.due_date_to) builder = builder.lte("due_date", `${query.due_date_to}T23:59:59Z`);
+  if (query.search) builder = builder.ilike("title", `%${query.search}%`);
+  if (assigneeTaskIds) builder = builder.in("id", assigneeTaskIds);
+
+  const { data, count, error } = await builder;
+  if (error) {
+    throw mapPostgresError(error);
+  }
+
+  return {
+    data: (data ?? []) as unknown as TaskListItem[],
+    pagination: buildPagination(query.page, query.limit, count ?? 0),
+  };
+}
+
+export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
+  const id = uuidSchema.parse(taskId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data: task, error } = await supabase
+    .from("tasks")
+    .select(
+      "*, project:projects!tasks_project_id_fkey(id, name, status), task_assignments(id, user_id, is_primary, assigned_at, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url))"
+    )
+    .eq("id", id)
+    .is("archived_at", null)
+    .single();
+
+  if (error || !task) {
+    throw new AppError("NOT_FOUND", "Tugas tidak ditemukan atau di luar akses Anda.", 404);
+  }
+
+  const [resourcesRes, checklistsRes, reviewsRes, historyRes] = await Promise.all([
+    supabase
+      .from("task_resources")
+      .select("*")
+      .eq("task_id", id)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("task_checklists")
+      .select("*")
+      .eq("task_id", id)
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("task_reviews")
+      .select("*, reviewer:profiles!task_reviews_reviewer_id_fkey(id, full_name)")
+      .eq("task_id", id)
+      .order("reviewed_at", { ascending: false }),
+    supabase
+      .from("task_status_history")
+      .select("*, actor:profiles!task_status_history_changed_by_fkey(id, full_name)")
+      .eq("task_id", id)
+      .order("created_at", { ascending: false }),
+  ]);
+
+  return {
+    ...(task as unknown as TaskListItem),
+    resources: resourcesRes.data ?? [],
+    checklists: checklistsRes.data ?? [],
+    reviews: (reviewsRes.data ?? []) as unknown as TaskDetail["reviews"],
+    status_history: (historyRes.data ?? []) as unknown as TaskDetail["status_history"],
+  };
+}
+
+export async function createTask(rawInput: unknown): Promise<TaskRow> {
+  const input = createTaskSchema.parse(rawInput);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase.rpc("create_task_with_assignments", {
+    p_project_id: input.project_id,
+    p_title: input.title,
+    p_description: input.description ?? null,
+    p_priority: input.priority,
+    p_start_date: input.start_date ?? null,
+    p_due_date: input.due_date ?? null,
+    p_publish_at: input.publish_at ?? null,
+    p_assignee_ids: input.assignee_ids ?? null,
+    p_primary_assignee_id: input.primary_assignee_id ?? null,
+  });
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "Create task failed" });
+  }
+
+  return data;
+}
+
+export async function updateTask(
+  taskId: string,
+  rawInput: unknown
+): Promise<TaskRow> {
+  const id = uuidSchema.parse(taskId);
+  const input = updateTaskSchema.parse(rawInput);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({
+      ...(input.title !== undefined ? { title: input.title } : {}),
+      ...(input.description !== undefined ? { description: input.description } : {}),
+      ...(input.priority !== undefined ? { priority: input.priority } : {}),
+      ...(input.start_date !== undefined ? { start_date: input.start_date } : {}),
+      ...(input.due_date !== undefined ? { due_date: input.due_date } : {}),
+      ...(input.publish_at !== undefined ? { publish_at: input.publish_at } : {}),
+    })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "NOT_FOUND: Task not found" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: id,
+    action: "task_updated",
+    details: { title: data.title, priority: data.priority },
+  });
+
+  return data;
+}
+
+export async function archiveTask(taskId: string): Promise<TaskRow> {
+  const id = uuidSchema.parse(taskId);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase
+    .from("tasks")
+    .update({ archived_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("archived_at", null)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "NOT_FOUND: Task not found" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: id,
+    action: "task_archived",
+    details: { title: data.title },
+  });
+
+  return data;
+}
+
+export async function getTaskAssignments(taskId: string) {
+  const id = uuidSchema.parse(taskId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_assignments")
+    .select(
+      "id, task_id, user_id, is_primary, assigned_by, assigned_at, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url)"
+    )
+    .eq("task_id", id)
+    .order("is_primary", { ascending: false })
+    .order("assigned_at", { ascending: true });
+
+  if (error) throw mapPostgresError(error);
+  return data ?? [];
+}
+
+export async function assignTaskMembers(
+  taskId: string,
+  rawInput: unknown
+): Promise<TaskAssignmentRow[]> {
+  const id = uuidSchema.parse(taskId);
+  const input = assignMembersSchema.parse(rawInput);
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const rows = input.user_ids.map((memberId) => ({
+    task_id: id,
+    user_id: memberId,
+    is_primary: false,
+    assigned_by: userId,
+  }));
+
+  const { error: insertError } = await supabase
+    .from("task_assignments")
+    .upsert(rows, { onConflict: "task_id,user_id", ignoreDuplicates: true });
+
+  if (insertError) {
+    throw mapPostgresError(insertError);
+  }
+
+  if (input.primary_assignee_id) {
+    const { data: updated, error: primaryError } = await supabase.rpc(
+      "set_primary_task_assignee",
+      {
+        p_task_id: id,
+        p_user_id: input.primary_assignee_id,
+      }
+    );
+    if (primaryError) throw mapPostgresError(primaryError);
+    return updated ?? [];
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: id,
+    action: "task_assigned",
+    details: { user_ids: input.user_ids },
+  });
+
+  const { data, error } = await supabase
+    .from("task_assignments")
+    .select("*")
+    .eq("task_id", id)
+    .order("is_primary", { ascending: false });
+
+  if (error) throw mapPostgresError(error);
+  return data ?? [];
+}
+
+export async function setPrimaryTaskAssignee(
+  taskId: string,
+  memberUserId: string,
+  rawInput: unknown
+): Promise<TaskAssignmentRow[]> {
+  const id = uuidSchema.parse(taskId);
+  const targetUserId = uuidSchema.parse(memberUserId);
+  setPrimaryAssigneeSchema.parse(rawInput);
+
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase.rpc("set_primary_task_assignee", {
+    p_task_id: id,
+    p_user_id: targetUserId,
+  });
+
+  if (error) throw mapPostgresError(error);
+  return data ?? [];
+}
+
+export async function removeTaskAssignment(
+  taskId: string,
+  memberUserId: string
+): Promise<void> {
+  const id = uuidSchema.parse(taskId);
+  const targetUserId = uuidSchema.parse(memberUserId);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { error } = await supabase
+    .from("task_assignments")
+    .delete()
+    .eq("task_id", id)
+    .eq("user_id", targetUserId);
+
+  if (error) throw mapPostgresError(error);
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: id,
+    action: "task_unassigned",
+    details: { removed_user_id: targetUserId },
+  });
+}
+
+export async function getTaskResources(taskId: string): Promise<TaskResourceRow[]> {
+  const id = uuidSchema.parse(taskId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_resources")
+    .select("*")
+    .eq("task_id", id)
+    .order("created_at", { ascending: false });
+
+  if (error) throw mapPostgresError(error);
+  return data ?? [];
+}
+
+export async function addTaskResource(
+  taskId: string,
+  rawInput: unknown
+): Promise<TaskResourceRow> {
+  const id = uuidSchema.parse(taskId);
+  const input = addResourceSchema.parse(rawInput);
+  const { supabase, userId } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_resources")
+    .insert({
+      task_id: id,
+      name: input.name,
+      url: input.url,
+      resource_type: input.resource_type,
+      added_by: userId,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "Add resource failed" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: id,
+    action: "resource_added",
+    details: { name: data.name, resource_type: data.resource_type },
+  });
+
+  return data;
+}
+
+export async function deleteTaskResource(
+  taskId: string,
+  resourceId: string
+): Promise<void> {
+  const tId = uuidSchema.parse(taskId);
+  const rId = uuidSchema.parse(resourceId);
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+
+  let builder = supabase
+    .from("task_resources")
+    .delete()
+    .eq("id", rId)
+    .eq("task_id", tId);
+
+  if (!isHeadOfMediaRole(profile.role)) {
+    builder = builder.eq("added_by", userId);
+  }
+
+  const { error } = await builder;
+  if (error) throw mapPostgresError(error);
+}
+
+export async function getTaskChecklists(taskId: string): Promise<TaskChecklistRow[]> {
+  const id = uuidSchema.parse(taskId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_checklists")
+    .select("*")
+    .eq("task_id", id)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) throw mapPostgresError(error);
+  return data ?? [];
+}
+
+export async function createChecklistItem(
+  taskId: string,
+  rawInput: unknown
+): Promise<TaskChecklistRow> {
+  const id = uuidSchema.parse(taskId);
+  const input = createChecklistSchema.parse(rawInput);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("task_checklists")
+    .insert({
+      task_id: id,
+      title: input.title,
+      position: input.position,
+    })
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "Create checklist failed" });
+  }
+
+  return data;
+}
+
+export async function updateChecklistItem(
+  checklistId: string,
+  rawInput: unknown
+): Promise<TaskChecklistRow> {
+  const id = uuidSchema.parse(checklistId);
+  const input = updateChecklistSchema.parse(rawInput);
+  const { supabase, userId } = await requireAuthenticatedContext();
+
+  const patch: Partial<TaskChecklistRow> = {};
+  if (input.title !== undefined) patch.title = input.title;
+  if (input.position !== undefined) patch.position = input.position;
+  if (input.is_completed !== undefined) {
+    patch.is_completed = input.is_completed;
+    patch.completed_by = input.is_completed ? userId : null;
+    patch.completed_at = input.is_completed ? new Date().toISOString() : null;
+  }
+
+  const { data, error } = await supabase
+    .from("task_checklists")
+    .update(patch)
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "NOT_FOUND: Checklist not found" });
+  }
+
+  return data;
+}
+
+export async function deleteChecklistItem(checklistId: string): Promise<void> {
+  const id = uuidSchema.parse(checklistId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { error } = await supabase
+    .from("task_checklists")
+    .delete()
+    .eq("id", id);
+
+  if (error) throw mapPostgresError(error);
+}
