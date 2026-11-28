@@ -123,11 +123,11 @@ export function WorkspaceShell({
                   type="button"
                   disabled
                   aria-disabled="true"
-                  className="flex min-h-11 w-full items-center gap-2.5 rounded-[7px] px-3 py-2 text-left text-sm font-medium text-[var(--text-muted)] opacity-70"
+                  className="flex min-h-11 w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-left text-sm font-medium text-[var(--text-muted)] opacity-70"
                 >
-                  <WorkspaceIcon name={item.icon} size={17} />
-                  <span className="truncate">{item.label}</span>
-                  <span className="ml-auto rounded-[4px] border border-[var(--border-default)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                  <WorkspaceIcon name={item.icon} size={17} className="shrink-0" />
+                  <span className="min-w-0 truncate">{item.label}</span>
+                  <span className="ml-auto shrink-0 whitespace-nowrap rounded-[4px] border border-[var(--border-default)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
                     Segera hadir
                   </span>
                 </button>
@@ -216,7 +216,7 @@ export function WorkspaceShell({
   return (
     <div className="flex min-h-dvh bg-[var(--bg-canvas)]">
       {/* Desktop persistent sidebar */}
-      <aside className="hidden w-[256px] shrink-0 border-r border-[var(--border-default)] lg:block">
+      <aside className="hidden w-[264px] shrink-0 border-r border-[var(--border-default)] lg:block">
         <div className="sticky top-0 h-dvh overflow-y-auto">{sidebarContent}</div>
       </aside>
 
@@ -245,51 +245,53 @@ export function WorkspaceShell({
       </dialog>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-[var(--border-default)] bg-[var(--bg-surface)] px-4 lg:px-7">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Buka menu navigasi"
-              aria-expanded={mobileMenuOpen}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-default)] text-[var(--text-primary)] lg:hidden"
-            >
-              <WorkspaceIcon name="menu" size={18} />
-            </button>
+        <header className="sticky top-0 z-20 h-[68px] border-b border-[var(--border-default)] bg-[var(--bg-surface)]">
+          <div className="flex h-full w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-label="Buka menu navigasi"
+                aria-expanded={mobileMenuOpen}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-default)] text-[var(--text-primary)] lg:hidden"
+              >
+                <WorkspaceIcon name="menu" size={18} />
+              </button>
 
-            <p className="truncate text-xs font-medium text-[var(--text-muted)] sm:text-sm">
-              Workspace / Tim Media /{" "}
-              <span className="font-bold text-[var(--text-primary)]">
-                {getPageBreadcrumb(pathname)}
+              <p className="truncate text-xs font-medium text-[var(--text-muted)] sm:text-sm">
+                Workspace / Tim Media /{" "}
+                <span className="font-bold text-[var(--text-primary)]">
+                  {getPageBreadcrumb(pathname)}
+                </span>
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1.5 rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] md:inline-flex">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-[var(--brand-primary)]"
+                />
+                Akses privat
               </span>
-            </p>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1.5 rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-muted)] md:inline-flex">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-[var(--brand-primary)]"
-              />
-              Akses privat
-            </span>
+              <ThemeToggleButton />
 
-            <ThemeToggleButton />
-
-            <button
-              type="button"
-              onClick={refreshNow}
-              disabled={isRefreshing}
-              aria-label="Muat ulang data workspace"
-              title="Muat ulang data workspace"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
-            >
-              <WorkspaceIcon name="refresh" size={16} />
-            </button>
+              <button
+                type="button"
+                onClick={refreshNow}
+                disabled={isRefreshing}
+                aria-label="Muat ulang data workspace"
+                title="Muat ulang data workspace"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <WorkspaceIcon name="refresh" size={16} />
+              </button>
+            </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 lg:px-8 lg:py-7">
+        <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7">
           {children}
         </main>
       </div>
