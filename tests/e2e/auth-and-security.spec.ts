@@ -98,6 +98,9 @@ test.describe("Negative Authentication & Authorization Checks", () => {
 
     const testEmailRes = await request.post("/api/notifications/test-email");
     expect([401, 503]).toContain(testEmailRes.status());
+
+    const openApiRes = await request.get("/api/openapi");
+    expect([401, 503]).toContain(openApiRes.status());
   });
 });
 

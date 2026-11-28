@@ -12,7 +12,8 @@ export type NavIconName =
   | "checklists"
   | "activity"
   | "notifications"
-  | "settings";
+  | "settings"
+  | "api";
 
 export interface NavItemConfig {
   id: string;
@@ -96,6 +97,13 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
     label: "Pengaturan",
     href: "/settings",
     icon: "settings",
+  },
+  {
+    id: "api-docs",
+    label: "API Docs (Swagger)",
+    href: "/api-docs",
+    icon: "api",
+    headOnly: true,
   },
 ] as const;
 

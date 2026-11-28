@@ -25,6 +25,7 @@ import {
   escapeHtml,
   renderWorkspaceEmailHtml,
 } from "@/lib/notifications/email-notifier";
+import { buildOpenApiSpec } from "@/lib/openapi/spec";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -264,5 +265,25 @@ describe("Branded HTML Email Renderer (Resend)", () => {
     expect(html).toContain("https://dinar-workspace.vercel.app/tasks/123");
     expect(html).toContain("Buka Tugas");
     expect(html).not.toContain("<Designer>");
+  });
+});
+
+describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
+  it("documents all core workspace, admin, collaboration, email, and cron endpoints", () => {
+    const spec = buildOpenApiSpec("https://dinar-workspace.vercel.app");
+    expect(spec.openapi).toBe("3.0.3");
+    expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
+
+    const paths = Object.keys(spec.paths);
+    expect(paths.length).toBe(43);
+    expect(paths).toContain("/api/dashboard");
+    expect(paths).toContain("/api/tasks");
+    expect(paths).toContain("/api/tasks/{taskId}/approve");
+    expect(paths).toContain("/api/tasks/{taskId}/comments");
+    expect(paths).toContain("/api/tasks/{taskId}/files");
+    expect(paths).toContain("/api/team/members/{userId}/password");
+    expect(paths).toContain("/api/brief-templates/seed");
+    expect(paths).toContain("/api/notifications/test-email");
+    expect(paths).toContain("/api/cron/deadline-reminders");
   });
 });

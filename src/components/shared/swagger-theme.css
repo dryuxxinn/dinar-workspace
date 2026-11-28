@@ -1,0 +1,136 @@
+/* Scoped DinarKR overrides for Swagger UI (Light & Dark mode readable) */
+.dinarkr-swagger-shell .swagger-ui {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  color: var(--text-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui .topbar {
+  display: none;
+}
+
+.dinarkr-swagger-shell .swagger-ui .wrapper {
+  padding: 0;
+  max-width: 100%;
+}
+
+.dinarkr-swagger-shell .swagger-ui .info {
+  margin: 0 0 20px 0;
+}
+
+.dinarkr-swagger-shell .swagger-ui .info .title,
+.dinarkr-swagger-shell .swagger-ui .info p,
+.dinarkr-swagger-shell .swagger-ui .opblock-tag,
+.dinarkr-swagger-shell .swagger-ui .opblock-tag small,
+.dinarkr-swagger-shell .swagger-ui .opblock .opblock-summary-path,
+.dinarkr-swagger-shell .swagger-ui .opblock .opblock-summary-description,
+.dinarkr-swagger-shell .swagger-ui .opblock-description-wrapper p,
+.dinarkr-swagger-shell .swagger-ui .parameter__name,
+.dinarkr-swagger-shell .swagger-ui .parameter__type,
+.dinarkr-swagger-shell .swagger-ui table thead tr td,
+.dinarkr-swagger-shell .swagger-ui table thead tr th,
+.dinarkr-swagger-shell .swagger-ui .response-col_status,
+.dinarkr-swagger-shell .swagger-ui .response-col_description,
+.dinarkr-swagger-shell .swagger-ui .response-col_links,
+.dinarkr-swagger-shell .swagger-ui .tab li button.tablinks,
+.dinarkr-swagger-shell .swagger-ui label,
+.dinarkr-swagger-shell .swagger-ui .model-title,
+.dinarkr-swagger-shell .swagger-ui .model {
+  color: var(--text-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui .scheme-container {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+}
+
+.dinarkr-swagger-shell .swagger-ui .filter-container {
+  background: transparent;
+  margin: 0 0 16px 0;
+  padding: 0;
+}
+
+.dinarkr-swagger-shell .swagger-ui .filter-container .operation-filter-input,
+.dinarkr-swagger-shell .swagger-ui input[type="text"],
+.dinarkr-swagger-shell .swagger-ui input[type="password"],
+.dinarkr-swagger-shell .swagger-ui input[type="search"],
+.dinarkr-swagger-shell .swagger-ui select,
+.dinarkr-swagger-shell .swagger-ui textarea {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+
+.dinarkr-swagger-shell .swagger-ui .opblock-tag {
+  border-bottom: 1px solid var(--border-default);
+}
+
+.dinarkr-swagger-shell .swagger-ui .opblock-section-header {
+  background: var(--bg-subtle);
+  box-shadow: none;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.dinarkr-swagger-shell .swagger-ui .opblock-section-header h4 {
+  color: var(--text-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui .btn {
+  border-radius: 6px;
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.dinarkr-swagger-shell .swagger-ui .btn.execute {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary-ink);
+}
+
+.dinarkr-swagger-shell .swagger-ui .btn.authorize {
+  color: var(--brand-primary);
+  border-color: var(--brand-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui .btn.authorize svg {
+  fill: var(--brand-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui .dialog-ux .modal-ux {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+}
+
+.dinarkr-swagger-shell .swagger-ui .dialog-ux .modal-ux-header h3,
+.dinarkr-swagger-shell .swagger-ui .dialog-ux .modal-ux-content h4,
+.dinarkr-swagger-shell .swagger-ui .dialog-ux .modal-ux-content p {
+  color: var(--text-primary);
+}
+
+.dinarkr-swagger-shell .swagger-ui section.models {
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+}
+
+.dinarkr-swagger-shell .swagger-ui section.models h4 {
+  color: var(--text-primary);
+  border-bottom-color: var(--border-default);
+}
+
+.dinarkr-swagger-shell .swagger-ui .opblock-body pre.microlight {
+  background: #132024;
+  color: #edf2f4;
+  border-radius: 6px;
+}
+
+/* Keep SVG arrows crisp in dark mode */
+html[data-theme="dark"] .dinarkr-swagger-shell .swagger-ui svg.arrow,
+html[data-theme="dark"] .dinarkr-swagger-shell .swagger-ui .expand-operation svg,
+html[data-theme="dark"] .dinarkr-swagger-shell .swagger-ui .models-control svg {
+  fill: var(--text-primary);
+}

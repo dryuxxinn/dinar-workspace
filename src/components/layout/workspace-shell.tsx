@@ -36,6 +36,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/activity": "Riwayat aktivitas",
   "/notifications": "Notifikasi",
   "/settings": "Pengaturan",
+  "/api-docs": "API Docs (Swagger)",
 };
 
 function getPageBreadcrumb(pathname: string): string {

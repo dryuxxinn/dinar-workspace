@@ -135,6 +135,14 @@ export function WorkspaceIcon({
           <path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M15.3 4.7l-1.6 1.6M6.3 13.7l-1.6 1.6" />
         </svg>
       );
+    case "api":
+      return (
+        <svg {...props}>
+          <polyline points="7,6 3,10 7,14" />
+          <polyline points="13,6 17,10 13,14" />
+          <line x1="11.5" y1="4.5" x2="8.5" y2="15.5" />
+        </svg>
+      );
     case "plus":
       return (
         <svg {...props}>
