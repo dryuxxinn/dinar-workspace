@@ -5,6 +5,7 @@ import { ThemeToggleButton } from "@/components/shared/theme-toggle";
 import { LoginForm } from "@/features/auth/components/login-form";
 
 export const dynamic = "force-dynamic";
+export const preferredRegion = "sin1";
 
 export const metadata: Metadata = {
   title: "Masuk Workspace",

@@ -537,6 +537,14 @@ export type Database = {
         };
         Returns: undefined;
       };
+      get_workspace_shell_counts: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{
+          active_tasks: number;
+          pending_approvals: number;
+          unread_notifications: number;
+        }>;
+      };
     };
     Enums: {
       [_ in never]: never;

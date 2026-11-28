@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { listTasks } from "@/features/tasks";
-import { listProjects } from "@/features/projects";
 import { TaskBoardClient } from "@/features/tasks/components/task-board-client";
 import {
   isHeadOfMediaRole,
@@ -24,9 +23,14 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   const { supabase, profile } = await requireAuthenticatedContext();
   const isHead = isHeadOfMediaRole(profile.role);
 
+  // Fetch only id & name for project filter dropdown instead of running full project stats queries
   const [tasksRes, projectsRes, creativesRes] = await Promise.all([
     listTasks({ page: "1", limit: "100" }),
-    listProjects({ page: "1", limit: "100" }),
+    supabase
+      .from("projects")
+      .select("id, name")
+      .is("archived_at", null)
+      .order("name", { ascending: true }),
     supabase
       .from("profiles")
       .select("id, full_name, email")
@@ -38,7 +42,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   return (
     <TaskBoardClient
       initialTasks={tasksRes.data}
-      projects={projectsRes.data.map((p) => ({ id: p.id, name: p.name }))}
+      projects={projectsRes.data ?? []}
       creatives={creativesRes.data ?? []}
       isHeadOfMedia={isHead}
       defaultOpenCreate={params.new === "1"}

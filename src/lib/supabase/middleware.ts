@@ -11,6 +11,12 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
+function hasSupabaseAuthCookie(request: NextRequest): boolean {
+  return request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-") && cookie.name.includes("auth-token"));
+}
+
 export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -23,6 +29,17 @@ export async function updateSession(request: NextRequest) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.searchParams.set("setup", "required");
+      return NextResponse.redirect(loginUrl);
+    }
+    return NextResponse.next({ request });
+  }
+
+  // Fast path: when no Supabase auth cookie is present at all, skip an unnecessary
+  // remote auth.getUser() round-trip on public pages and unauthenticated redirects.
+  if (!hasSupabaseAuthCookie(request)) {
+    if (!isPublicPath(pathname)) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next({ request });

@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database.types";
 import { getPublicSupabaseEnv } from "@/lib/supabase/env";
+import { createRequestCache } from "@/lib/utils/request-cache";
 
-export async function createServerSupabaseClient() {
+export const createServerSupabaseClient = createRequestCache(async () => {
   const { url, publishableKey } = getPublicSupabaseEnv();
   const cookieStore = await cookies();
 
@@ -23,4 +24,4 @@ export async function createServerSupabaseClient() {
       },
     },
   });
-}
+});
