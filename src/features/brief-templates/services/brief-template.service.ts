@@ -1,0 +1,173 @@
+import {
+  assertHeadOfMedia,
+  requireAuthenticatedContext,
+} from "@/lib/permissions/permissions";
+import { AppError, mapPostgresError } from "@/lib/errors/app-error";
+import { uuidSchema } from "@/lib/validations/common";
+import { recordActivityLog } from "@/features/activity-logs";
+import {
+  createBriefTemplateSchema,
+  updateBriefTemplateSchema,
+} from "@/features/brief-templates/schemas/brief-template.schema";
+import type { BriefTemplateRow } from "@/types/database.types";
+
+export interface BriefTemplatesResult {
+  data: BriefTemplateRow[];
+  migrationPending: boolean;
+}
+
+export async function listBriefTemplates(options?: {
+  includeInactive?: boolean;
+}): Promise<BriefTemplatesResult> {
+  const { supabase } = await requireAuthenticatedContext();
+
+  let builder = supabase
+    .from("brief_templates")
+    .select("*")
+    .order("category", { ascending: true })
+    .order("name", { ascending: true });
+
+  if (!options?.includeInactive) {
+    builder = builder.eq("is_active", true);
+  }
+
+  const { data, error } = await builder;
+
+  if (error) {
+    if (
+      error.code === "42P01" ||
+      error.code === "PGRST205" ||
+      error.message.includes("brief_templates")
+    ) {
+      return { data: [], migrationPending: true };
+    }
+    throw mapPostgresError(error);
+  }
+
+  return { data: data ?? [], migrationPending: false };
+}
+
+export async function getBriefTemplateById(
+  templateId: string
+): Promise<BriefTemplateRow> {
+  const id = uuidSchema.parse(templateId);
+  const { supabase } = await requireAuthenticatedContext();
+
+  const { data, error } = await supabase
+    .from("brief_templates")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    throw new AppError("NOT_FOUND", "Template brief tidak ditemukan.", 404);
+  }
+
+  return data;
+}
+
+export async function createBriefTemplate(
+  rawInput: unknown
+): Promise<BriefTemplateRow> {
+  const input = createBriefTemplateSchema.parse(rawInput);
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase
+    .from("brief_templates")
+    .insert({
+      name: input.name,
+      category: input.category,
+      objective: input.objective ?? null,
+      output_specs: input.output_specs ?? null,
+      brief_body: input.brief_body,
+      default_priority: input.default_priority,
+      default_checklists: input.default_checklists,
+      reference_notes: input.reference_notes ?? null,
+      created_by: userId,
+    })
+    .select("*")
+    .single();
+
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Tabel brief_templates belum tersedia. Jalankan migrasi SQL 0014 di Supabase terlebih dahulu.",
+        503
+      );
+    }
+    throw mapPostgresError(error);
+  }
+
+  if (!data) {
+    throw new AppError("DATABASE_ERROR", "Gagal membuat template brief.", 500);
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "brief_template",
+    entityId: data.id,
+    action: "brief_template_created",
+    details: { name: data.name, category: data.category },
+  });
+
+  return data;
+}
+
+export async function updateBriefTemplate(
+  templateId: string,
+  rawInput: unknown
+): Promise<BriefTemplateRow> {
+  const id = uuidSchema.parse(templateId);
+  const input = updateBriefTemplateSchema.parse(rawInput);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data, error } = await supabase
+    .from("brief_templates")
+    .update({
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.category !== undefined ? { category: input.category } : {}),
+      ...(input.objective !== undefined ? { objective: input.objective } : {}),
+      ...(input.output_specs !== undefined
+        ? { output_specs: input.output_specs }
+        : {}),
+      ...(input.brief_body !== undefined
+        ? { brief_body: input.brief_body }
+        : {}),
+      ...(input.default_priority !== undefined
+        ? { default_priority: input.default_priority }
+        : {}),
+      ...(input.default_checklists !== undefined
+        ? { default_checklists: input.default_checklists }
+        : {}),
+      ...(input.reference_notes !== undefined
+        ? { reference_notes: input.reference_notes }
+        : {}),
+      ...(input.is_active !== undefined ? { is_active: input.is_active } : {}),
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "NOT_FOUND: Template not found" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "brief_template",
+    entityId: data.id,
+    action: "brief_template_updated",
+    details: { name: data.name, is_active: data.is_active },
+  });
+
+  return data;
+}
+
+export async function archiveBriefTemplate(
+  templateId: string
+): Promise<BriefTemplateRow> {
+  return updateBriefTemplate(templateId, { is_active: false });
+}

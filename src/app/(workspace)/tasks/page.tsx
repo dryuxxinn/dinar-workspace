@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { listTasks } from "@/features/tasks";
+import { listBriefTemplates } from "@/features/brief-templates";
 import { TaskBoardClient } from "@/features/tasks/components/task-board-client";
 import {
   isHeadOfMediaRole,
@@ -15,6 +16,7 @@ interface TasksPageProps {
     new?: string;
     project_id?: string;
     status?: string;
+    template_id?: string;
   }>;
 }
 
@@ -23,8 +25,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
   const { supabase, profile } = await requireAuthenticatedContext();
   const isHead = isHeadOfMediaRole(profile.role);
 
-  // Fetch only id & name for project filter dropdown instead of running full project stats queries
-  const [tasksRes, projectsRes, creativesRes] = await Promise.all([
+  const [tasksRes, projectsRes, creativesRes, templatesRes] = await Promise.all([
     listTasks({ page: "1", limit: "100" }),
     supabase
       .from("projects")
@@ -37,6 +38,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       .eq("role", "creative")
       .eq("is_active", true)
       .order("full_name", { ascending: true }),
+    isHead ? listBriefTemplates() : Promise.resolve({ data: [], migrationPending: false }),
   ]);
 
   return (
@@ -44,9 +46,11 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       initialTasks={tasksRes.data}
       projects={projectsRes.data ?? []}
       creatives={creativesRes.data ?? []}
+      briefTemplates={templatesRes.data}
       isHeadOfMedia={isHead}
       defaultOpenCreate={params.new === "1"}
       defaultProjectId={params.project_id ?? ""}
+      defaultTemplateId={params.template_id ?? ""}
       initialStatusFilter={params.status ?? "all"}
     />
   );

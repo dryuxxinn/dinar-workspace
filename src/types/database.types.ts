@@ -26,6 +26,8 @@ export type ReviewDecision = "revision_requested" | "approved";
 
 export type ResourceType = "google_drive" | "external_link" | "reference";
 
+export type DependencyType = "finish_to_start" | "start_to_start";
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "12";
@@ -471,6 +473,104 @@ export type Database = {
           },
         ];
       };
+      task_dependencies: {
+        Row: {
+          id: string;
+          task_id: string;
+          depends_on_task_id: string;
+          dependency_type: DependencyType;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          depends_on_task_id: string;
+          dependency_type?: DependencyType;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          depends_on_task_id?: string;
+          dependency_type?: DependencyType;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "task_dependencies_task_id_fkey";
+            columns: ["task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "task_dependencies_depends_on_task_id_fkey";
+            columns: ["depends_on_task_id"];
+            isOneToOne: false;
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      brief_templates: {
+        Row: {
+          id: string;
+          name: string;
+          category: string;
+          objective: string | null;
+          output_specs: string | null;
+          brief_body: string;
+          default_priority: TaskPriority;
+          default_checklists: Json;
+          reference_notes: string | null;
+          is_active: boolean;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category?: string;
+          objective?: string | null;
+          output_specs?: string | null;
+          brief_body: string;
+          default_priority?: TaskPriority;
+          default_checklists?: Json;
+          reference_notes?: string | null;
+          is_active?: boolean;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          category?: string;
+          objective?: string | null;
+          output_specs?: string | null;
+          brief_body?: string;
+          default_priority?: TaskPriority;
+          default_checklists?: Json;
+          reference_notes?: string | null;
+          is_active?: boolean;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "brief_templates_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -571,3 +671,7 @@ export type ActivityLogRow =
   Database["public"]["Tables"]["activity_logs"]["Row"];
 export type NotificationRow =
   Database["public"]["Tables"]["notifications"]["Row"];
+export type TaskDependencyRow =
+  Database["public"]["Tables"]["task_dependencies"]["Row"];
+export type BriefTemplateRow =
+  Database["public"]["Tables"]["brief_templates"]["Row"];

@@ -59,21 +59,17 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
     href: "/team",
     icon: "team",
   },
-  // TODO: Enable when P2 Timeline module is implemented
   {
     id: "timeline",
     label: "Timeline",
-    href: null,
+    href: "/timeline",
     icon: "timeline",
-    comingSoon: true,
   },
-  // TODO: Enable when P2 Template Brief module is implemented
   {
     id: "templates",
     label: "Template brief",
-    href: null,
+    href: "/templates",
     icon: "templates",
-    comingSoon: true,
   },
   {
     id: "notifications",

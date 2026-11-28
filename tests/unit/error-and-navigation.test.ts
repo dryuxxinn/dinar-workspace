@@ -24,16 +24,19 @@ describe("Errors, Navigation, and Formatting Helpers", () => {
     expect(unknown.message).not.toContain("secret_table");
   });
 
-  it("shows Approval & QC only to Head of Media and marks P2 items clearly as coming soon", () => {
+  it("shows Approval & QC only to Head of Media and exposes active Timeline and Template Brief routes", () => {
     const headNav = getVisibleNavItems("head_of_media");
     const creativeNav = getVisibleNavItems("creative");
 
     expect(headNav.some((i) => i.id === "approvals")).toBe(true);
     expect(creativeNav.some((i) => i.id === "approvals")).toBe(false);
 
-    const p2Items = headNav.filter((i) => i.comingSoon);
-    expect(p2Items.map((i) => i.id)).toEqual(["timeline", "templates"]);
-    expect(p2Items.every((i) => i.href === null)).toBe(true);
+    const timeline = headNav.find((i) => i.id === "timeline");
+    const templates = headNav.find((i) => i.id === "templates");
+    expect(timeline?.href).toBe("/timeline");
+    expect(timeline?.comingSoon).toBeFalsy();
+    expect(templates?.href).toBe("/templates");
+    expect(templates?.comingSoon).toBeFalsy();
   });
 
   it("evaluates overdue status accurately across active and terminal statuses", () => {

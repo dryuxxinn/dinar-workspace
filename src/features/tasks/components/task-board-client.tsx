@@ -18,8 +18,13 @@ import {
 } from "@/components/ui/status-badge";
 import { EmptyState, ErrorBanner } from "@/components/ui/state-feedback";
 import { WorkspaceIcon } from "@/components/ui/workspace-icon";
+import {
+  composeBriefFromTemplate,
+  parseTemplateChecklists,
+} from "@/features/brief-templates/schemas/brief-template.schema";
 import type { TaskListItem } from "@/features/tasks";
 import type {
+  BriefTemplateRow,
   ProfileRow,
   ProjectRow,
   TaskPriority,
@@ -29,9 +34,11 @@ interface TaskBoardClientProps {
   initialTasks: TaskListItem[];
   projects: Pick<ProjectRow, "id" | "name">[];
   creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
+  briefTemplates?: BriefTemplateRow[];
   isHeadOfMedia: boolean;
   defaultOpenCreate?: boolean;
   defaultProjectId?: string;
+  defaultTemplateId?: string;
   initialStatusFilter?: string;
 }
 
@@ -39,9 +46,11 @@ export function TaskBoardClient({
   initialTasks,
   projects,
   creatives,
+  briefTemplates = [],
   isHeadOfMedia,
   defaultOpenCreate = false,
   defaultProjectId = "",
+  defaultTemplateId = "",
   initialStatusFilter = "all",
 }: TaskBoardClientProps) {
   const router = useRouter();
@@ -49,6 +58,7 @@ export function TaskBoardClient({
   const projectFilterId = useId();
   const statusFilterId = useId();
   const priorityFilterId = useId();
+  const templateSelectId = useId();
   const titleId = useId();
   const formProjectId = useId();
   const formDescId = useId();
@@ -56,6 +66,8 @@ export function TaskBoardClient({
   const formStartId = useId();
   const formDueId = useId();
   const formPublishId = useId();
+
+  const initialTemplate = briefTemplates.find((t) => t.id === defaultTemplateId);
 
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
   const [search, setSearch] = useState("");
@@ -67,15 +79,35 @@ export function TaskBoardClient({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    initialTemplate?.id ?? ""
+  );
   const [projectId, setProjectId] = useState(defaultProjectId || projects[0]?.id || "");
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [description, setDescription] = useState(
+    initialTemplate ? composeBriefFromTemplate(initialTemplate) : ""
+  );
+  const [priority, setPriority] = useState<TaskPriority>(
+    initialTemplate?.default_priority ?? "medium"
+  );
   const [startDate, setStartDate] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [publishAt, setPublishAt] = useState("");
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [primaryAssigneeId, setPrimaryAssigneeId] = useState<string>("");
+
+  const activeTemplate = briefTemplates.find((t) => t.id === selectedTemplateId);
+  const templateChecklists = activeTemplate
+    ? parseTemplateChecklists(activeTemplate.default_checklists)
+    : [];
+
+  function handleSelectTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    const tpl = briefTemplates.find((t) => t.id === templateId);
+    if (!tpl) return;
+    setDescription(composeBriefFromTemplate(tpl));
+    setPriority(tpl.default_priority);
+  }
 
   const filtered = tasks.filter((task) => {
     const matchSearch =
@@ -140,12 +172,26 @@ export function TaskBoardClient({
         return;
       }
 
+      const createdTaskId: string | undefined = json.data?.id;
+      if (createdTaskId && templateChecklists.length > 0) {
+        await Promise.all(
+          templateChecklists.map((itemTitle, index) =>
+            fetch(`/api/tasks/${createdTaskId}/checklists`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ title: itemTitle, position: index }),
+            })
+          )
+        );
+      }
+
       const refreshed = await fetch("/api/tasks?page=1&limit=100");
       if (refreshed.ok) {
         const listJson = await refreshed.json();
         setTasks(listJson.data ?? []);
       }
 
+      setSelectedTemplateId("");
       setTitle("");
       setDescription("");
       setPriority("medium");
@@ -418,6 +464,35 @@ export function TaskBoardClient({
         description="Tugas baru akan dimulai pada status Brief dan otomatis mengirim notifikasi ke PIC yang ditugaskan."
       >
         <form onSubmit={handleCreateTask} className="space-y-4">
+          {briefTemplates.length > 0 && (
+            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <label
+                htmlFor={templateSelectId}
+                className="mb-1 block text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase"
+              >
+                Gunakan Template Brief (opsional)
+              </label>
+              <select
+                id={templateSelectId}
+                value={selectedTemplateId}
+                onChange={(e) => handleSelectTemplate(e.target.value)}
+                className="field-control"
+              >
+                <option value="">Tulis brief manual tanpa template</option>
+                {briefTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    [{tpl.category}] {tpl.name}
+                  </option>
+                ))}
+              </select>
+              {templateChecklists.length > 0 && (
+                <p className="mt-1.5 text-xs text-[var(--text-muted)]">
+                  {templateChecklists.length} item checklist default akan otomatis ditambahkan saat tugas disimpan.
+                </p>
+              )}
+            </div>
+          )}
+
           <div>
             <label
               htmlFor={formProjectId}
