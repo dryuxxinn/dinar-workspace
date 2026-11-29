@@ -22,7 +22,11 @@ import {
   toVirtualPresetRows,
 } from "@/features/brief-templates/constants/default-templates";
 import {
+  DEFAULT_NOTIFICATION_FROM_EMAIL,
+  DEFAULT_WORKSPACE_APP_URL,
   escapeHtml,
+  getNotificationFromEmail,
+  getWorkspaceBaseUrl,
   renderWorkspaceEmailHtml,
 } from "@/lib/notifications/email-notifier";
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
@@ -252,7 +256,12 @@ describe("Timeline Phases, Standard Brief Presets & Password Reset Schema", () =
 });
 
 describe("Branded HTML Email Renderer (Resend)", () => {
-  it("escapes HTML special characters and renders CTA link safely", () => {
+  it("uses workspace.qncreativehub.com defaults and renders escaped HTML with CTA link", () => {
+    expect(DEFAULT_NOTIFICATION_FROM_EMAIL).toContain("workspace.qncreativehub.com");
+    expect(DEFAULT_WORKSPACE_APP_URL).toBe("https://workspace.qncreativehub.com");
+    expect(getNotificationFromEmail()).toContain("@");
+    expect(getWorkspaceBaseUrl()).toMatch(/^https?:\/\//);
+
     expect(escapeHtml(`<script>alert("x")</script> & 'y'`)).toBe(
       "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;y&#39;"
     );
@@ -263,12 +272,12 @@ describe("Branded HTML Email Renderer (Resend)", () => {
       title: "Tugas baru: Reels & Poster",
       message: "Brief siap dikerjakan.\n\nDeadline: Besok 17.00 WIB",
       ctaLabel: "Buka Tugas",
-      ctaUrl: "https://dinar-workspace.vercel.app/tasks/123",
+      ctaUrl: "https://workspace.qncreativehub.com/tasks/123",
     });
 
     expect(html).toContain("Salwa &lt;Designer&gt;");
     expect(html).toContain("Tugas baru: Reels &amp; Poster");
-    expect(html).toContain("https://dinar-workspace.vercel.app/tasks/123");
+    expect(html).toContain("https://workspace.qncreativehub.com/tasks/123");
     expect(html).toContain("Buka Tugas");
     expect(html).not.toContain("<Designer>");
   });

@@ -623,7 +623,7 @@ Dokumen ini menjadi pedoman deployment dan operasional teknis DinarKR Media Work
 ### 17.2 Environment Variables Tambahan (Opsional di `.env.example`)
 - `CRON_SECRET`: Rahasia Bearer untuk melindungi `/api/cron/deadline-reminders`.
 - `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN`: Mengaktifkan rate limiting terdistribusi lintas instance serverless (fallback memori lokal jika kosong).
-- `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL` & `NEXT_PUBLIC_APP_URL`: Mengaktifkan pengiriman email HTML eksternal otomatis (default opt-out di `/settings`) dengan tombol buka tugas langsung ke URL workspace. Gunakan tombol **Kirim email uji coba** di `/settings` untuk memverifikasi koneksi Resend + domain setelah deploy.
+- `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL` & `NEXT_PUBLIC_APP_URL`: Mengaktifkan pengiriman email HTML eksternal otomatis (default pengirim `DinarKR Media Workspace <noreply@workspace.qncreativehub.com>` dan tautan tombol ke `https://workspace.qncreativehub.com`). Gunakan tombol **Kirim email uji coba** di `/settings` untuk memverifikasi koneksi Resend + domain setelah deploy.
 - `NEXT_PUBLIC_BRAND_LOGO_URL`: URL gambar logo opsional untuk slot `BrandWordmark`.
 
 ### 17.3 Urutan Migrasi SQL

@@ -5,6 +5,10 @@ import { isMissingRelationError } from "@/features/tasks/schemas/collaboration.s
 
 export type NotificationEmailCategory = "assigned" | "qc" | "deadline" | "security";
 
+export const DEFAULT_NOTIFICATION_FROM_EMAIL =
+  "DinarKR Media Workspace <noreply@workspace.qncreativehub.com>";
+export const DEFAULT_WORKSPACE_APP_URL = "https://workspace.qncreativehub.com";
+
 const CATEGORY_LABELS: Record<NotificationEmailCategory, string> = {
   assigned: "Penugasan & Pembaruan Tugas",
   qc: "Workflow, QC & Kolaborasi",
@@ -12,13 +16,21 @@ const CATEGORY_LABELS: Record<NotificationEmailCategory, string> = {
   security: "Keamanan & Akun Workspace",
 };
 
+export function getNotificationFromEmail(): string {
+  const configured = process.env.NOTIFICATION_FROM_EMAIL?.trim();
+  if (configured && configured.includes("@") && !configured.includes("example.com")) {
+    return configured;
+  }
+  return DEFAULT_NOTIFICATION_FROM_EMAIL;
+}
+
 export function isEmailNotificationConfigured(): boolean {
   if (typeof window !== "undefined") {
     return false;
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.NOTIFICATION_FROM_EMAIL?.trim();
+  const from = getNotificationFromEmail();
 
   return Boolean(
     apiKey &&
@@ -29,23 +41,13 @@ export function isEmailNotificationConfigured(): boolean {
   );
 }
 
-export function getWorkspaceBaseUrl(): string | null {
+export function getWorkspaceBaseUrl(): string {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
   if (configured && configured.startsWith("http")) {
     return configured.replace(/\/+$/, "");
   }
 
-  const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (prodHost) {
-    return `https://${prodHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
-  }
-
-  const vercelHost = process.env.VERCEL_URL?.trim();
-  if (vercelHost) {
-    return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
-  }
-
-  return null;
+  return DEFAULT_WORKSPACE_APP_URL;
 }
 
 export function buildWorkspaceActionUrl(path?: string | null): string | null {
@@ -164,7 +166,7 @@ export async function sendNotificationEmail(input: {
   }
 
   const apiKey = process.env.RESEND_API_KEY!.trim();
-  const from = process.env.NOTIFICATION_FROM_EMAIL!.trim();
+  const from = getNotificationFromEmail();
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
