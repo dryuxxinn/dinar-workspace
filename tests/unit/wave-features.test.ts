@@ -72,6 +72,19 @@ describe("Safe CSV Export Helpers", () => {
           { is_primary: true, profile: { full_name: "Ayu" } },
         ],
       },
+      {
+        title: "Poster Ucapan HUT",
+        project: null,
+        custom_project_label: "Divisi HRD",
+        status: "brief",
+        priority: "medium",
+        start_date: null,
+        due_date: null,
+        publish_at: null,
+        task_assignments: [
+          { is_primary: true, profile: { full_name: "QN Creative" } },
+        ],
+      },
     ]);
 
     expect(csv.startsWith("\uFEFF")).toBe(true);
@@ -79,6 +92,7 @@ describe("Safe CSV Export Helpers", () => {
     expect(csv).toContain("Ayu (Utama); Budi");
     expect(csv).toContain("Menunggu QC");
     expect(csv).toContain("Tinggi");
+    expect(csv).toContain("Request · Divisi HRD");
   });
 });
 

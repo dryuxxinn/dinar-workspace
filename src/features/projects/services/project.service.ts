@@ -25,6 +25,29 @@ export interface ProjectWithStats extends ProjectRow {
   completed_tasks: number;
 }
 
+/**
+ * Lists minimal `{ id, name }` options for all active (non-archived) workspace projects
+ * so creative members creating tasks can pick existing official projects without duplicating them.
+ */
+export async function listActiveProjectOptions(): Promise<
+  Array<Pick<ProjectRow, "id" | "name">>
+> {
+  await requireAuthenticatedContext();
+  const admin = createAdminSupabaseClient();
+
+  const { data, error } = await admin
+    .from("projects")
+    .select("id, name")
+    .is("archived_at", null)
+    .order("name", { ascending: true });
+
+  if (error) {
+    throw mapPostgresError(error);
+  }
+
+  return (data ?? []) as Array<Pick<ProjectRow, "id" | "name">>;
+}
+
 export async function listProjects(rawQuery: Record<string, string | undefined>) {
   const query: ListProjectsQuery = listProjectsQuerySchema.parse(rawQuery);
   const { supabase } = await requireAuthenticatedContext();

@@ -7,6 +7,7 @@ import {
   TaskStatusBadge,
 } from "@/components/ui/status-badge";
 import { groupTasksByTimelinePhase } from "@/features/timeline/utils/phases";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import type { TaskListItem } from "@/features/tasks";
 
 interface TimelinePhaseBoardProps {
@@ -82,7 +83,10 @@ export function TimelinePhaseBoard({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <span className="inline-flex max-w-full truncate rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
-                          {task.project?.name ?? "Tanpa proyek"}
+                          {formatTaskProjectLabel(
+                            task.project?.name,
+                            task.custom_project_label
+                          )}
                         </span>
                         {(task.priority === "high" ||
                           task.priority === "urgent") && (

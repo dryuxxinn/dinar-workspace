@@ -48,6 +48,12 @@ export {
 } from "./utils/deadline-indicator";
 
 export {
+  REQUEST_PROJECT_OPTION_VALUE,
+  formatTaskProjectLabel,
+  isRequestTask,
+} from "./utils/project-label";
+
+export {
   listTasks,
   getTaskDetail,
   createTask,

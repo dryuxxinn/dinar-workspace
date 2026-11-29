@@ -11,6 +11,7 @@ import {
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
 import { formatDate, formatDateTime, isTaskOverdue } from "@/lib/utils/format";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -394,13 +395,17 @@ export function TaskDetailClient({
 
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="space-y-2">
-            {task.project && (
+            {task.project ? (
               <Link
                 href={`/projects/${task.project.id}`}
                 className="text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase hover:underline"
               >
                 {task.project.name}
               </Link>
+            ) : (
+              <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase">
+                {formatTaskProjectLabel(null, task.custom_project_label)}
+              </span>
             )}
             <h1 className="font-display text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
               {task.title}

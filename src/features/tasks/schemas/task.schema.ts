@@ -12,7 +12,14 @@ import {
 
 export const createTaskSchema = z
   .object({
-    project_id: uuidSchema,
+    project_id: uuidSchema.nullable().optional(),
+    custom_project_label: z
+      .string()
+      .trim()
+      .max(150, "Asal request / keterangan proyek maksimal 150 karakter.")
+      .nullable()
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null)),
     title: z.string().trim().min(3, "Judul tugas minimal 3 karakter.").max(200),
     description: z.string().trim().max(5000).nullable().optional(),
     priority: z.enum(TASK_PRIORITIES).default("medium"),
@@ -58,11 +65,18 @@ export const updateTaskSchema = z
     start_date: z.string().date().nullable().optional(),
     due_date: z.string().datetime({ offset: true }).nullable().optional(),
     publish_at: z.string().datetime({ offset: true }).nullable().optional(),
+    custom_project_label: z
+      .string()
+      .trim()
+      .max(150, "Asal request / keterangan proyek maksimal 150 karakter.")
+      .nullable()
+      .optional()
+      .transform((val) => (val === undefined ? undefined : val && val.length > 0 ? val : null)),
   })
   .strict("Perubahan status workflow tidak diizinkan melalui PATCH umum.");
 
 export const listTasksQuerySchema = paginationQuerySchema.extend({
-  project_id: uuidSchema.optional(),
+  project_id: z.union([uuidSchema, z.literal("request")]).optional(),
   status: z.enum(TASK_STATUSES).optional(),
   priority: z.enum(TASK_PRIORITIES).optional(),
   assignee_id: uuidSchema.optional(),

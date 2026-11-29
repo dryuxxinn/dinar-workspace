@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import { TaskPriorityBadge } from "@/components/ui/status-badge";
@@ -103,11 +104,12 @@ export function ApprovalQueueClient({ initialQueue }: ApprovalQueueClientProps) 
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <TaskPriorityBadge priority={task.priority} />
-                    {task.project && (
-                      <span className="text-xs font-semibold text-[var(--brand-khaki)]">
-                        {task.project.name}
-                      </span>
-                    )}
+                    <span className="text-xs font-semibold text-[var(--brand-khaki)]">
+                      {formatTaskProjectLabel(
+                        task.project?.name,
+                        task.custom_project_label
+                      )}
+                    </span>
                     <span
                       className={`text-xs font-semibold ${
                         overdue

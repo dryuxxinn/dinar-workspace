@@ -1,5 +1,6 @@
 import { createTask, listTasks } from "@/features/tasks";
 import { handleApiError } from "@/lib/errors/app-error";
+import { assertRateLimit } from "@/lib/security/rate-limit";
 import { searchParamsToRecord } from "@/lib/utils/request";
 
 export async function GET(request: Request) {
@@ -14,6 +15,11 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
+    await assertRateLimit(request, {
+      scope: "tasks:create",
+      limit: 20,
+      windowSeconds: 60,
+    });
     const body = await request.json();
     const task = await createTask(body);
     return Response.json(

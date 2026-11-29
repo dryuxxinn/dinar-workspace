@@ -1,5 +1,6 @@
 import {
   assertHeadOfMedia,
+  isHeadOfMediaRole,
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
@@ -12,6 +13,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { formatDateTime } from "@/lib/utils/format";
 import { buildPagination, uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import {
   addResourceSchema,
   assignMembersSchema,
@@ -113,7 +115,11 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
     .order("created_at", { ascending: false })
     .range(from, to);
 
-  if (query.project_id) builder = builder.eq("project_id", query.project_id);
+  if (query.project_id === "request") {
+    builder = builder.is("project_id", null);
+  } else if (query.project_id) {
+    builder = builder.eq("project_id", query.project_id);
+  }
   if (query.status) builder = builder.eq("status", query.status);
   if (query.priority) builder = builder.eq("priority", query.priority);
   if (query.due_date_from) builder = builder.gte("due_date", `${query.due_date_from}T00:00:00Z`);
@@ -250,29 +256,40 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
 export async function createTask(rawInput: unknown): Promise<TaskRow> {
   const input = createTaskSchema.parse(rawInput);
   const { supabase, profile } = await requireAuthenticatedContext();
-  assertHeadOfMedia(profile);
+  const isHead = isHeadOfMediaRole(profile.role);
+
+  const projectId = input.project_id ?? null;
+  const customProjectLabel = projectId ? null : (input.custom_project_label ?? null);
+  const effectiveAssigneeIds = isHead ? (input.assignee_ids ?? null) : [profile.id];
+  const effectivePrimaryId = isHead ? (input.primary_assignee_id ?? null) : profile.id;
 
   const { data, error } = await supabase.rpc("create_task_with_assignments", {
-    p_project_id: input.project_id,
+    p_project_id: projectId,
     p_title: input.title,
     p_description: input.description ?? null,
     p_priority: input.priority,
     p_start_date: input.start_date ?? null,
     p_due_date: input.due_date ?? null,
     p_publish_at: input.publish_at ?? null,
-    p_assignee_ids: input.assignee_ids ?? null,
-    p_primary_assignee_id: input.primary_assignee_id ?? null,
+    p_assignee_ids: effectiveAssigneeIds,
+    p_primary_assignee_id: effectivePrimaryId,
+    p_custom_project_label: customProjectLabel,
   });
 
   if (error || !data) {
     throw mapPostgresError(error ?? { message: "Create task failed" });
   }
 
-  if (input.assignee_ids && input.assignee_ids.length > 0) {
-    const dueSummary = data.due_date
-      ? `\n\nDeadline produksi: ${formatDateTime(data.due_date)}`
-      : "";
-    const assigneeIds = [...input.assignee_ids];
+  const dueSummary = data.due_date
+    ? `\n\nDeadline produksi: ${formatDateTime(data.due_date)}`
+    : "";
+
+  if (isHead && effectiveAssigneeIds && effectiveAssigneeIds.length > 0) {
+    const assigneeIds = [...effectiveAssigneeIds];
+    const fallbackLabel = projectId
+      ? null
+      : formatTaskProjectLabel(null, customProjectLabel);
+    const contextSuffix = fallbackLabel ? ` (${fallbackLabel})` : "";
     scheduleEmailDispatch(async () => {
       await notifyUsersByEmailIfEnabled({
         supabaseAdmin: createAdminSupabaseClient(),
@@ -281,7 +298,41 @@ export async function createTask(rawInput: unknown): Promise<TaskRow> {
         category: "assigned",
         subject: `[DinarKR] Tugas baru ditugaskan: ${data.title}`,
         title: `Tugas baru: ${data.title}`,
-        text: `${profile.full_name} menugaskan Anda pada tugas "${data.title}".${dueSummary}\n\nSilakan buka workspace untuk membaca brief dan checklist pelaksanaan.`,
+        text: `${profile.full_name} menugaskan Anda pada tugas "${data.title}"${contextSuffix}.${dueSummary}\n\nSilakan buka workspace untuk membaca brief dan checklist pelaksanaan.`,
+        actionPath: `/tasks/${data.id}`,
+        ctaLabel: "Buka Tugas",
+      });
+    });
+  } else if (!isHead) {
+    scheduleEmailDispatch(async () => {
+      const admin = createAdminSupabaseClient();
+      const [headsRes, projectRes] = await Promise.all([
+        admin
+          .from("profiles")
+          .select("id")
+          .eq("role", "head_of_media")
+          .eq("is_active", true),
+        projectId
+          ? admin.from("projects").select("name").eq("id", projectId).maybeSingle()
+          : Promise.resolve({ data: null }),
+      ]);
+
+      const headIds = (headsRes.data ?? []).map((h) => h.id);
+      if (headIds.length === 0) return;
+
+      const contextLabel = formatTaskProjectLabel(
+        projectRes.data?.name ?? null,
+        customProjectLabel
+      );
+
+      await notifyUsersByEmailIfEnabled({
+        supabaseAdmin: admin,
+        userIds: headIds,
+        excludeUserId: profile.id,
+        category: "assigned",
+        subject: `[DinarKR] Tugas baru dari tim (${contextLabel}): ${data.title}`,
+        title: `Tugas baru dari ${profile.full_name}`,
+        text: `${profile.full_name} menambahkan tugas "${data.title}" (${contextLabel}) dengan dirinya otomatis sebagai PIC Utama.${dueSummary}\n\nBuka workspace untuk memantau brief, jadwal, dan progres produksinya.`,
         actionPath: `/tasks/${data.id}`,
         ctaLabel: "Buka Tugas",
       });
@@ -309,6 +360,9 @@ export async function updateTask(
       ...(input.start_date !== undefined ? { start_date: input.start_date } : {}),
       ...(input.due_date !== undefined ? { due_date: input.due_date } : {}),
       ...(input.publish_at !== undefined ? { publish_at: input.publish_at } : {}),
+      ...(input.custom_project_label !== undefined
+        ? { custom_project_label: input.custom_project_label }
+        : {}),
     })
     .eq("id", id)
     .is("archived_at", null)

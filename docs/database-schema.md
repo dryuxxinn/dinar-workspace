@@ -660,9 +660,9 @@ Rancangan ini menjadi dasar implementasi database pada tahap development berikut
 
 ---
 
-## 14. Pembaruan Skema v1.2 (16 Tabel & 18 Migrasi SQL)
+## 14. Pembaruan Skema v1.2 (16 Tabel & 19 Migrasi SQL)
 
-Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi mencakup tabel tambahan, bucket storage, serta penguatan RLS melalui migrasi `0014` sampai `0018`:
+Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi mencakup tabel tambahan, bucket storage, serta penguatan RLS melalui migrasi `0014` sampai `0019`:
 
 | Migrasi | Objek Database | Deskripsi |
 |---|---|---|
@@ -675,3 +675,4 @@ Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghi
 | `0016` | `workspace_settings` + bucket publik `workspace-branding` | Identitas workspace dinamis (nama, subjudul, tagline, label tim, logo maks. 2 MB), tulis khusus Head of Media |
 | `0017` | Policy RLS `task_resources` | Membatasi tambah/hapus referensi tugas secara langsung khusus Head of Media |
 | `0018` | Bucket publik `profile-avatars` + policy `storage.objects` | Penyimpanan foto profil user (PNG/JPG/WEBP, maks. 2 MB) dengan isolasi tulis per folder `<auth.uid()>/...` |
+| `0019` | `tasks.project_id` nullable, `tasks.custom_project_label`, RPC `create_task_with_assignments` | Membuka pembuatan tugas bagi Tim Kreatif (PIC Utama otomatis) dan mendukung tugas Request di luar proyek dengan asal request opsional |

@@ -9,6 +9,7 @@ export {
 
 export {
   listProjects,
+  listActiveProjectOptions,
   getProjectById,
   createProject,
   updateProject,

@@ -954,6 +954,7 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 | `POST` | `/api/tasks/[taskId]/files` | Scoped | Unggah `multipart/form-data` (`file`, maks. 10 MB, validasi MIME, rate-limited) |
 | `GET` | `/api/tasks/[taskId]/files/[fileId]` | Scoped | Membuat short-lived signed download URL (5 menit) |
 | `DELETE` | `/api/tasks/[taskId]/files/[fileId]` | Pengunggah / Head | Menghapus objek di Storage dan baris metadata `storage_files` |
+| `POST` | `/api/tasks` | Authenticated | Membuat tugas produksi (proyek resmi atau Request dengan `project_id: null` + `custom_project_label` opsional); Tim Kreatif otomatis menjadi PIC Utama & Head menerima notifikasi |
 | `POST` | `/api/profile/avatar` | Authenticated | Unggah foto profil `multipart/form-data` (`file`, PNG/JPG/WEBP maks. 2 MB) ke bucket `profile-avatars` & update `profiles.avatar_url` |
 | `DELETE` | `/api/profile/avatar` | Authenticated | Hapus foto profil dari bucket `profile-avatars` dan reset `profiles.avatar_url` menjadi `null` |
 | `GET` | `/api/notifications/preferences` | `head_of_media` | Membaca preferensi notifikasi email (khusus Head of Media) |

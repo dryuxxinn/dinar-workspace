@@ -12,6 +12,11 @@ import {
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { buildTasksCsv, triggerCsvDownload } from "@/lib/utils/csv";
 import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
+import {
+  formatTaskProjectLabel,
+  isRequestTask,
+  REQUEST_PROJECT_OPTION_VALUE,
+} from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -38,6 +43,7 @@ interface TaskBoardClientProps {
   creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
   briefTemplates?: BriefTemplateRow[];
   isHeadOfMedia: boolean;
+  currentUserName?: string;
   defaultOpenCreate?: boolean;
   defaultProjectId?: string;
   defaultTemplateId?: string;
@@ -50,6 +56,7 @@ export function TaskBoardClient({
   creatives,
   briefTemplates = [],
   isHeadOfMedia,
+  currentUserName,
   defaultOpenCreate = false,
   defaultProjectId = "",
   defaultTemplateId = "",
@@ -63,6 +70,8 @@ export function TaskBoardClient({
   const templateSelectId = useId();
   const titleId = useId();
   const formProjectId = useId();
+  const formCustomProjectId = useId();
+  const formCustomProjectHelpId = useId();
   const formDescId = useId();
   const formPriorityId = useId();
   const formStartId = useId();
@@ -70,6 +79,11 @@ export function TaskBoardClient({
   const formPublishId = useId();
 
   const initialTemplate = briefTemplates.find((t) => t.id === defaultTemplateId);
+  const defaultProjectSelection =
+    defaultProjectId ||
+    (isHeadOfMedia
+      ? projects[0]?.id ?? REQUEST_PROJECT_OPTION_VALUE
+      : REQUEST_PROJECT_OPTION_VALUE);
 
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
   const [search, setSearch] = useState("");
@@ -83,14 +97,15 @@ export function TaskBoardClient({
     null
   );
 
-  const [createOpen, setCreateOpen] = useState(defaultOpenCreate && isHeadOfMedia);
+  const [createOpen, setCreateOpen] = useState(defaultOpenCreate);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [selectedTemplateId, setSelectedTemplateId] = useState(
     initialTemplate?.id ?? ""
   );
-  const [projectId, setProjectId] = useState(defaultProjectId || projects[0]?.id || "");
+  const [projectId, setProjectId] = useState(defaultProjectSelection);
+  const [customProjectLabel, setCustomProjectLabel] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState(
     initialTemplate ? composeBriefFromTemplate(initialTemplate) : ""
@@ -104,6 +119,7 @@ export function TaskBoardClient({
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
   const [primaryAssigneeId, setPrimaryAssigneeId] = useState<string>("");
 
+  const isRequestSelection = projectId === REQUEST_PROJECT_OPTION_VALUE;
   const activeTemplate = briefTemplates.find((t) => t.id === selectedTemplateId);
   const templateChecklists = activeTemplate
     ? parseTemplateChecklists(activeTemplate.default_checklists)
@@ -119,16 +135,23 @@ export function TaskBoardClient({
 
   const filtered = tasks.filter((task) => {
     const q = search.trim().toLowerCase();
+    const projectLabel = formatTaskProjectLabel(
+      task.project?.name,
+      task.custom_project_label
+    ).toLowerCase();
     const matchSearch =
       !q ||
       task.title.toLowerCase().includes(q) ||
-      (task.project?.name.toLowerCase().includes(q) ?? false) ||
+      projectLabel.includes(q) ||
       (task.latest_draft?.label.toLowerCase().includes(q) ?? false) ||
       task.task_assignments.some((a) =>
         a.profile?.full_name.toLowerCase().includes(q)
       );
     const matchProject =
-      projectFilter === "all" || task.project_id === projectFilter;
+      projectFilter === "all" ||
+      (projectFilter === REQUEST_PROJECT_OPTION_VALUE
+        ? isRequestTask(task)
+        : task.project_id === projectFilter);
     const matchStatus = statusFilter === "all" || task.status === statusFilter;
     const matchPriority =
       priorityFilter === "all" || task.priority === priorityFilter;
@@ -177,8 +200,9 @@ export function TaskBoardClient({
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMsg(null);
-    if (!projectId) {
-      setErrorMsg("Pilih proyek terlebih dahulu sebelum membuat tugas.");
+    const isRequest = projectId === REQUEST_PROJECT_OPTION_VALUE;
+    if (!isRequest && !projectId) {
+      setErrorMsg("Pilih proyek terkait atau pilih Request (di luar proyek).");
       return;
     }
 
@@ -188,18 +212,26 @@ export function TaskBoardClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          project_id: projectId,
+          project_id: isRequest ? null : projectId,
+          custom_project_label: isRequest
+            ? customProjectLabel.trim() || null
+            : null,
           title,
           description: description.trim() || null,
           priority,
           start_date: startDate || null,
           due_date: dueDate ? new Date(dueDate).toISOString() : null,
           publish_at: publishAt ? new Date(publishAt).toISOString() : null,
-          assignee_ids: selectedAssignees.length > 0 ? selectedAssignees : undefined,
-          primary_assignee_id:
-            selectedAssignees.length > 0 && primaryAssigneeId
-              ? primaryAssigneeId
-              : null,
+          ...(isHeadOfMedia
+            ? {
+                assignee_ids:
+                  selectedAssignees.length > 0 ? selectedAssignees : undefined,
+                primary_assignee_id:
+                  selectedAssignees.length > 0 && primaryAssigneeId
+                    ? primaryAssigneeId
+                    : null,
+              }
+            : {}),
         }),
       });
 
@@ -210,7 +242,7 @@ export function TaskBoardClient({
       }
 
       const createdTaskId: string | undefined = json.data?.id;
-      if (createdTaskId && templateChecklists.length > 0) {
+      if (isHeadOfMedia && createdTaskId && templateChecklists.length > 0) {
         await Promise.all(
           templateChecklists.map((itemTitle, index) =>
             fetch(`/api/tasks/${createdTaskId}/checklists`, {
@@ -229,6 +261,8 @@ export function TaskBoardClient({
       }
 
       setSelectedTemplateId("");
+      setProjectId(defaultProjectSelection);
+      setCustomProjectLabel("");
       setTitle("");
       setDescription("");
       setPriority("medium");
@@ -284,19 +318,17 @@ export function TaskBoardClient({
             Export CSV
           </button>
 
-          {isHeadOfMedia && (
-            <button
-              type="button"
-              onClick={() => {
-                setErrorMsg(null);
-                setCreateOpen(true);
-              }}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
-            >
-              <WorkspaceIcon name="plus" size={16} />
-              <span>Tambah tugas</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setCreateOpen(true);
+            }}
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+          >
+            <WorkspaceIcon name="plus" size={16} />
+            <span>Tambah tugas</span>
+          </button>
         </div>
       </div>
 
@@ -313,7 +345,7 @@ export function TaskBoardClient({
               id={searchId}
               type="search"
               enterKeyHint="search"
-              placeholder="Cari tugas, proyek, PIC, atau nama draft..."
+              placeholder="Cari tugas, proyek, asal request, PIC, atau nama draft..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="field-control min-h-11"
@@ -367,6 +399,9 @@ export function TaskBoardClient({
                 className="field-control min-h-11"
               >
                 <option value="all">Semua proyek</option>
+                <option value={REQUEST_PROJECT_OPTION_VALUE}>
+                  Request (di luar proyek)
+                </option>
                 {projects.map((project) => (
                   <option key={project.id} value={project.id}>
                     {project.name}
@@ -427,9 +462,7 @@ export function TaskBoardClient({
           title="Belum ada tugas yang cocok"
           description={
             tasks.length === 0
-              ? isHeadOfMedia
-                ? "Buat tugas pertama dari tombol Tambah tugas di kanan atas."
-                : "Anda belum memiliki tugas produksi aktif saat ini."
+              ? "Buat tugas atau Request pertama dari tombol Tambah tugas di kanan atas."
               : "Ubah kata kunci pencarian atau klik Reset untuk menampilkan seluruh tugas."
           }
         />
@@ -468,6 +501,10 @@ export function TaskBoardClient({
                 );
                 const draft = task.latest_draft ?? null;
                 const draftKey = draft ? `${task.id}:${draft.id}` : "";
+                const projectLabel = formatTaskProjectLabel(
+                  task.project?.name,
+                  task.custom_project_label
+                );
 
                 return (
                   <tr key={task.id}>
@@ -478,11 +515,15 @@ export function TaskBoardClient({
                       >
                         {task.title}
                       </Link>
-                      {task.project && (
-                        <div className="mt-0.5 text-xs text-[var(--text-muted)]">
-                          {task.project.name}
-                        </div>
-                      )}
+                      <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+                        {isRequestTask(task) ? (
+                          <span className="inline-flex items-center rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--brand-khaki)]">
+                            {projectLabel}
+                          </span>
+                        ) : (
+                          <span>{projectLabel}</span>
+                        )}
+                      </div>
                     </th>
                     <td data-label="PIC">
                       {sortedAssignees.length === 0 ? (
@@ -648,10 +689,14 @@ export function TaskBoardClient({
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title="Tambah Tugas Produksi"
-        description="Tugas baru akan dimulai pada status Brief dan otomatis mengirim notifikasi ke PIC yang ditugaskan."
+        description={
+          isHeadOfMedia
+            ? "Tugas baru akan dimulai pada status Brief dan otomatis mengirim notifikasi ke PIC yang ditugaskan."
+            : "Tugas baru akan dimulai pada status Brief dengan Anda otomatis sebagai PIC Utama, dan Head of Media akan menerima notifikasi."
+        }
       >
         <form onSubmit={handleCreateTask} className="space-y-4">
-          {briefTemplates.length > 0 && (
+          {isHeadOfMedia && briefTemplates.length > 0 && (
             <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
               <label
                 htmlFor={templateSelectId}
@@ -661,9 +706,10 @@ export function TaskBoardClient({
               </label>
               <select
                 id={templateSelectId}
+                name="template_id"
                 value={selectedTemplateId}
                 onChange={(e) => handleSelectTemplate(e.target.value)}
-                className="field-control"
+                className="field-control min-h-11"
               >
                 <option value="">Tulis brief manual tanpa template</option>
                 {briefTemplates.map((tpl) => (
@@ -680,27 +726,66 @@ export function TaskBoardClient({
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor={formProjectId}
-              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
-            >
-              Proyek terkait
-            </label>
-            <select
-              id={formProjectId}
-              required
-              value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
-              className="field-control"
-            >
-              <option value="">Pilih proyek...</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
+          <div className="space-y-3">
+            <div>
+              <label
+                htmlFor={formProjectId}
+                className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+              >
+                Proyek terkait
+              </label>
+              <select
+                id={formProjectId}
+                name="project_id"
+                required
+                value={projectId}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setProjectId(next);
+                  if (next !== REQUEST_PROJECT_OPTION_VALUE) {
+                    setCustomProjectLabel("");
+                  }
+                }}
+                className="field-control min-h-11"
+              >
+                <option value={REQUEST_PROJECT_OPTION_VALUE}>
+                  Request (di luar proyek)
                 </option>
-              ))}
-            </select>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {isRequestSelection && (
+              <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+                <label
+                  htmlFor={formCustomProjectId}
+                  className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  Asal request / keterangan proyek (opsional)
+                </label>
+                <input
+                  id={formCustomProjectId}
+                  name="custom_project_label"
+                  type="text"
+                  maxLength={150}
+                  aria-describedby={formCustomProjectHelpId}
+                  placeholder="Contoh: Divisi HRD, Pak Budi, atau Event Dadakan"
+                  value={customProjectLabel}
+                  onChange={(e) => setCustomProjectLabel(e.target.value)}
+                  className="field-control min-h-11"
+                />
+                <p
+                  id={formCustomProjectHelpId}
+                  className="mt-1.5 text-xs text-[var(--text-muted)]"
+                >
+                  Tugas Request tidak membuat entri baru di halaman Proyek &amp; campaign. Biarkan kosong jika cukup diberi label Request.
+                </p>
+              </div>
+            )}
           </div>
 
           <div>
@@ -712,6 +797,7 @@ export function TaskBoardClient({
             </label>
             <input
               id={titleId}
+              name="title"
               type="text"
               required
               minLength={3}
@@ -719,7 +805,7 @@ export function TaskBoardClient({
               placeholder="Contoh: Reels Instagram Pengenalan Program"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="field-control"
+              className="field-control min-h-11"
             />
           </div>
 
@@ -732,6 +818,7 @@ export function TaskBoardClient({
             </label>
             <textarea
               id={formDescId}
+              name="description"
               rows={3}
               placeholder="Pesan utama, format rasio, durasi, dan poin wajib..."
               value={description}
@@ -750,9 +837,10 @@ export function TaskBoardClient({
               </label>
               <select
                 id={formPriorityId}
+                name="priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as TaskPriority)}
-                className="field-control"
+                className="field-control min-h-11"
               >
                 {TASK_PRIORITIES.map((p) => (
                   <option key={p} value={p}>
@@ -770,10 +858,11 @@ export function TaskBoardClient({
               </label>
               <input
                 id={formStartId}
+                name="start_date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="field-control"
+                className="field-control min-h-11"
               />
             </div>
             <div>
@@ -785,10 +874,11 @@ export function TaskBoardClient({
               </label>
               <input
                 id={formDueId}
+                name="due_date"
                 type="datetime-local"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="field-control"
+                className="field-control min-h-11"
               />
             </div>
             <div>
@@ -800,68 +890,79 @@ export function TaskBoardClient({
               </label>
               <input
                 id={formPublishId}
+                name="publish_at"
                 type="datetime-local"
                 value={publishAt}
                 onChange={(e) => setPublishAt(e.target.value)}
-                className="field-control"
+                className="field-control min-h-11"
               />
             </div>
           </div>
 
-          {creatives.length > 0 && (
-            <fieldset className="space-y-2 rounded-[6px] border border-[var(--border-default)] p-3">
-              <legend className="px-1 text-xs font-bold text-[var(--text-muted)] uppercase">
-                Tugaskan PIC (multi-PIC + 1 PIC utama)
-              </legend>
-              <div className="space-y-2">
-                {creatives.map((member) => {
-                  const checked = selectedAssignees.includes(member.id);
-                  return (
-                    <div
-                      key={member.id}
-                      className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                    >
-                      <label className="inline-flex min-h-10 items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleAssignee(member.id)}
-                          className="h-4 w-4"
-                        />
-                        <span className="font-medium text-[var(--text-primary)]">
-                          {member.full_name}
-                        </span>
-                      </label>
-                      {checked && (
-                        <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--brand-khaki)]">
+          {isHeadOfMedia ? (
+            creatives.length > 0 && (
+              <fieldset className="space-y-2 rounded-[6px] border border-[var(--border-default)] p-3">
+                <legend className="px-1 text-xs font-bold text-[var(--text-muted)] uppercase">
+                  Tugaskan PIC (multi-PIC + 1 PIC utama)
+                </legend>
+                <div className="space-y-2">
+                  {creatives.map((member) => {
+                    const checked = selectedAssignees.includes(member.id);
+                    return (
+                      <div
+                        key={member.id}
+                        className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                      >
+                        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2">
                           <input
-                            type="radio"
-                            name="primary-assignee"
-                            checked={primaryAssigneeId === member.id}
-                            onChange={() => setPrimaryAssigneeId(member.id)}
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleAssignee(member.id)}
+                            className="h-4 w-4 cursor-pointer"
                           />
-                          <span>PIC Utama</span>
+                          <span className="font-medium text-[var(--text-primary)]">
+                            {member.full_name}
+                          </span>
                         </label>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </fieldset>
+                        {checked && (
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[var(--brand-khaki)]">
+                            <input
+                              type="radio"
+                              name="primary-assignee"
+                              checked={primaryAssigneeId === member.id}
+                              onChange={() => setPrimaryAssigneeId(member.id)}
+                              className="cursor-pointer"
+                            />
+                            <span>PIC Utama</span>
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )
+          ) : (
+            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
+              <span className="font-semibold text-[var(--text-primary)]">
+                PIC Utama otomatis:
+              </span>{" "}
+              {currentUserName ?? "Akun Anda"}. Head of Media akan menerima notifikasi saat tugas disimpan.
+            </div>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Menyimpan..." : "Simpan tugas"}
             </button>

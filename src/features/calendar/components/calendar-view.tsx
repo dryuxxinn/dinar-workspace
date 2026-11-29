@@ -5,6 +5,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/utils/format";
 import { TaskStatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/state-feedback";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import type { TaskListItem } from "@/features/tasks";
 
 interface CalendarViewProps {
@@ -33,12 +34,16 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
 
   const events: CalendarEvent[] = [];
   for (const task of tasks) {
+    const label = formatTaskProjectLabel(
+      task.project?.name,
+      task.custom_project_label
+    );
     if (task.due_date) {
       events.push({
         id: `${task.id}-due`,
         taskId: task.id,
         title: task.title,
-        projectName: task.project?.name ?? null,
+        projectName: label,
         status: task.status,
         dateKey: toDateKey(task.due_date),
         kind: "deadline",
@@ -49,7 +54,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
         id: `${task.id}-pub`,
         taskId: task.id,
         title: task.title,
-        projectName: task.project?.name ?? null,
+        projectName: label,
         status: task.status,
         dateKey: toDateKey(task.publish_at),
         kind: "publish",

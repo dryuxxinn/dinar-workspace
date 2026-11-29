@@ -117,7 +117,8 @@ export type Database = {
       tasks: {
         Row: {
           id: string;
-          project_id: string;
+          project_id: string | null;
+          custom_project_label: string | null;
           title: string;
           description: string | null;
           status: TaskStatus;
@@ -134,7 +135,8 @@ export type Database = {
         };
         Insert: {
           id?: string;
-          project_id: string;
+          project_id?: string | null;
+          custom_project_label?: string | null;
           title: string;
           description?: string | null;
           status?: TaskStatus;
@@ -151,7 +153,8 @@ export type Database = {
         };
         Update: {
           id?: string;
-          project_id?: string;
+          project_id?: string | null;
+          custom_project_label?: string | null;
           title?: string;
           description?: string | null;
           status?: TaskStatus;
@@ -750,7 +753,7 @@ export type Database = {
     Functions: {
       create_task_with_assignments: {
         Args: {
-          p_project_id: string;
+          p_project_id?: string | null;
           p_title: string;
           p_description?: string | null;
           p_priority?: TaskPriority;
@@ -759,6 +762,7 @@ export type Database = {
           p_publish_at?: string | null;
           p_assignee_ids?: string[] | null;
           p_primary_assignee_id?: string | null;
+          p_custom_project_label?: string | null;
         };
         Returns: Database["public"]["Tables"]["tasks"]["Row"];
       };

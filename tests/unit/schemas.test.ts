@@ -9,6 +9,9 @@ import { createProjectSchema } from "@/features/projects";
 import {
   addResourceSchema,
   createTaskSchema,
+  formatTaskProjectLabel,
+  isRequestTask,
+  listTasksQuerySchema,
   updateTaskSchema,
 } from "@/features/tasks";
 import { approveTaskSchema, requestRevisionSchema } from "@/features/workflow";
@@ -117,5 +120,43 @@ describe("Validation Schemas (Zod)", () => {
       requestRevisionSchema.safeParse({ feedback: "Tambahkan subtitle." }).success
     ).toBe(true);
     expect(approveTaskSchema.safeParse({}).success).toBe(true);
+  });
+
+  it("supports Request tasks (project_id null + optional custom_project_label) and project label formatting", () => {
+    const requestWithOrigin = createTaskSchema.parse({
+      project_id: null,
+      custom_project_label: "  Divisi HRD  ",
+      title: "Poster Ucapan HUT",
+      priority: "medium",
+    });
+    expect(requestWithOrigin.project_id).toBeNull();
+    expect(requestWithOrigin.custom_project_label).toBe("Divisi HRD");
+
+    const requestWithoutOrigin = createTaskSchema.parse({
+      title: "Edit Video Dokumentasi Rapat",
+      custom_project_label: "   ",
+    });
+    expect(requestWithoutOrigin.project_id).toBeUndefined();
+    expect(requestWithoutOrigin.custom_project_label).toBeNull();
+
+    expect(
+      listTasksQuerySchema.safeParse({ project_id: "request" }).success
+    ).toBe(true);
+    expect(
+      listTasksQuerySchema.safeParse({ project_id: UUID_1 }).success
+    ).toBe(true);
+    expect(
+      listTasksQuerySchema.safeParse({ project_id: "invalid-id" }).success
+    ).toBe(false);
+
+    expect(formatTaskProjectLabel("Campaign Ramadhan", null)).toBe(
+      "Campaign Ramadhan"
+    );
+    expect(formatTaskProjectLabel(null, "Divisi HRD")).toBe(
+      "Request · Divisi HRD"
+    );
+    expect(formatTaskProjectLabel(null, null)).toBe("Request");
+    expect(isRequestTask({ project_id: null })).toBe(true);
+    expect(isRequestTask({ project_id: UUID_1 })).toBe(false);
   });
 });

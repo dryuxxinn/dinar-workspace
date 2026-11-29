@@ -4,6 +4,7 @@ import {
 } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
 import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import type { TaskPriority, TaskStatus } from "@/types/database.types";
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
@@ -25,6 +26,7 @@ export function escapeCsvCell(value: string | number | null | undefined): string
 export interface TaskCsvExportItem {
   title: string;
   project?: { name: string } | null;
+  custom_project_label?: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   start_date: string | null;
@@ -40,7 +42,7 @@ export interface TaskCsvExportItem {
 export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
   const headers = [
     "Judul Tugas",
-    "Proyek",
+    "Proyek / Request",
     "PIC",
     "Status",
     "Prioritas",
@@ -66,7 +68,7 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
 
     return [
       task.title,
-      task.project?.name ?? "",
+      formatTaskProjectLabel(task.project?.name, task.custom_project_label),
       picNames || "Belum ditentukan",
       TASK_STATUS_LABELS[task.status],
       TASK_PRIORITY_LABELS[task.priority],

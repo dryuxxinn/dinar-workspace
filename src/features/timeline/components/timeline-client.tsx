@@ -17,6 +17,11 @@ import {
 import { TimelinePhaseBoard } from "@/features/timeline/components/timeline-phase-board";
 import { CalendarView } from "@/features/calendar/components/calendar-view";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import {
+  formatTaskProjectLabel,
+  isRequestTask,
+  REQUEST_PROJECT_OPTION_VALUE,
+} from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -173,14 +178,23 @@ export function TimelineClient({
     return tasks.filter((task) => {
       if (q) {
         const matchTitle = task.title.toLowerCase().includes(q);
-        const matchProject = task.project?.name.toLowerCase().includes(q) ?? false;
+        const matchProject = formatTaskProjectLabel(
+          task.project?.name,
+          task.custom_project_label
+        )
+          .toLowerCase()
+          .includes(q);
         const matchPic = task.task_assignments.some((a) =>
           a.profile?.full_name.toLowerCase().includes(q)
         );
         if (!matchTitle && !matchProject && !matchPic) return false;
       }
-      if (projectFilter !== "all" && task.project_id !== projectFilter) {
-        return false;
+      if (projectFilter !== "all") {
+        if (projectFilter === REQUEST_PROJECT_OPTION_VALUE) {
+          if (!isRequestTask(task)) return false;
+        } else if (task.project_id !== projectFilter) {
+          return false;
+        }
       }
       if (picFilter === "unassigned") {
         if (task.task_assignments.length > 0) return false;
@@ -243,8 +257,8 @@ export function TimelineClient({
 
     for (const task of scheduledTasks) {
       if (groupMode === "project") {
-        const key = task.project?.id ?? "no-project";
-        const label = task.project?.name ?? "Tanpa Proyek";
+        const key = task.project?.id ?? REQUEST_PROJECT_OPTION_VALUE;
+        const label = task.project?.name ?? "Request (di luar proyek)";
         const group = map.get(key) ?? { label, items: [] };
         group.items.push(task);
         map.set(key, group);
@@ -630,6 +644,9 @@ export function TimelineClient({
               className="field-control min-h-11"
             >
               <option value="all">Semua proyek</option>
+              <option value={REQUEST_PROJECT_OPTION_VALUE}>
+                Request (di luar proyek)
+              </option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}

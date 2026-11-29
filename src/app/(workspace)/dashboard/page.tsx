@@ -4,6 +4,7 @@ import { getDashboardSummary } from "@/features/dashboard";
 import { getWorkspaceBranding } from "@/features/workspace-settings";
 import { isHeadOfMediaRole } from "@/lib/permissions/permissions";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import {
   ProjectStatusBadge,
@@ -382,11 +383,12 @@ export default async function DashboardPage() {
                         >
                           {task.title}
                         </Link>
-                        {task.project && (
-                          <div className="mt-0.5 text-xs text-[var(--text-muted)]">
-                            {task.project.name}
-                          </div>
-                        )}
+                        <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+                          {formatTaskProjectLabel(
+                            task.project?.name,
+                            task.custom_project_label
+                          )}
+                        </div>
                       </th>
                       <td data-label="PIC">
                         {primary?.profile ? (
