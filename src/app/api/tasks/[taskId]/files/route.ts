@@ -1,11 +1,24 @@
-import { getTaskFiles, uploadTaskFile } from "@/features/tasks";
 import { AppError, handleApiError } from "@/lib/errors/app-error";
-import { assertRateLimit } from "@/lib/security/rate-limit";
 
-export async function GET(
-  _request: Request,
-  { params }: { params: Promise<{ taskId: string }> }
-) {
+/* [DISABLED TEMPORARILY] Endpoint File Unggahan Langsung dinonaktifkan sementara.
+ * Untuk mengaktifkan kembali, buka komentar import & handler asli di bawah ini.
+ *
+ * import { getTaskFiles, uploadTaskFile } from "@/features/tasks";
+ * import { assertRateLimit } from "@/lib/security/rate-limit";
+ */
+
+function directUploadDisabledError(): Response {
+  return handleApiError(
+    new AppError(
+      "SERVICE_UNAVAILABLE",
+      "Fitur File Unggahan Langsung sedang dinonaktifkan sementara.",
+      503
+    )
+  );
+}
+
+export async function GET() {
+  /* [DISABLED TEMPORARILY]
   try {
     const { taskId } = await params;
     const result = await getTaskFiles(taskId);
@@ -19,12 +32,12 @@ export async function GET(
   } catch (error) {
     return handleApiError(error);
   }
+  */
+  return directUploadDisabledError();
 }
 
-export async function POST(
-  request: Request,
-  { params }: { params: Promise<{ taskId: string }> }
-) {
+export async function POST() {
+  /* [DISABLED TEMPORARILY]
   try {
     await assertRateLimit(request, {
       scope: "tasks:upload-file",
@@ -55,4 +68,6 @@ export async function POST(
   } catch (error) {
     return handleApiError(error);
   }
+  */
+  return directUploadDisabledError();
 }

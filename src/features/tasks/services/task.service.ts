@@ -1,6 +1,5 @@
 import {
   assertHeadOfMedia,
-  isHeadOfMediaRole,
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
@@ -131,18 +130,15 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
   const taskIds = rawTasks.map((t) => t.id);
 
   if (taskIds.length > 0) {
-    const [resourcesRes, filesRes] = await Promise.all([
-      supabase
-        .from("task_resources")
-        .select("id, task_id, name, url, created_at")
-        .in("task_id", taskIds)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("storage_files")
-        .select("id, task_id, file_name, created_at")
-        .in("task_id", taskIds)
-        .order("created_at", { ascending: false }),
-    ]);
+    /* [DISABLED TEMPORARILY] Query storage_files dinonaktifkan sementara mengikuti
+     * penonaktifan fitur File Unggahan Langsung. Draft terakhir saat ini murni
+     * membaca tautan terbaru dari task_resources (termasuk link hasil QC).
+     */
+    const resourcesRes = await supabase
+      .from("task_resources")
+      .select("id, task_id, name, url, created_at")
+      .in("task_id", taskIds)
+      .order("created_at", { ascending: false });
 
     const latestByTask = new Map<string, TaskLatestDraft>();
 
@@ -156,21 +152,6 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
             label: resRow.name,
             url: resRow.url,
             created_at: resRow.created_at,
-          });
-        }
-      }
-    }
-
-    if (!filesRes.error && !isMissingRelationError(filesRes.error)) {
-      for (const fileRow of filesRes.data ?? []) {
-        const existing = latestByTask.get(fileRow.task_id);
-        if (!existing || fileRow.created_at > existing.created_at) {
-          latestByTask.set(fileRow.task_id, {
-            kind: "file",
-            id: fileRow.id,
-            label: fileRow.file_name,
-            url: null,
-            created_at: fileRow.created_at,
           });
         }
       }
@@ -210,7 +191,6 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
     reviewsRes,
     historyRes,
     commentsRes,
-    filesRes,
   ] = await Promise.all([
     supabase
       .from("task_resources")
@@ -238,16 +218,18 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
       .select("*, author:profiles!task_comments_user_id_fkey(id, full_name, role)")
       .eq("task_id", id)
       .order("created_at", { ascending: true }),
+    /* [DISABLED TEMPORARILY] Query storage_files dinonaktifkan sementara.
     supabase
       .from("storage_files")
       .select("*, uploader:profiles!storage_files_uploaded_by_fkey(id, full_name)")
       .eq("task_id", id)
       .order("created_at", { ascending: false }),
+    */
   ]);
 
-  const collaborationMigrationPending =
-    isMissingRelationError(commentsRes.error) ||
-    isMissingRelationError(filesRes.error);
+  const collaborationMigrationPending = isMissingRelationError(
+    commentsRes.error
+  );
 
   return {
     ...(task as unknown as TaskListItem),
@@ -258,9 +240,7 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
     comments: collaborationMigrationPending
       ? []
       : ((commentsRes.data ?? []) as unknown as TaskCommentWithAuthor[]),
-    files: collaborationMigrationPending
-      ? []
-      : ((filesRes.data ?? []) as unknown as StorageFileWithUploader[]),
+    files: [],
     collaboration_migration_pending: collaborationMigrationPending,
   };
 }
@@ -627,7 +607,8 @@ export async function addTaskResource(
 ): Promise<TaskResourceRow> {
   const id = uuidSchema.parse(taskId);
   const input = addResourceSchema.parse(rawInput);
-  const { supabase, userId } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
   const { data, error } = await supabase
     .from("task_resources")
@@ -662,19 +643,15 @@ export async function deleteTaskResource(
 ): Promise<void> {
   const tId = uuidSchema.parse(taskId);
   const rId = uuidSchema.parse(resourceId);
-  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
-  let builder = supabase
+  const { error } = await supabase
     .from("task_resources")
     .delete()
     .eq("id", rId)
     .eq("task_id", tId);
 
-  if (!isHeadOfMediaRole(profile.role)) {
-    builder = builder.eq("added_by", userId);
-  }
-
-  const { error } = await builder;
   if (error) throw mapPostgresError(error);
 }
 

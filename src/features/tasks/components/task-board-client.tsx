@@ -270,7 +270,7 @@ export function TaskBoardClient({
             Tugas Produksi ({filtered.length})
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, file draft, dan kontrol transisi status QC.
+            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, draft terakhir, dan kontrol transisi status QC.
           </p>
         </div>
 

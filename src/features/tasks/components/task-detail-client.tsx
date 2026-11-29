@@ -651,12 +651,14 @@ export function TaskDetailClient({
               Referensi &amp; Aset Produksi ({task.resources.length})
             </h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Pastikan izin akses Google Drive sudah dibagikan ke anggota tim dan Head of Media.
+              {isHeadOfMedia
+                ? "Pastikan izin akses Google Drive sudah dibagikan ke anggota tim dan Head of Media."
+                : "Daftar tautan referensi dari Head of Media dan hasil draft yang dilampirkan. Input referensi dikelola khusus oleh Head of Media."}
             </p>
 
             {task.resources.length === 0 ? (
               <p className="mt-3 text-sm text-[var(--text-muted)]">
-                Belum ada tautan referensi atau hasil produksi yang dilampirkan.
+                Belum ada tautan referensi yang dilampirkan.
               </p>
             ) : (
               <ul className="mt-3 divide-y divide-[var(--border-default)]">
@@ -680,11 +682,11 @@ export function TaskDetailClient({
                         {formatDateTime(resource.created_at)}
                       </p>
                     </div>
-                    {(isHeadOfMedia || resource.added_by === currentUserId) && (
+                    {isHeadOfMedia && (
                       <button
                         type="button"
                         onClick={() => handleDeleteResource(resource.id)}
-                        className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                       >
                         Hapus
                       </button>
@@ -694,65 +696,67 @@ export function TaskDetailClient({
               </ul>
             )}
 
-            <form
-              onSubmit={handleAddResource}
-              className="mt-4 grid gap-2 border-t border-[var(--border-default)] pt-4 sm:grid-cols-12"
-            >
-              <div className="sm:col-span-4">
-                <label htmlFor={resNameId} className="visually-hidden">
-                  Nama referensi
-                </label>
-                <input
-                  id={resNameId}
-                  type="text"
-                  required
-                  minLength={2}
-                  placeholder="Nama dokumen / draft"
-                  value={resName}
-                  onChange={(e) => setResName(e.target.value)}
-                  className="field-control"
-                />
-              </div>
-              <div className="sm:col-span-5">
-                <label htmlFor={resUrlId} className="visually-hidden">
-                  URL Google Drive atau tautan eksternal
-                </label>
-                <input
-                  id={resUrlId}
-                  type="url"
-                  required
-                  placeholder="https://drive.google.com/..."
-                  value={resUrl}
-                  onChange={(e) => setResUrl(e.target.value)}
-                  className="field-control"
-                />
-              </div>
-              <div className="sm:col-span-3">
-                <label htmlFor={resTypeId} className="visually-hidden">
-                  Jenis resource
-                </label>
-                <select
-                  id={resTypeId}
-                  value={resType}
-                  onChange={(e) => setResType(e.target.value as ResourceType)}
-                  className="field-control"
-                >
-                  {RESOURCE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {RESOURCE_TYPE_LABELS[t]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="sm:col-span-12">
-                <button
-                  type="submit"
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-                >
-                  Simpan tautan referensi
-                </button>
-              </div>
-            </form>
+            {isHeadOfMedia && (
+              <form
+                onSubmit={handleAddResource}
+                className="mt-4 grid gap-2 border-t border-[var(--border-default)] pt-4 sm:grid-cols-12"
+              >
+                <div className="sm:col-span-4">
+                  <label htmlFor={resNameId} className="visually-hidden">
+                    Nama referensi
+                  </label>
+                  <input
+                    id={resNameId}
+                    type="text"
+                    required
+                    minLength={2}
+                    placeholder="Nama dokumen / referensi"
+                    value={resName}
+                    onChange={(e) => setResName(e.target.value)}
+                    className="field-control"
+                  />
+                </div>
+                <div className="sm:col-span-5">
+                  <label htmlFor={resUrlId} className="visually-hidden">
+                    URL Google Drive atau tautan eksternal
+                  </label>
+                  <input
+                    id={resUrlId}
+                    type="url"
+                    required
+                    placeholder="https://drive.google.com/..."
+                    value={resUrl}
+                    onChange={(e) => setResUrl(e.target.value)}
+                    className="field-control"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <label htmlFor={resTypeId} className="visually-hidden">
+                    Jenis resource
+                  </label>
+                  <select
+                    id={resTypeId}
+                    value={resType}
+                    onChange={(e) => setResType(e.target.value as ResourceType)}
+                    className="field-control"
+                  >
+                    {RESOURCE_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {RESOURCE_TYPE_LABELS[t]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-12">
+                  <button
+                    type="submit"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  >
+                    Simpan tautan referensi
+                  </button>
+                </div>
+              </form>
+            )}
           </section>
 
           {/* Direct File Uploads (Storage) & Task Comments */}

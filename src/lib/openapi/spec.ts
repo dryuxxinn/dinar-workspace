@@ -660,12 +660,14 @@ export function buildOpenApiSpec(serverUrl?: string) {
         get: {
           tags: ["Assignments, Checklists & Resources"],
           summary: "Daftar tautan Google Drive & referensi tugas",
+          description: "Akses: Scoped (Head of Media dan PIC tugas dapat melihat referensi).",
           parameters: [uuidParam("taskId", "UUID tugas")],
           responses: standardResponses("200", "Daftar resource."),
         },
         post: {
           tags: ["Assignments, Checklists & Resources"],
           summary: "Lampirkan tautan Google Drive / referensi eksternal",
+          description: "Akses: Head of Media. Anggota Tim Kreatif bersifat read-only pada referensi tugas.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody({
             type: "object",
@@ -687,6 +689,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
         delete: {
           tags: ["Assignments, Checklists & Resources"],
           summary: "Hapus tautan referensi",
+          description: "Akses: Head of Media.",
           parameters: [
             uuidParam("taskId", "UUID tugas"),
             uuidParam("resourceId", "UUID resource"),
@@ -732,50 +735,39 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/tasks/{taskId}/files": {
         get: {
           tags: ["Comments & Storage Files"],
-          summary: "Daftar file unggahan langsung (bucket task-assets)",
+          summary: "[Dinonaktifkan sementara] Daftar file unggahan langsung (bucket task-assets)",
+          description: "Dinonaktifkan sementara (mengembalikan 503 Service Unavailable).",
           parameters: [uuidParam("taskId", "UUID tugas")],
-          responses: standardResponses("200", "Daftar file."),
+          responses: standardResponses("503", "Dinonaktifkan sementara."),
         },
         post: {
           tags: ["Comments & Storage Files"],
-          summary: "Unggah file langsung ke Supabase Storage (maks. 10 MB)",
-          description: "Akses: Scoped. Format multipart/form-data dengan field 'file'. Rate-limited.",
+          summary: "[Dinonaktifkan sementara] Unggah file langsung ke Supabase Storage",
+          description: "Dinonaktifkan sementara (mengembalikan 503 Service Unavailable).",
           parameters: [uuidParam("taskId", "UUID tugas")],
-          requestBody: {
-            required: true,
-            content: {
-              "multipart/form-data": {
-                schema: {
-                  type: "object",
-                  required: ["file"],
-                  properties: {
-                    file: { type: "string", format: "binary", description: "File lampiran (maks. 10 MB)." },
-                  },
-                },
-              },
-            },
-          },
-          responses: standardResponses("201", "File diunggah."),
+          responses: standardResponses("503", "Dinonaktifkan sementara."),
         },
       },
       "/api/tasks/{taskId}/files/{fileId}": {
         get: {
           tags: ["Comments & Storage Files"],
-          summary: "Buat signed download URL (berlaku 5 menit)",
+          summary: "[Dinonaktifkan sementara] Buat signed download URL",
+          description: "Dinonaktifkan sementara (mengembalikan 503 Service Unavailable).",
           parameters: [
             uuidParam("taskId", "UUID tugas"),
             uuidParam("fileId", "UUID file"),
           ],
-          responses: standardResponses("200", "Signed URL unduhan."),
+          responses: standardResponses("503", "Dinonaktifkan sementara."),
         },
         delete: {
           tags: ["Comments & Storage Files"],
-          summary: "Hapus file dari Storage dan database",
+          summary: "[Dinonaktifkan sementara] Hapus file dari Storage dan database",
+          description: "Dinonaktifkan sementara (mengembalikan 503 Service Unavailable).",
           parameters: [
             uuidParam("taskId", "UUID tugas"),
             uuidParam("fileId", "UUID file"),
           ],
-          responses: standardResponses("200", "File dihapus."),
+          responses: standardResponses("503", "Dinonaktifkan sementara."),
         },
       },
 
