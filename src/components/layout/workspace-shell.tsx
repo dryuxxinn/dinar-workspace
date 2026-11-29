@@ -194,7 +194,11 @@ export function WorkspaceShell({
 
         <div className="flex items-center justify-between gap-2 rounded-[6px] border border-[var(--border-default)] px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <AvatarChip name={profile.full_name} size="md" />
+            <AvatarChip
+              name={profile.full_name}
+              avatarUrl={profile.avatar_url}
+              size="md"
+            />
             <div className="min-w-0">
               <p className="truncate text-xs font-bold text-[var(--text-primary)]">
                 {profile.full_name}

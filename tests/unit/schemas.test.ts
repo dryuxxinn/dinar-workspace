@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { updateProfileSchema } from "@/features/auth";
+import {
+  extractOwnedAvatarPath,
+  isAllowedAvatarMimeType,
+  matchesAvatarImageSignature,
+  updateProfileSchema,
+} from "@/features/auth";
 import { createProjectSchema } from "@/features/projects";
 import {
   addResourceSchema,
@@ -19,6 +24,36 @@ describe("Validation Schemas (Zod)", () => {
       role: "head_of_media",
     });
     expect(parsed.success).toBe(false);
+  });
+
+  it("validates profile avatar MIME types, binary magic bytes, and owned storage path isolation", () => {
+    expect(isAllowedAvatarMimeType("image/png")).toBe(true);
+    expect(isAllowedAvatarMimeType("image/jpeg")).toBe(true);
+    expect(isAllowedAvatarMimeType("image/webp")).toBe(true);
+    expect(isAllowedAvatarMimeType("image/svg+xml")).toBe(false);
+    expect(isAllowedAvatarMimeType("application/pdf")).toBe(false);
+
+    const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const jpgBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    const webpBytes = new Uint8Array([
+      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+    ]);
+    const htmlBytes = new TextEncoder().encode("<html><script>alert(1)</script></html>");
+
+    expect(matchesAvatarImageSignature(pngBytes, "image/png")).toBe(true);
+    expect(matchesAvatarImageSignature(jpgBytes, "image/jpeg")).toBe(true);
+    expect(matchesAvatarImageSignature(webpBytes, "image/webp")).toBe(true);
+    expect(matchesAvatarImageSignature(htmlBytes, "image/png")).toBe(false);
+    expect(matchesAvatarImageSignature(pngBytes, "image/jpeg")).toBe(false);
+
+    const ownedUrl = `https://example.supabase.co/storage/v1/object/public/profile-avatars/${UUID_1}/photo.png`;
+    const otherUserUrl = `https://example.supabase.co/storage/v1/object/public/profile-avatars/${UUID_2}/photo.png`;
+    const traversalUrl = `https://example.supabase.co/storage/v1/object/public/profile-avatars/${UUID_1}/../${UUID_2}/photo.png`;
+
+    expect(extractOwnedAvatarPath(ownedUrl, UUID_1)).toBe(`${UUID_1}/photo.png`);
+    expect(extractOwnedAvatarPath(otherUserUrl, UUID_1)).toBeNull();
+    expect(extractOwnedAvatarPath(traversalUrl, UUID_1)).toBeNull();
+    expect(extractOwnedAvatarPath("https://cdn.example.com/avatar.png", UUID_1)).toBeNull();
   });
 
   it("rejects direct workflow status mutation on general PATCH updateTaskSchema", () => {

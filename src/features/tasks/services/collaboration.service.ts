@@ -26,7 +26,7 @@ import type {
 } from "@/types/database.types";
 
 export interface TaskCommentWithAuthor extends TaskCommentRow {
-  author: Pick<ProfileRow, "id" | "full_name" | "role"> | null;
+  author: Pick<ProfileRow, "id" | "full_name" | "role" | "avatar_url"> | null;
 }
 
 export interface StorageFileWithUploader extends StorageFileRow {
@@ -42,7 +42,9 @@ export async function getTaskComments(taskId: string): Promise<{
 
   const { data, error } = await supabase
     .from("task_comments")
-    .select("*, author:profiles!task_comments_user_id_fkey(id, full_name, role)")
+    .select(
+      "*, author:profiles!task_comments_user_id_fkey(id, full_name, role, avatar_url)"
+    )
     .eq("task_id", id)
     .order("created_at", { ascending: true });
 
@@ -85,7 +87,9 @@ export async function addTaskComment(
       user_id: userId,
       body: input.body,
     })
-    .select("*, author:profiles!task_comments_user_id_fkey(id, full_name, role)")
+    .select(
+      "*, author:profiles!task_comments_user_id_fkey(id, full_name, role, avatar_url)"
+    )
     .single();
 
   if (insertError) {

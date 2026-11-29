@@ -499,6 +499,7 @@ export function TaskBoardClient({
                               >
                                 <AvatarChip
                                   name={assignee.profile.full_name}
+                                  avatarUrl={assignee.profile.avatar_url}
                                   isPrimary={assignee.is_primary}
                                 />
                                 <span className="text-xs font-medium">

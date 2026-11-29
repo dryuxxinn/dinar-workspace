@@ -99,7 +99,7 @@ export async function getProjectById(projectId: string) {
   const { data: tasks, error: tasksError } = await supabase
     .from("tasks")
     .select(
-      "*, task_assignments(id, user_id, is_primary, profile:profiles!task_assignments_user_id_fkey(id, full_name, email))"
+      "*, task_assignments(id, user_id, is_primary, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url))"
     )
     .eq("project_id", id)
     .is("archived_at", null)

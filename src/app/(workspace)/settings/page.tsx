@@ -14,13 +14,13 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const [{ profile }, notifPrefState, brandingState] = await Promise.all([
+  const [{ profile }, brandingState] = await Promise.all([
     requireAuthenticatedContext(),
-    getNotificationPreferences(),
     getWorkspaceBrandingState(),
   ]);
 
   const isHead = isHeadOfMediaRole(profile.role);
+  const notifPrefState = isHead ? await getNotificationPreferences() : null;
 
   return (
     <div className="space-y-6">
@@ -31,12 +31,14 @@ export default async function SettingsPage() {
           migrationPending={brandingState.migrationPending}
         />
       )}
-      <NotificationPreferencesForm
-        initialPreferences={notifPrefState.preferences}
-        migrationPending={notifPrefState.migrationPending}
-        emailProviderConfigured={notifPrefState.emailProviderConfigured}
-        userEmail={profile.email}
-      />
+      {isHead && notifPrefState && (
+        <NotificationPreferencesForm
+          initialPreferences={notifPrefState.preferences}
+          migrationPending={notifPrefState.migrationPending}
+          emailProviderConfigured={notifPrefState.emailProviderConfigured}
+          userEmail={profile.email}
+        />
+      )}
     </div>
   );
 }

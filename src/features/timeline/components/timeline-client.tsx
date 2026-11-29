@@ -868,6 +868,7 @@ export function TimelineClient({
                             <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
                               <AvatarChip
                                 name={primary.profile.full_name}
+                                avatarUrl={primary.profile.avatar_url}
                                 isPrimary={primary.is_primary}
                               />
                               <span>{primary.profile.full_name}</span>

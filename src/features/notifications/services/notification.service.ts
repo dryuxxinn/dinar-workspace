@@ -1,4 +1,7 @@
-import { requireAuthenticatedContext } from "@/lib/permissions/permissions";
+import {
+  assertHeadOfMedia,
+  requireAuthenticatedContext,
+} from "@/lib/permissions/permissions";
 import { AppError, mapPostgresError } from "@/lib/errors/app-error";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import {
@@ -93,7 +96,8 @@ export async function getNotificationPreferences(): Promise<{
   migrationPending: boolean;
   emailProviderConfigured: boolean;
 }> {
-  const { supabase, userId } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
   const emailProviderConfigured = isEmailNotificationConfigured();
 
   const { data, error } = await supabase
@@ -137,7 +141,8 @@ export async function updateNotificationPreferences(
   rawInput: unknown
 ): Promise<NotificationPreferenceRow> {
   const input = updateNotificationPreferencesSchema.parse(rawInput);
-  const { supabase, userId } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
   const { data, error } = await supabase
     .from("notification_preferences")
@@ -306,6 +311,7 @@ export async function sendTestNotificationEmail(): Promise<{
   message_id?: string;
 }> {
   const { profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
   if (!isEmailNotificationConfigured()) {
     throw new AppError(

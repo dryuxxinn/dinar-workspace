@@ -12,6 +12,7 @@ export interface TeamMemberWorkload {
   id: string;
   full_name: string;
   email: string;
+  avatar_url: string | null;
   role: ProfileRow["role"];
   active_tasks: number;
   in_review_tasks: number;
@@ -110,6 +111,7 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
       id: member.id,
       full_name: member.full_name,
       email: member.email,
+      avatar_url: member.avatar_url,
       role: member.role,
       active_tasks: activeCount,
       in_review_tasks: reviewCount,

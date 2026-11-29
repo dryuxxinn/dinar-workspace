@@ -35,7 +35,12 @@ interface ProjectTaskRow {
     id: string;
     user_id: string;
     is_primary: boolean;
-    profile: { id: string; full_name: string; email: string } | null;
+    profile: {
+      id: string;
+      full_name: string;
+      email: string;
+      avatar_url: string | null;
+    } | null;
   }>;
 }
 
@@ -167,6 +172,7 @@ export default async function ProjectDetailPage({
                           <div className="inline-flex items-center gap-2">
                             <AvatarChip
                               name={primary.profile.full_name}
+                              avatarUrl={primary.profile.avatar_url}
                               isPrimary={primary.is_primary}
                             />
                             <span className="text-xs font-medium">

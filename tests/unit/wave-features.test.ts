@@ -290,8 +290,9 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
 
     const paths = Object.keys(spec.paths);
-    expect(paths.length).toBe(45);
+    expect(paths.length).toBe(46);
     expect(paths).toContain("/api/dashboard");
+    expect(paths).toContain("/api/profile/avatar");
     expect(paths).toContain("/api/workspace-settings");
     expect(paths).toContain("/api/workspace-settings/logo");
     expect(paths).toContain("/api/tasks");
@@ -300,8 +301,12 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(paths).toContain("/api/tasks/{taskId}/files");
     expect(paths).toContain("/api/team/members/{userId}/password");
     expect(paths).toContain("/api/brief-templates/seed");
+    expect(paths).toContain("/api/notifications/preferences");
     expect(paths).toContain("/api/notifications/test-email");
     expect(paths).toContain("/api/cron/deadline-reminders");
+    expect(spec.paths["/api/notifications/preferences"].get.description).toContain(
+      "Head of Media"
+    );
   });
 });
 

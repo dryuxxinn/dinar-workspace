@@ -660,9 +660,9 @@ Rancangan ini menjadi dasar implementasi database pada tahap development berikut
 
 ---
 
-## 14. Pembaruan Skema v1.2 (15 Tabel & 15 Migrasi SQL)
+## 14. Pembaruan Skema v1.2 (16 Tabel & 18 Migrasi SQL)
 
-Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi kini mencakup 5 tabel tambahan melalui migrasi `0014` dan `0015`:
+Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi mencakup tabel tambahan, bucket storage, serta penguatan RLS melalui migrasi `0014` sampai `0018`:
 
 | Migrasi | Objek Database | Deskripsi |
 |---|---|---|
@@ -671,4 +671,7 @@ Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghi
 | `0014` | `brief_templates` | Template brief produksi dengan `default_checklists` (JSONB) dan `default_priority` |
 | `0015` | `task_comments` | Diskusi kronologis per tugas dengan RLS scoped dan publikasi Supabase Realtime |
 | `0015` | `storage_files` + bucket privat `task-assets` | Metadata file unggahan langsung (maks. 10 MB) + policy `storage.objects` scoped per tugas |
-| `0015` | `notification_preferences` | Preferensi notifikasi email opsional per pengguna (`email_enabled`, `email_on_assigned`, `email_on_qc`, `email_on_deadline`) |
+| `0015` | `notification_preferences` | Preferensi notifikasi email per akun (`email_enabled` default `TRUE`, `email_on_assigned`, `email_on_qc`, `email_on_deadline`) |
+| `0016` | `workspace_settings` + bucket publik `workspace-branding` | Identitas workspace dinamis (nama, subjudul, tagline, label tim, logo maks. 2 MB), tulis khusus Head of Media |
+| `0017` | Policy RLS `task_resources` | Membatasi tambah/hapus referensi tugas secara langsung khusus Head of Media |
+| `0018` | Bucket publik `profile-avatars` + policy `storage.objects` | Penyimpanan foto profil user (PNG/JPG/WEBP, maks. 2 MB) dengan isolasi tulis per folder `<auth.uid()>/...` |

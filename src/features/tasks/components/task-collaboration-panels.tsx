@@ -230,6 +230,7 @@ export function TaskCollaborationPanels({
                     <div className="flex items-center gap-2.5">
                       <AvatarChip
                         name={comment.author?.full_name ?? "Anggota"}
+                        avatarUrl={comment.author?.avatar_url}
                         size="sm"
                       />
                       <div>

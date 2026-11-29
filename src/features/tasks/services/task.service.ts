@@ -215,7 +215,9 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
       .order("created_at", { ascending: false }),
     supabase
       .from("task_comments")
-      .select("*, author:profiles!task_comments_user_id_fkey(id, full_name, role)")
+      .select(
+        "*, author:profiles!task_comments_user_id_fkey(id, full_name, role, avatar_url)"
+      )
       .eq("task_id", id)
       .order("created_at", { ascending: true }),
     /* [DISABLED TEMPORARILY] Query storage_files dinonaktifkan sementara.

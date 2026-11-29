@@ -130,6 +130,7 @@ export function ApprovalQueueClient({ initialQueue }: ApprovalQueueClientProps) 
                     <div className="flex items-center gap-2">
                       <AvatarChip
                         name={primary.profile.full_name}
+                        avatarUrl={primary.profile.avatar_url}
                         isPrimary={primary.is_primary}
                       />
                       <span className="text-xs font-medium text-[var(--text-muted)]">

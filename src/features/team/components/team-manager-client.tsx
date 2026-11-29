@@ -355,7 +355,11 @@ export function TeamManagerClient({
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <AvatarChip name={member.profile.full_name} size="md" />
+                    <AvatarChip
+                      name={member.profile.full_name}
+                      avatarUrl={member.profile.avatar_url}
+                      size="md"
+                    />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="truncate text-base font-bold text-[var(--text-primary)]">

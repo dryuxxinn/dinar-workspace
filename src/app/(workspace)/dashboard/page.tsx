@@ -88,7 +88,12 @@ export default async function DashboardPage() {
           {data.team_workload.length > 0 && (
             <div className="mt-4 flex -space-x-2">
               {data.team_workload.slice(0, 6).map((member) => (
-                <AvatarChip key={member.id} name={member.full_name} size="md" />
+                <AvatarChip
+                  key={member.id}
+                  name={member.full_name}
+                  avatarUrl={member.avatar_url}
+                  size="md"
+                />
               ))}
             </div>
           )}
@@ -292,7 +297,11 @@ export default async function DashboardPage() {
                   className="flex items-center justify-between gap-3 rounded-[6px] border border-[var(--border-default)] px-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <AvatarChip name={member.full_name} size="md" />
+                    <AvatarChip
+                      name={member.full_name}
+                      avatarUrl={member.avatar_url}
+                      size="md"
+                    />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                         {member.full_name}
@@ -384,6 +393,7 @@ export default async function DashboardPage() {
                           <div className="inline-flex items-center gap-2">
                             <AvatarChip
                               name={primary.profile.full_name}
+                              avatarUrl={primary.profile.avatar_url}
                               isPrimary={primary.is_primary}
                             />
                             <span className="text-xs font-medium">

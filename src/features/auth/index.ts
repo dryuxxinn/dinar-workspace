@@ -1,4 +1,11 @@
 export {
+  PROFILE_AVATARS_BUCKET,
+  MAX_AVATAR_BYTES,
+  ALLOWED_AVATAR_MIME_TYPES,
+  ALLOWED_AVATAR_ACCEPT_ATTR,
+  isAllowedAvatarMimeType,
+  matchesAvatarImageSignature,
+  extractOwnedAvatarPath,
   loginSchema,
   updateProfileSchema,
   resetPasswordSchema,
@@ -10,4 +17,6 @@ export {
 export {
   getCurrentProfile,
   updateCurrentProfile,
+  uploadCurrentProfileAvatar,
+  removeCurrentProfileAvatar,
 } from "./services/profile.service";

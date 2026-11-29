@@ -1,6 +1,6 @@
 /**
  * OpenAPI 3.0.3 specification for DinarKR Media Workspace REST API.
- * Covers all 43 route handlers (62 operations) aligned with Zod schemas and RBAC rules.
+ * Covers all 46 route handlers aligned with Zod schemas and RBAC rules.
  */
 
 const uuidParam = (name: string, description: string) => ({
@@ -225,6 +225,38 @@ export function buildOpenApiSpec(serverUrl?: string) {
             },
           }),
           responses: standardResponses("200", "Profil diperbarui."),
+        },
+      },
+      "/api/profile/avatar": {
+        post: {
+          tags: ["Dashboard & Profile"],
+          summary: "Unggah foto profil langsung ke Supabase Storage (PNG/JPG/WEBP, maks. 2 MB)",
+          description: "Akses: Authenticated. Format multipart/form-data dengan field 'file'. Menyimpan ke bucket 'profile-avatars/<userId>/' dan otomatis memperbarui profiles.avatar_url. Rate-limited.",
+          requestBody: {
+            required: true,
+            content: {
+              "multipart/form-data": {
+                schema: {
+                  type: "object",
+                  required: ["file"],
+                  properties: {
+                    file: {
+                      type: "string",
+                      format: "binary",
+                      description: "File gambar foto profil PNG, JPG, atau WEBP (maks. 2 MB).",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: standardResponses("200", "Foto profil berhasil diunggah."),
+        },
+        delete: {
+          tags: ["Dashboard & Profile"],
+          summary: "Hapus foto profil dari Supabase Storage dan kembali ke avatar inisial",
+          description: "Akses: Authenticated. Rate-limited.",
+          responses: standardResponses("200", "Foto profil dihapus."),
         },
       },
       "/api/workspace-settings": {
@@ -962,12 +994,14 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/notifications/preferences": {
         get: {
           tags: ["Notifications & Activity Logs"],
-          summary: "Ambil preferensi notifikasi email akun saat ini",
+          summary: "Ambil preferensi notifikasi email (khusus Head of Media)",
+          description: "Akses: Head of Media. Anggota tim (creative) menerima 403 FORBIDDEN.",
           responses: standardResponses("200", "Preferensi notifikasi email."),
         },
         patch: {
           tags: ["Notifications & Activity Logs"],
-          summary: "Perbarui preferensi notifikasi email akun saat ini",
+          summary: "Perbarui preferensi notifikasi email (khusus Head of Media)",
+          description: "Akses: Head of Media. Anggota tim (creative) menerima 403 FORBIDDEN.",
           requestBody: jsonBody({
             type: "object",
             required: [
@@ -989,8 +1023,8 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/notifications/test-email": {
         post: {
           tags: ["Notifications & Activity Logs"],
-          summary: "Kirim email uji coba Resend ke email akun yang sedang login",
-          description: "Akses: Authenticated. Rate-limited maksimal 3 kali per 5 menit.",
+          summary: "Kirim email uji coba Resend ke email Head of Media",
+          description: "Akses: Head of Media. Rate-limited maksimal 3 kali per 5 menit.",
           responses: standardResponses("200", "Email uji coba terkirim."),
         },
       },

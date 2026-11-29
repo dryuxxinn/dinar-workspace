@@ -954,8 +954,10 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 | `POST` | `/api/tasks/[taskId]/files` | Scoped | Unggah `multipart/form-data` (`file`, maks. 10 MB, validasi MIME, rate-limited) |
 | `GET` | `/api/tasks/[taskId]/files/[fileId]` | Scoped | Membuat short-lived signed download URL (5 menit) |
 | `DELETE` | `/api/tasks/[taskId]/files/[fileId]` | Pengunggah / Head | Menghapus objek di Storage dan baris metadata `storage_files` |
-| `GET` | `/api/notifications/preferences` | Authenticated | Membaca preferensi notifikasi email pengguna |
-| `PATCH` | `/api/notifications/preferences` | Authenticated | Memperbarui preferensi notifikasi email pengguna |
-| `POST` | `/api/notifications/test-email` | Authenticated | Mengirim email uji coba Resend ke email akun yang sedang login (rate-limited 3x / 5 menit) |
+| `POST` | `/api/profile/avatar` | Authenticated | Unggah foto profil `multipart/form-data` (`file`, PNG/JPG/WEBP maks. 2 MB) ke bucket `profile-avatars` & update `profiles.avatar_url` |
+| `DELETE` | `/api/profile/avatar` | Authenticated | Hapus foto profil dari bucket `profile-avatars` dan reset `profiles.avatar_url` menjadi `null` |
+| `GET` | `/api/notifications/preferences` | `head_of_media` | Membaca preferensi notifikasi email (khusus Head of Media) |
+| `PATCH` | `/api/notifications/preferences` | `head_of_media` | Memperbarui preferensi notifikasi email (khusus Head of Media) |
+| `POST` | `/api/notifications/test-email` | `head_of_media` | Mengirim email uji coba Resend ke email Head of Media (rate-limited 3x / 5 menit) |
 | `GET` | `/api/cron/deadline-reminders` | Bearer `CRON_SECRET` | Job pengingat deadline H-1 yang idempoten (in-app + email opsional) |
 | `GET` / `POST` / `PATCH` / `DELETE` | `/api/timeline/dependencies*`, `/api/brief-templates*` | Scoped / Head | Manajemen dependensi timeline dan template brief |

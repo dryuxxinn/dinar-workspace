@@ -875,6 +875,7 @@ export function TaskDetailClient({
                     <div className="flex items-center gap-2">
                       <AvatarChip
                         name={assignee.profile?.full_name ?? "?"}
+                        avatarUrl={assignee.profile?.avatar_url}
                         isPrimary={assignee.is_primary}
                       />
                       <div>
