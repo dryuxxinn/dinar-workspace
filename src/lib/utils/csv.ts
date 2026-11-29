@@ -3,6 +3,7 @@ import {
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
+import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
 import type { TaskPriority, TaskStatus } from "@/types/database.types";
 
 const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
@@ -29,6 +30,7 @@ export interface TaskCsvExportItem {
   start_date: string | null;
   due_date: string | null;
   publish_at: string | null;
+  latest_draft?: { label: string } | null;
   task_assignments: Array<{
     is_primary: boolean;
     profile: { full_name: string } | null;
@@ -44,6 +46,8 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
     "Prioritas",
     "Mulai",
     "Deadline",
+    "Batas Waktu",
+    "Draft Terakhir",
     "Target Tayang",
   ];
 
@@ -58,6 +62,8 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
       .filter((name): name is string => Boolean(name))
       .join("; ");
 
+    const deadlineState = getDeadlineIndicator(task.due_date, task.status);
+
     return [
       task.title,
       task.project?.name ?? "",
@@ -66,6 +72,8 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
       TASK_PRIORITY_LABELS[task.priority],
       task.start_date ? formatDate(task.start_date) : "",
       task.due_date ? formatDate(task.due_date) : "",
+      deadlineState.label,
+      task.latest_draft?.label ?? "Belum ada draft",
       task.publish_at ? formatDate(task.publish_at) : "",
     ]
       .map(escapeCsvCell)

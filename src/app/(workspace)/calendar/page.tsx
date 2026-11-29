@@ -1,12 +1,5 @@
-import type { Metadata } from "next";
-import { getCalendarTasks } from "@/features/calendar";
-import { CalendarView } from "@/features/calendar/components/calendar-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Kalender",
-};
-
-export default async function CalendarPage() {
-  const tasks = await getCalendarTasks();
-  return <CalendarView tasks={tasks} />;
+export default function CalendarRedirectPage() {
+  redirect("/timeline?view=calendar");
 }

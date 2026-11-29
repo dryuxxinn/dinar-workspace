@@ -7,7 +7,7 @@ import {
 } from "@/lib/permissions/permissions";
 
 export const metadata: Metadata = {
-  title: "Tim & Beban Kerja",
+  title: "Tim & Load Kerja",
 };
 
 export default async function TeamPage() {

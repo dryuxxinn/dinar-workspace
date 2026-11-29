@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDashboardSummary } from "@/features/dashboard";
+import { getWorkspaceBranding } from "@/features/workspace-settings";
 import { isHeadOfMediaRole } from "@/lib/permissions/permissions";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { AvatarChip } from "@/components/ui/avatar-chip";
@@ -13,11 +14,14 @@ import { EmptyState } from "@/components/ui/state-feedback";
 import { WorkspaceIcon } from "@/components/ui/workspace-icon";
 
 export const metadata: Metadata = {
-  title: "Ringkasan",
+  title: "Home",
 };
 
 export default async function DashboardPage() {
-  const data = await getDashboardSummary();
+  const [data, branding] = await Promise.all([
+    getDashboardSummary(),
+    getWorkspaceBranding(),
+  ]);
   const isHead = isHeadOfMediaRole(data.profile.role);
 
   return (
@@ -26,14 +30,14 @@ export default async function DashboardPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
-            DinarKR / Creative Operations
+            {branding.workspace_name} / Creative Operations
           </p>
           <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase sm:text-4xl">
             Karya terarah. Tim selaras.
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             {isHead
-              ? "Pantau progres proyek, antrean QC, beban kerja tim, dan deadline dalam satu pandangan."
+              ? "Pantau progres proyek, antrean QC, load kerja tim, dan deadline dalam satu pandangan."
               : "Ringkasan tugas yang ditugaskan kepada Anda beserta tenggat waktu dan status QC terbaru."}
           </p>
         </div>
@@ -43,7 +47,7 @@ export default async function DashboardPage() {
           className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)]"
         >
           <WorkspaceIcon name={isHead ? "plus" : "tasks"} size={16} />
-          <span>{isHead ? "Tambah tugas" : "Buka board tugas"}</span>
+          <span>{isHead ? "Tambah tugas" : "Buka tugas produksi"}</span>
         </Link>
       </div>
 
@@ -51,7 +55,7 @@ export default async function DashboardPage() {
       <section className="grid gap-6 rounded-[11px] bg-[var(--hero-bg)] p-6 text-[var(--hero-ink)] sm:p-8 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-7">
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--brand-gold)] uppercase">
-            DinarKR · Media Workspace
+            {branding.workspace_name} · {branding.workspace_subtitle}
           </p>
           <h2 className="font-display mt-2 text-3xl leading-[1.08] font-semibold tracking-wide uppercase sm:text-4xl">
             Dari ide pertama, hingga karya terakhir.
@@ -64,7 +68,7 @@ export default async function DashboardPage() {
               href="/tasks"
               className="inline-flex h-11 items-center justify-center rounded-[6px] bg-[var(--brand-gold)] px-4 text-sm font-bold text-[#14282f] transition-opacity hover:opacity-90"
             >
-              Buka board produksi
+              Buka tugas produksi
             </Link>
             {isHead && (
               <Link
@@ -78,11 +82,8 @@ export default async function DashboardPage() {
         </div>
 
         <div className="flex flex-col items-start border-t border-white/15 pt-5 lg:col-span-5 lg:items-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          <p className="text-[11px] font-semibold tracking-[0.22em] text-[var(--hero-muted)] uppercase">
-            Create
-          </p>
-          <p className="font-editorial text-2xl text-[var(--brand-gold)]">
-            with purpose.
+          <p className="font-editorial text-2xl leading-snug text-[var(--brand-gold)] sm:text-3xl lg:text-right">
+            {branding.tagline}
           </p>
           {data.team_workload.length > 0 && (
             <div className="mt-4 flex -space-x-2">
@@ -274,7 +275,7 @@ export default async function DashboardPage() {
               href="/team"
               className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
             >
-              Beban kerja
+              Load kerja
             </Link>
           </div>
 
@@ -324,10 +325,10 @@ export default async function DashboardPage() {
             Deadline berikutnya
           </h2>
           <Link
-            href="/calendar"
+            href="/timeline?view=calendar"
             className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
           >
-            Buka kalender
+            Buka Timeline &amp; Kalender
           </Link>
         </div>
 

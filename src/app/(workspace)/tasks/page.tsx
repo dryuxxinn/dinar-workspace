@@ -8,7 +8,7 @@ import {
 } from "@/lib/permissions/permissions";
 
 export const metadata: Metadata = {
-  title: "Board Produksi",
+  title: "Tugas Produksi",
 };
 
 interface TasksPageProps {

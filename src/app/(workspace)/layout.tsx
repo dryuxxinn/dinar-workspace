@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getWorkspaceAuthState } from "@/lib/permissions/permissions";
+import { getWorkspaceBranding } from "@/features/workspace-settings";
 import { WorkspaceShell } from "@/components/layout/workspace-shell";
 
 export const dynamic = "force-dynamic";
@@ -55,9 +56,10 @@ export default async function WorkspaceLayout({
     unreadNotifications: 0,
   };
 
-  const { data: rpcCounts, error: rpcError } = await supabase.rpc(
-    "get_workspace_shell_counts"
-  );
+  const [{ data: rpcCounts, error: rpcError }, branding] = await Promise.all([
+    supabase.rpc("get_workspace_shell_counts"),
+    getWorkspaceBranding(),
+  ]);
 
   if (!rpcError && Array.isArray(rpcCounts) && rpcCounts[0]) {
     counts = {
@@ -95,7 +97,7 @@ export default async function WorkspaceLayout({
   }
 
   return (
-    <WorkspaceShell profile={profile} counts={counts}>
+    <WorkspaceShell profile={profile} branding={branding} counts={counts}>
       {children}
     </WorkspaceShell>
   );

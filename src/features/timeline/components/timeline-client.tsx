@@ -15,6 +15,7 @@ import {
   wouldCreateDependencyCycle,
 } from "@/features/timeline/schemas/timeline.schema";
 import { TimelinePhaseBoard } from "@/features/timeline/components/timeline-phase-board";
+import { CalendarView } from "@/features/calendar/components/calendar-view";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -37,9 +38,10 @@ interface TimelineClientProps {
   initialDependencies: TaskDependencyRow[];
   isHeadOfMedia: boolean;
   migrationPending: boolean;
+  initialView?: ViewMode;
 }
 
-type ViewMode = "phases" | "gantt";
+type ViewMode = "phases" | "gantt" | "calendar";
 type RangeDays = 14 | 30 | 60;
 type GroupMode = "project" | "pic";
 
@@ -79,6 +81,7 @@ export function TimelineClient({
   initialDependencies,
   isHeadOfMedia,
   migrationPending,
+  initialView = "phases",
 }: TimelineClientProps) {
   const router = useRouter();
   const searchInputId = useId();
@@ -96,7 +99,7 @@ export function TimelineClient({
   const [tasks, setTasks] = useState<TaskListItem[]>(initialTasks);
   const [dependencies, setDependencies] =
     useState<TaskDependencyRow[]>(initialDependencies);
-  const [viewMode, setViewMode] = useState<ViewMode>("phases");
+  const [viewMode, setViewMode] = useState<ViewMode>(initialView);
   const [rangeDays, setRangeDays] = useState<RangeDays>(30);
   const [groupMode, setGroupMode] = useState<GroupMode>("project");
   const [searchQuery, setSearchQuery] = useState("");
@@ -419,13 +422,13 @@ export function TimelineClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
-            Timeline Produksi &amp; Dependensi
+            Timeline &amp; Kalender
           </p>
           <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
-            Linimasa Pekerjaan Tim
+            Linimasa &amp; Jadwal Produksi Tim
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Pantau rentang produksi, target tayang, tugas terlambat ({totalOverdue}), dan tugas terhambat prasyarat ({totalBlocked}).
+            Pantau fase produksi, diagram Gantt, kalender tayang, tugas terlambat ({totalOverdue}), dan tugas terhambat prasyarat ({totalBlocked}).
           </p>
         </div>
 
@@ -492,6 +495,7 @@ export function TimelineClient({
               [
                 { value: "phases", label: "Fase Produksi (5 Kolom)" },
                 { value: "gantt", label: "Gantt & Dependensi" },
+                { value: "calendar", label: "Kalender" },
               ] as const
             ).map((opt) => (
               <button
@@ -728,7 +732,7 @@ export function TimelineClient({
         </div>
       </div>
 
-      {/* Mode 1: 5-Stage Phase Board (reference-aligned) | Mode 2: Gantt Chart */}
+      {/* Mode 1: 5-Stage Phase Board | Mode 2: Gantt Chart | Mode 3: Calendar */}
       {viewMode === "phases" ? (
         <TimelinePhaseBoard
           tasks={filteredTasks}
@@ -737,6 +741,8 @@ export function TimelineClient({
           isHeadOfMedia={isHeadOfMedia}
           onReschedule={openReschedule}
         />
+      ) : viewMode === "calendar" ? (
+        <CalendarView tasks={filteredTasks} embedded />
       ) : scheduledTasks.length === 0 ? (
         <EmptyState
           title="Belum ada tugas terjadwal pada filter ini"

@@ -26,6 +26,12 @@ import {
   renderWorkspaceEmailHtml,
 } from "@/lib/notifications/email-notifier";
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
+import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
+import {
+  getWorkspaceMonogram,
+  isAllowedLogoMimeType,
+  updateWorkspaceSettingsSchema,
+} from "@/features/workspace-settings/schemas/workspace-settings.schema";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -269,14 +275,16 @@ describe("Branded HTML Email Renderer (Resend)", () => {
 });
 
 describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
-  it("documents all core workspace, admin, collaboration, email, and cron endpoints", () => {
+  it("documents all core workspace, admin, collaboration, branding, email, and cron endpoints", () => {
     const spec = buildOpenApiSpec("https://dinar-workspace.vercel.app");
     expect(spec.openapi).toBe("3.0.3");
     expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
 
     const paths = Object.keys(spec.paths);
-    expect(paths.length).toBe(43);
+    expect(paths.length).toBe(45);
     expect(paths).toContain("/api/dashboard");
+    expect(paths).toContain("/api/workspace-settings");
+    expect(paths).toContain("/api/workspace-settings/logo");
     expect(paths).toContain("/api/tasks");
     expect(paths).toContain("/api/tasks/{taskId}/approve");
     expect(paths).toContain("/api/tasks/{taskId}/comments");
@@ -285,5 +293,46 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(paths).toContain("/api/brief-templates/seed");
     expect(paths).toContain("/api/notifications/test-email");
     expect(paths).toContain("/api/cron/deadline-reminders");
+  });
+});
+
+describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
+  it("computes completed, overdue, red, yellow, green, none, and cancelled states accurately", () => {
+    const now = new Date("2026-12-01T10:00:00Z");
+
+    expect(getDeadlineIndicator("2026-11-20T10:00:00Z", "completed", now).kind).toBe("completed");
+    expect(getDeadlineIndicator("2026-12-05T10:00:00Z", "cancelled", now).kind).toBe("cancelled");
+    expect(getDeadlineIndicator(null, "in_production", now).kind).toBe("none");
+    expect(getDeadlineIndicator("2026-11-30T10:00:00Z", "in_production", now).kind).toBe("overdue");
+    expect(getDeadlineIndicator("2026-12-02T09:00:00Z", "in_production", now).kind).toBe("red");
+    expect(getDeadlineIndicator("2026-12-04T10:00:00Z", "in_production", now).kind).toBe("yellow");
+    expect(getDeadlineIndicator("2026-12-10T10:00:00Z", "in_production", now).kind).toBe("green");
+  });
+
+  it("validates workspace branding settings, logo MIME types, and monogram derivation", () => {
+    const valid = updateWorkspaceSettingsSchema.parse({
+      workspace_name: "  DinarKR  ",
+      workspace_subtitle: "Media Workspace",
+      tagline: "One Heart Greater Impact",
+      team_hub_label: "Media",
+    });
+    expect(valid.workspace_name).toBe("DinarKR");
+    expect(valid.tagline).toBe("One Heart Greater Impact");
+
+    expect(() =>
+      updateWorkspaceSettingsSchema.parse({
+        workspace_name: "A",
+        workspace_subtitle: "M",
+        tagline: "",
+        team_hub_label: "",
+      })
+    ).toThrow();
+
+    expect(isAllowedLogoMimeType("image/png")).toBe(true);
+    expect(isAllowedLogoMimeType("image/svg+xml")).toBe(true);
+    expect(isAllowedLogoMimeType("application/pdf")).toBe(false);
+
+    expect(getWorkspaceMonogram("DinarKR")).toBe("DK");
+    expect(getWorkspaceMonogram("Dinar Media")).toBe("DM");
   });
 });

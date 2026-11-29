@@ -240,13 +240,13 @@ export function TeamManagerClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
-            Tim &amp; Beban Kerja
+            Tim &amp; Load Kerja
           </p>
           <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
             Distribusi Pekerjaan Tim Media ({activeCount} Aktif)
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Pantau beban kerja aktif, antrean QC, revisi, dan kelola akses anggota tim media.
+            Pantau load kerja aktif, antrean QC, revisi, dan kelola akses anggota tim media.
           </p>
         </div>
 

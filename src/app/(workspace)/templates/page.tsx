@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { listBriefTemplates } from "@/features/brief-templates";
 import { BriefTemplatesClient } from "@/features/brief-templates/components/brief-templates-client";
 import {
@@ -13,6 +14,10 @@ export const metadata: Metadata = {
 export default async function BriefTemplatesPage() {
   const { supabase, profile } = await requireAuthenticatedContext();
   const isHead = isHeadOfMediaRole(profile.role);
+
+  if (!isHead) {
+    redirect("/dashboard");
+  }
 
   const [result, projectsRes, creativesRes] = await Promise.all([
     listBriefTemplates(),

@@ -101,6 +101,16 @@ test.describe("Negative Authentication & Authorization Checks", () => {
 
     const openApiRes = await request.get("/api/openapi");
     expect([401, 503]).toContain(openApiRes.status());
+
+    const brandingPatchRes = await request.patch("/api/workspace-settings", {
+      data: {
+        workspace_name: "Unauthorized",
+        workspace_subtitle: "Test",
+        tagline: "Test",
+        team_hub_label: "Test",
+      },
+    });
+    expect([401, 503]).toContain(brandingPatchRes.status());
   });
 });
 

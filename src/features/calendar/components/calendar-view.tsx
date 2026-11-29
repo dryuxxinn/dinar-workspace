@@ -9,6 +9,7 @@ import type { TaskListItem } from "@/features/tasks";
 
 interface CalendarViewProps {
   tasks: TaskListItem[];
+  embedded?: boolean;
 }
 
 interface CalendarEvent {
@@ -25,7 +26,7 @@ function toDateKey(iso: string): string {
   return iso.slice(0, 10);
 }
 
-export function CalendarView({ tasks }: CalendarViewProps) {
+export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth());
@@ -98,9 +99,15 @@ export function CalendarView({ tasks }: CalendarViewProps) {
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Kalender Produksi &amp; Publikasi
           </p>
-          <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
-            {monthLabel}
-          </h1>
+          {embedded ? (
+            <h2 className="font-display mt-1 text-2xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
+              {monthLabel}
+            </h2>
+          ) : (
+            <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
+              {monthLabel}
+            </h1>
+          )}
           <p className="mt-1 text-sm text-[var(--text-muted)]">
             Jadwal ditarik langsung dari deadline dan target tayang tugas aktif.
           </p>

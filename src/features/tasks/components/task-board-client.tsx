@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants/workspace";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { buildTasksCsv, triggerCsvDownload } from "@/lib/utils/csv";
+import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -75,6 +76,12 @@ export function TaskBoardClient({
   const [projectFilter, setProjectFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [priorityFilter, setPriorityFilter] = useState("all");
+  const [filterOpen, setFilterOpen] = useState(
+    initialStatusFilter !== "all"
+  );
+  const [downloadingDraftKey, setDownloadingDraftKey] = useState<string | null>(
+    null
+  );
 
   const [createOpen, setCreateOpen] = useState(defaultOpenCreate && isHeadOfMedia);
   const [submitting, setSubmitting] = useState(false);
@@ -111,11 +118,14 @@ export function TaskBoardClient({
   }
 
   const filtered = tasks.filter((task) => {
+    const q = search.trim().toLowerCase();
     const matchSearch =
-      !search.trim() ||
-      task.title.toLowerCase().includes(search.trim().toLowerCase()) ||
+      !q ||
+      task.title.toLowerCase().includes(q) ||
+      (task.project?.name.toLowerCase().includes(q) ?? false) ||
+      (task.latest_draft?.label.toLowerCase().includes(q) ?? false) ||
       task.task_assignments.some((a) =>
-        a.profile?.full_name.toLowerCase().includes(search.trim().toLowerCase())
+        a.profile?.full_name.toLowerCase().includes(q)
       );
     const matchProject =
       projectFilter === "all" || task.project_id === projectFilter;
@@ -124,6 +134,32 @@ export function TaskBoardClient({
       priorityFilter === "all" || task.priority === priorityFilter;
     return matchSearch && matchProject && matchStatus && matchPriority;
   });
+
+  const activeFilterCount =
+    (projectFilter !== "all" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (priorityFilter !== "all" ? 1 : 0);
+
+  async function handleOpenDraftFile(taskId: string, fileId: string) {
+    const key = `${taskId}:${fileId}`;
+    setDownloadingDraftKey(key);
+    setErrorMsg(null);
+    try {
+      const response = await fetch(`/api/tasks/${taskId}/files/${fileId}`);
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok || !json?.data?.url) {
+        setErrorMsg(
+          json?.error?.message ?? "Gagal membuka file draft terakhir."
+        );
+        return;
+      }
+      window.open(json.data.url, "_blank", "noopener,noreferrer");
+    } catch {
+      setErrorMsg("Koneksi terputus saat membuka file draft terakhir.");
+    } finally {
+      setDownloadingDraftKey(null);
+    }
+  }
 
   function toggleAssignee(userId: string) {
     setSelectedAssignees((prev) => {
@@ -228,13 +264,13 @@ export function TaskBoardClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
-            Board Produksi
+            Tugas Produksi
           </p>
           <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
             Tugas Produksi ({filtered.length})
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, dan kontrol transisi status QC.
+            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, file draft, dan kontrol transisi status QC.
           </p>
         </div>
 
@@ -266,101 +302,124 @@ export function TaskBoardClient({
 
       {errorMsg && <ErrorBanner message={errorMsg} />}
 
-      {/* Filter toolbar */}
-      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-2 lg:grid-cols-12">
-        <div className="lg:col-span-4">
-          <label
-            htmlFor={searchId}
-            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Cari judul atau PIC
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            enterKeyHint="search"
-            placeholder="Cari tugas atau nama PIC..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="field-control"
-          />
+      {/* Compact 1-bar search + collapsible Filter options */}
+      <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <label htmlFor={searchId} className="visually-hidden">
+              Cari tugas
+            </label>
+            <input
+              id={searchId}
+              type="search"
+              enterKeyHint="search"
+              placeholder="Cari tugas, proyek, PIC, atau nama draft..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="field-control min-h-11"
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((prev) => !prev)}
+              className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-4 text-xs font-bold transition-colors ${
+                filterOpen || activeFilterCount > 0
+                  ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
+                  : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              }`}
+            >
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            {(activeFilterCount > 0 || search.trim().length > 0) && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                Reset
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="lg:col-span-3">
-          <label
-            htmlFor={projectFilterId}
-            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Proyek
-          </label>
-          <select
-            id={projectFilterId}
-            value={projectFilter}
-            onChange={(e) => setProjectFilter(e.target.value)}
-            className="field-control"
-          >
-            <option value="all">Semua proyek</option>
-            {projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {filterOpen && (
+          <div className="mt-3 grid gap-3 border-t border-[var(--border-default)] pt-3 sm:grid-cols-3">
+            <div>
+              <label
+                htmlFor={projectFilterId}
+                className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+              >
+                Proyek
+              </label>
+              <select
+                id={projectFilterId}
+                value={projectFilter}
+                onChange={(e) => setProjectFilter(e.target.value)}
+                className="field-control min-h-11"
+              >
+                <option value="all">Semua proyek</option>
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <div className="lg:col-span-2">
-          <label
-            htmlFor={statusFilterId}
-            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Status
-          </label>
-          <select
-            id={statusFilterId}
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="field-control"
-          >
-            <option value="all">Semua status</option>
-            {TASK_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {TASK_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
+            <div>
+              <label
+                htmlFor={statusFilterId}
+                className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+              >
+                Status
+              </label>
+              <select
+                id={statusFilterId}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="field-control min-h-11"
+              >
+                <option value="all">Semua status</option>
+                {TASK_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {TASK_STATUS_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <div className="lg:col-span-2">
-          <label
-            htmlFor={priorityFilterId}
-            className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-          >
-            Prioritas
-          </label>
-          <select
-            id={priorityFilterId}
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
-            className="field-control"
-          >
-            <option value="all">Semua prioritas</option>
-            {TASK_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {TASK_PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-end lg:col-span-1">
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="inline-flex h-11 w-full items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-          >
-            Reset
-          </button>
-        </div>
+            <div>
+              <label
+                htmlFor={priorityFilterId}
+                className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+              >
+                Prioritas
+              </label>
+              <select
+                id={priorityFilterId}
+                value={priorityFilter}
+                onChange={(e) => setPriorityFilter(e.target.value)}
+                className="field-control min-h-11"
+              >
+                <option value="all">Semua prioritas</option>
+                {TASK_PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {TASK_PRIORITY_LABELS[p]}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
       {filtered.length === 0 ? (
@@ -371,14 +430,14 @@ export function TaskBoardClient({
               ? isHeadOfMedia
                 ? "Buat tugas pertama dari tombol Tambah tugas di kanan atas."
                 : "Anda belum memiliki tugas produksi aktif saat ini."
-              : "Ubah kriteria pencarian atau klik Reset untuk menampilkan seluruh tugas."
+              : "Ubah kata kunci pencarian atau klik Reset untuk menampilkan seluruh tugas."
           }
         />
       ) : (
         <div
           tabIndex={0}
           role="region"
-          aria-label="Tabel board tugas produksi"
+          aria-label="Tabel tugas produksi"
           className="table-wrapper"
         >
           <table className="data-table">
@@ -392,15 +451,23 @@ export function TaskBoardClient({
                 <th scope="col">Status</th>
                 <th scope="col">Prioritas</th>
                 <th scope="col">Deadline</th>
+                <th scope="col">Batas waktu</th>
+                <th scope="col">Draft terakhir</th>
                 <th scope="col">Target Tayang</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((task) => {
                 const overdue = isTaskOverdue(task.due_date, task.status);
+                const deadlineIndicator = getDeadlineIndicator(
+                  task.due_date,
+                  task.status
+                );
                 const sortedAssignees = [...task.task_assignments].sort(
                   (a, b) => Number(b.is_primary) - Number(a.is_primary)
                 );
+                const draft = task.latest_draft ?? null;
+                const draftKey = draft ? `${task.id}:${draft.id}` : "";
 
                 return (
                   <tr key={task.id}>
@@ -452,18 +519,119 @@ export function TaskBoardClient({
                     </td>
                     <td data-label="Deadline">
                       <span
-                        className={`text-xs font-semibold ${
+                        className={`whitespace-nowrap text-xs font-semibold ${
                           overdue
                             ? "text-[var(--status-danger-ink)]"
                             : "text-[var(--text-primary)]"
                         }`}
                       >
                         {formatDate(task.due_date)}
-                        {overdue ? " (Terlambat)" : ""}
                       </span>
                     </td>
+                    <td data-label="Batas waktu">
+                      {deadlineIndicator.kind === "completed" ? (
+                        <span
+                          title={deadlineIndicator.detail}
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
+                        >
+                          <WorkspaceIcon name="check" size={13} />
+                          <span>{deadlineIndicator.label}</span>
+                        </span>
+                      ) : deadlineIndicator.kind === "overdue" ? (
+                        <span
+                          title={deadlineIndicator.detail}
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
+                        >
+                          <WorkspaceIcon name="close" size={13} />
+                          <span>{deadlineIndicator.label}</span>
+                        </span>
+                      ) : deadlineIndicator.kind === "red" ? (
+                        <span
+                          title={deadlineIndicator.detail}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full bg-[var(--status-danger-ink)]"
+                          />
+                          <span>{deadlineIndicator.label}</span>
+                        </span>
+                      ) : deadlineIndicator.kind === "yellow" ? (
+                        <span
+                          title={deadlineIndicator.detail}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-warn-bg)] px-2 py-1 text-xs font-bold text-[var(--status-warn-ink)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full bg-[var(--status-warn-ink)]"
+                          />
+                          <span>{deadlineIndicator.label}</span>
+                        </span>
+                      ) : deadlineIndicator.kind === "green" ? (
+                        <span
+                          title={deadlineIndicator.detail}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 rounded-full bg-[var(--status-ok-ink)]"
+                          />
+                          <span>{deadlineIndicator.label}</span>
+                        </span>
+                      ) : (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {deadlineIndicator.label}
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Draft terakhir">
+                      {!draft ? (
+                        <span className="text-xs text-[var(--text-muted)]">
+                          Belum ada draft
+                        </span>
+                      ) : draft.kind === "resource" && draft.url ? (
+                        <div className="min-w-0 max-w-[200px]">
+                          <a
+                            href={draft.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex max-w-full items-center gap-1 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
+                          >
+                            <WorkspaceIcon
+                              name="external"
+                              size={12}
+                              className="shrink-0"
+                            />
+                            <span className="truncate">{draft.label}</span>
+                          </a>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {formatDate(draft.created_at)}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="min-w-0 max-w-[200px]">
+                          <button
+                            type="button"
+                            disabled={downloadingDraftKey === draftKey}
+                            onClick={() =>
+                              handleOpenDraftFile(task.id, draft.id)
+                            }
+                            className="inline-flex max-w-full cursor-pointer items-center gap-1 text-left text-xs font-semibold text-[var(--brand-primary)] hover:underline disabled:opacity-60"
+                          >
+                            <span className="truncate">
+                              {downloadingDraftKey === draftKey
+                                ? "Membuka..."
+                                : draft.label}
+                            </span>
+                          </button>
+                          <div className="text-[11px] text-[var(--text-muted)]">
+                            {formatDate(draft.created_at)}
+                          </div>
+                        </div>
+                      )}
+                    </td>
                     <td data-label="Target Tayang">
-                      <span className="text-xs text-[var(--text-muted)]">
+                      <span className="whitespace-nowrap text-xs text-[var(--text-muted)]">
                         {formatDate(task.publish_at)}
                       </span>
                     </td>

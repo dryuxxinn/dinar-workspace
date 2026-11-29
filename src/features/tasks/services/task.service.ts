@@ -48,9 +48,18 @@ export interface TaskAssigneeSummary {
   profile: Pick<ProfileRow, "id" | "full_name" | "email" | "avatar_url"> | null;
 }
 
+export interface TaskLatestDraft {
+  kind: "resource" | "file";
+  id: string;
+  label: string;
+  url: string | null;
+  created_at: string;
+}
+
 export interface TaskListItem extends TaskRow {
   project: Pick<ProjectRow, "id" | "name" | "status"> | null;
   task_assignments: TaskAssigneeSummary[];
+  latest_draft?: TaskLatestDraft | null;
 }
 
 export interface TaskDetail extends TaskListItem {
@@ -118,8 +127,62 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
     throw mapPostgresError(error);
   }
 
+  const rawTasks = (data ?? []) as unknown as TaskListItem[];
+  const taskIds = rawTasks.map((t) => t.id);
+
+  if (taskIds.length > 0) {
+    const [resourcesRes, filesRes] = await Promise.all([
+      supabase
+        .from("task_resources")
+        .select("id, task_id, name, url, created_at")
+        .in("task_id", taskIds)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("storage_files")
+        .select("id, task_id, file_name, created_at")
+        .in("task_id", taskIds)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    const latestByTask = new Map<string, TaskLatestDraft>();
+
+    if (!resourcesRes.error) {
+      for (const resRow of resourcesRes.data ?? []) {
+        const existing = latestByTask.get(resRow.task_id);
+        if (!existing || resRow.created_at > existing.created_at) {
+          latestByTask.set(resRow.task_id, {
+            kind: "resource",
+            id: resRow.id,
+            label: resRow.name,
+            url: resRow.url,
+            created_at: resRow.created_at,
+          });
+        }
+      }
+    }
+
+    if (!filesRes.error && !isMissingRelationError(filesRes.error)) {
+      for (const fileRow of filesRes.data ?? []) {
+        const existing = latestByTask.get(fileRow.task_id);
+        if (!existing || fileRow.created_at > existing.created_at) {
+          latestByTask.set(fileRow.task_id, {
+            kind: "file",
+            id: fileRow.id,
+            label: fileRow.file_name,
+            url: null,
+            created_at: fileRow.created_at,
+          });
+        }
+      }
+    }
+
+    for (const task of rawTasks) {
+      task.latest_draft = latestByTask.get(task.id) ?? null;
+    }
+  }
+
   return {
-    data: (data ?? []) as unknown as TaskListItem[],
+    data: rawTasks,
     pagination: buildPagination(query.page, query.limit, count ?? 0),
   };
 }

@@ -42,6 +42,12 @@ export {
 } from "./services/collaboration.service";
 
 export {
+  getDeadlineIndicator,
+  type DeadlineIndicator,
+  type DeadlineIndicatorKind,
+} from "./utils/deadline-indicator";
+
+export {
   listTasks,
   getTaskDetail,
   createTask,
@@ -61,6 +67,7 @@ export {
   listWorkspaceChecklists,
   type WorkspaceChecklistItem,
   type TaskAssigneeSummary,
+  type TaskLatestDraft,
   type TaskListItem,
   type TaskDetail,
 } from "./services/task.service";

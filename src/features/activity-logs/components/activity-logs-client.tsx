@@ -26,6 +26,7 @@ const ENTITY_LABELS: Record<string, string> = {
   project: "Proyek",
   brief_template: "Template Brief",
   profile: "Anggota Tim",
+  workspace_settings: "Identitas Workspace",
   task_comment: "Komentar",
   storage_file: "File Unggahan",
 };
@@ -54,6 +55,9 @@ const ACTION_LABELS: Record<string, string> = {
   member_deactivated: "Menonaktifkan anggota",
   member_reactivated: "Mengaktifkan ulang anggota",
   password_reset_by_head: "Mengubah password anggota tim",
+  workspace_branding_updated: "Memperbarui identitas workspace",
+  workspace_logo_updated: "Mengganti logo workspace",
+  workspace_logo_removed: "Menghapus logo kustom workspace",
   comment_added: "Menambahkan komentar tugas",
   file_uploaded: "Mengunggah file ke tugas",
   file_deleted: "Menghapus file tugas",

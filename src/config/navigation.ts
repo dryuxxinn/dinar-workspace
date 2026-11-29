@@ -27,13 +27,13 @@ export interface NavItemConfig {
 export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
   {
     id: "dashboard",
-    label: "Ringkasan",
+    label: "Home",
     href: "/dashboard",
     icon: "dashboard",
   },
   {
     id: "tasks",
-    label: "Board produksi",
+    label: "Tugas produksi",
     href: "/tasks",
     icon: "tasks",
   },
@@ -44,10 +44,10 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
     icon: "projects",
   },
   {
-    id: "calendar",
-    label: "Kalender",
-    href: "/calendar",
-    icon: "calendar",
+    id: "timeline",
+    label: "Timeline & Kalender",
+    href: "/timeline",
+    icon: "timeline",
   },
   {
     id: "approvals",
@@ -58,27 +58,16 @@ export const WORKSPACE_NAV_ITEMS: readonly NavItemConfig[] = [
   },
   {
     id: "team",
-    label: "Tim & beban kerja",
+    label: "Tim & load kerja",
     href: "/team",
     icon: "team",
-  },
-  {
-    id: "timeline",
-    label: "Timeline",
-    href: "/timeline",
-    icon: "timeline",
   },
   {
     id: "templates",
     label: "Template brief",
     href: "/templates",
     icon: "templates",
-  },
-  {
-    id: "checklists",
-    label: "Checklist tim",
-    href: "/checklists",
-    icon: "checklists",
+    headOnly: true,
   },
   {
     id: "activity",

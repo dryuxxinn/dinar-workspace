@@ -7,12 +7,26 @@ import {
 } from "@/lib/permissions/permissions";
 
 export const metadata: Metadata = {
-  title: "Timeline",
+  title: "Timeline & Kalender",
 };
 
-export default async function TimelinePage() {
-  const { profile } = await requireAuthenticatedContext();
-  const payload = await getTimelineData();
+interface TimelinePageProps {
+  searchParams: Promise<{ view?: string }>;
+}
+
+export default async function TimelinePage({ searchParams }: TimelinePageProps) {
+  const [params, { profile }, payload] = await Promise.all([
+    searchParams,
+    requireAuthenticatedContext(),
+    getTimelineData(),
+  ]);
+
+  const initialView =
+    params.view === "calendar"
+      ? "calendar"
+      : params.view === "gantt"
+        ? "gantt"
+        : "phases";
 
   return (
     <TimelineClient
@@ -21,6 +35,7 @@ export default async function TimelinePage() {
       initialDependencies={payload.dependencies}
       isHeadOfMedia={isHeadOfMediaRole(profile.role)}
       migrationPending={payload.migrationPending}
+      initialView={initialView}
     />
   );
 }

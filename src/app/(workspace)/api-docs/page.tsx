@@ -21,7 +21,7 @@ export default async function ApiDocsPage() {
             API Explorer (Swagger UI)
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Uji seluruh 43 endpoint REST API secara manual memakai sesi login Anda saat ini.
+            Uji seluruh 45 endpoint REST API secara manual memakai sesi login Anda saat ini.
           </p>
         </div>
 

@@ -699,6 +699,50 @@ export type Database = {
           },
         ];
       };
+      workspace_settings: {
+        Row: {
+          id: string;
+          workspace_name: string;
+          workspace_subtitle: string;
+          tagline: string;
+          team_hub_label: string;
+          logo_url: string | null;
+          logo_path: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          workspace_name?: string;
+          workspace_subtitle?: string;
+          tagline?: string;
+          team_hub_label?: string;
+          logo_url?: string | null;
+          logo_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          workspace_name?: string;
+          workspace_subtitle?: string;
+          tagline?: string;
+          team_hub_label?: string;
+          logo_url?: string | null;
+          logo_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_settings_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -809,3 +853,5 @@ export type StorageFileRow =
   Database["public"]["Tables"]["storage_files"]["Row"];
 export type NotificationPreferenceRow =
   Database["public"]["Tables"]["notification_preferences"]["Row"];
+export type WorkspaceSettingsRow =
+  Database["public"]["Tables"]["workspace_settings"]["Row"];

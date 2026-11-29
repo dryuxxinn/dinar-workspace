@@ -20,7 +20,8 @@ export interface BriefTemplatesResult {
 export async function listBriefTemplates(options?: {
   includeInactive?: boolean;
 }): Promise<BriefTemplatesResult> {
-  const { supabase } = await requireAuthenticatedContext();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
   let builder = supabase
     .from("brief_templates")
@@ -52,7 +53,8 @@ export async function getBriefTemplateById(
   templateId: string
 ): Promise<BriefTemplateRow> {
   const id = uuidSchema.parse(templateId);
-  const { supabase } = await requireAuthenticatedContext();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
 
   const { data, error } = await supabase
     .from("brief_templates")

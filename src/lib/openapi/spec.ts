@@ -227,6 +227,58 @@ export function buildOpenApiSpec(serverUrl?: string) {
           responses: standardResponses("200", "Profil diperbarui."),
         },
       },
+      "/api/workspace-settings": {
+        get: {
+          tags: ["Dashboard & Profile"],
+          summary: "Ambil identitas & branding workspace (nama, subjudul, tagline, URL logo)",
+          description: "Akses: Publik/Authenticated.",
+          responses: standardResponses("200", "Pengaturan branding workspace."),
+        },
+        patch: {
+          tags: ["Dashboard & Profile"],
+          summary: "Ubah nama workspace, subjudul, tagline, dan label tim",
+          description: "Akses: Head of Media. Rate-limited.",
+          requestBody: jsonBody({
+            type: "object",
+            required: ["workspace_name", "workspace_subtitle", "tagline", "team_hub_label"],
+            properties: {
+              workspace_name: { type: "string", example: "DinarKR" },
+              workspace_subtitle: { type: "string", example: "Media Workspace" },
+              tagline: { type: "string", example: "One Heart Greater Impact" },
+              team_hub_label: { type: "string", example: "Media" },
+            },
+          }),
+          responses: standardResponses("200", "Identitas workspace diperbarui."),
+        },
+      },
+      "/api/workspace-settings/logo": {
+        post: {
+          tags: ["Dashboard & Profile"],
+          summary: "Unggah logo resmi workspace (PNG/JPG/WEBP/SVG, maks. 2 MB)",
+          description: "Akses: Head of Media. Format multipart/form-data dengan field 'file'. Rate-limited.",
+          requestBody: {
+            required: true,
+            content: {
+              "multipart/form-data": {
+                schema: {
+                  type: "object",
+                  required: ["file"],
+                  properties: {
+                    file: { type: "string", format: "binary", description: "File gambar logo (maks. 2 MB)." },
+                  },
+                },
+              },
+            },
+          },
+          responses: standardResponses("200", "Logo berhasil diunggah."),
+        },
+        delete: {
+          tags: ["Dashboard & Profile"],
+          summary: "Hapus logo kustom dan kembali ke monogram default",
+          description: "Akses: Head of Media. Rate-limited.",
+          responses: standardResponses("200", "Logo dihapus."),
+        },
+      },
 
       // 2. Projects
       "/api/projects": {

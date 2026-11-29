@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { getWorkspaceBranding } from "@/features/workspace-settings";
 import { BrandWordmark } from "@/components/shared/brand-wordmark";
 import { ThemeToggleButton } from "@/components/shared/theme-toggle";
 import { LoginForm } from "@/features/auth/components/login-form";
@@ -16,13 +17,16 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const params = await searchParams;
+  const [params, branding] = await Promise.all([
+    searchParams,
+    getWorkspaceBranding(),
+  ]);
   const supabaseConfigured = isSupabaseConfigured();
 
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)]">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-        <BrandWordmark compact />
+        <BrandWordmark compact branding={branding} />
         <ThemeToggleButton />
       </header>
 
@@ -30,22 +34,19 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <section className="order-2 flex flex-col justify-between rounded-[11px] bg-[var(--hero-bg)] p-7 text-[var(--hero-ink)] sm:p-10 lg:order-1 lg:col-span-7">
           <div>
             <p className="text-xs font-bold tracking-[0.14em] text-[var(--brand-gold)] uppercase">
-              DinarKR / Creative Operations
+              {branding.workspace_name} / Creative Operations
             </p>
             <h1 className="font-display mt-4 text-4xl leading-[1.06] font-semibold tracking-wide uppercase sm:text-5xl">
               Dari ide pertama, hingga karya terakhir.
             </h1>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[var(--hero-muted)]">
-              Satu workspace internal untuk mengelola brief, produksi konten, pemeriksaan QC, revisi, approval Head of Media, dan jadwal publikasi tim media DinarKR.
+              Satu workspace internal untuk mengelola brief, produksi konten, pemeriksaan QC, revisi, approval Head of Media, dan jadwal publikasi tim {branding.workspace_name}.
             </p>
           </div>
 
           <div className="mt-10 border-t border-white/15 pt-6">
-            <p className="text-xs font-semibold tracking-[0.22em] text-[var(--hero-muted)] uppercase">
-              Create
-            </p>
-            <p className="font-editorial mt-0.5 text-2xl text-[var(--brand-gold)]">
-              with purpose.
+            <p className="font-editorial text-2xl text-[var(--brand-gold)] sm:text-3xl">
+              {branding.tagline}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3 text-[11px] font-semibold tracking-[0.18em] text-[var(--hero-muted)] uppercase">
               <span>Brief</span>
@@ -68,10 +69,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
               id="login-heading"
               className="font-display text-2xl font-semibold tracking-wide text-[var(--text-primary)] uppercase"
             >
-              Masuk ke Tim Media
+              Masuk ke Tim {branding.team_hub_label}
             </h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">
-              Verifikasi kredensial akun Anda untuk mengakses board produksi dan proyek aktif.
+              Verifikasi kredensial akun Anda untuk mengakses tugas produksi dan proyek aktif.
             </p>
           </div>
 

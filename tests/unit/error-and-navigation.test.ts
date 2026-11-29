@@ -34,20 +34,28 @@ describe("Errors, Navigation, and Formatting Helpers", () => {
     expect(json.error.code).toBe("RATE_LIMITED");
   });
 
-  it("shows Approval & QC only to Head of Media and exposes active operational routes", () => {
+  it("enforces role-based sidebar navigation and updated workspace labels", () => {
     const headNav = getVisibleNavItems("head_of_media");
     const creativeNav = getVisibleNavItems("creative");
 
+    // Head-only menus
     expect(headNav.some((i) => i.id === "approvals")).toBe(true);
     expect(creativeNav.some((i) => i.id === "approvals")).toBe(false);
+    expect(headNav.some((i) => i.id === "templates")).toBe(true);
+    expect(creativeNav.some((i) => i.id === "templates")).toBe(false);
+    expect(headNav.some((i) => i.id === "api-docs")).toBe(true);
+    expect(creativeNav.some((i) => i.id === "api-docs")).toBe(false);
 
-    for (const navId of ["timeline", "templates", "checklists", "activity"] as const) {
-      const headItem = headNav.find((i) => i.id === navId);
-      const creativeItem = creativeNav.find((i) => i.id === navId);
-      expect(headItem?.href).toBe(`/${navId}`);
-      expect(headItem?.comingSoon).toBeFalsy();
-      expect(creativeItem?.href).toBe(`/${navId}`);
-    }
+    // Removed / merged menus
+    expect(headNav.some((i) => i.id === "checklists")).toBe(false);
+    expect(headNav.some((i) => i.id === "calendar")).toBe(false);
+
+    // Updated labels
+    expect(headNav.find((i) => i.id === "dashboard")?.label).toBe("Home");
+    expect(headNav.find((i) => i.id === "tasks")?.label).toBe("Tugas produksi");
+    expect(headNav.find((i) => i.id === "timeline")?.label).toBe("Timeline & Kalender");
+    expect(headNav.find((i) => i.id === "team")?.label).toBe("Tim & load kerja");
+    expect(creativeNav.find((i) => i.id === "activity")?.href).toBe("/activity");
   });
 
   it("evaluates overdue status accurately across active and terminal statuses", () => {

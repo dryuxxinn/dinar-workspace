@@ -389,7 +389,7 @@ export function TaskDetailClient({
           href="/tasks"
           className="text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4"
         >
-          Kembali ke board produksi
+          Kembali ke tugas produksi
         </Link>
 
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">

@@ -11,10 +11,12 @@ import { ThemeToggleButton } from "@/components/shared/theme-toggle";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { WorkspaceIcon } from "@/components/ui/workspace-icon";
 import { useWorkspaceSync } from "@/hooks/use-workspace-sync";
+import type { WorkspaceBranding } from "@/features/workspace-settings/schemas/workspace-settings.schema";
 import type { ProfileRow } from "@/types/database.types";
 
 interface WorkspaceShellProps {
   profile: ProfileRow;
+  branding?: WorkspaceBranding;
   counts: {
     activeTasks: number;
     pendingApprovals: number;
@@ -24,15 +26,14 @@ interface WorkspaceShellProps {
 }
 
 const ROUTE_TITLES: Record<string, string> = {
-  "/dashboard": "Ringkasan",
-  "/tasks": "Board produksi",
+  "/dashboard": "Home",
+  "/tasks": "Tugas produksi",
   "/projects": "Proyek & campaign",
-  "/calendar": "Kalender",
+  "/calendar": "Timeline & Kalender",
   "/approvals": "Approval & QC",
-  "/team": "Tim & beban kerja",
-  "/timeline": "Timeline",
+  "/team": "Tim & load kerja",
+  "/timeline": "Timeline & Kalender",
   "/templates": "Template brief",
-  "/checklists": "Checklist tim",
   "/activity": "Riwayat aktivitas",
   "/notifications": "Notifikasi",
   "/settings": "Pengaturan",
@@ -50,6 +51,7 @@ function getPageBreadcrumb(pathname: string): string {
 
 export function WorkspaceShell({
   profile,
+  branding,
   counts,
   children,
 }: WorkspaceShellProps) {
@@ -117,7 +119,7 @@ export function WorkspaceShell({
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[var(--bg-surface)] px-4 py-5">
       <div>
-        <BrandWordmark />
+        <BrandWordmark branding={branding} />
 
         <nav aria-label="Navigasi utama workspace" className="mt-5 space-y-1">
           {navItems.map((item) => {
@@ -264,7 +266,7 @@ export function WorkspaceShell({
               </button>
 
               <p className="truncate text-xs font-medium text-[var(--text-muted)] sm:text-sm">
-                Workspace / Tim Media /{" "}
+                Workspace / Tim {branding?.team_hub_label ?? "Media"} /{" "}
                 <span className="font-bold text-[var(--text-primary)]">
                   {getPageBreadcrumb(pathname)}
                 </span>
