@@ -34,6 +34,7 @@ export default async function TimelinePage({ searchParams }: TimelinePageProps) 
       projects={payload.projects}
       initialDependencies={payload.dependencies}
       isHeadOfMedia={isHeadOfMediaRole(profile.role)}
+      currentUserId={profile.id}
       migrationPending={payload.migrationPending}
       initialView={initialView}
     />

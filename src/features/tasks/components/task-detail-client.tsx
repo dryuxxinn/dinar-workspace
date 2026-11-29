@@ -550,6 +550,15 @@ export function TaskDetailClient({
         </div>
       )}
 
+      {!canOperateProduction && (
+        <div
+          role="status"
+          className="rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-primary)]"
+        >
+          <span className="font-bold">Mode hanya lihat:</span> Anda bukan PIC pada tugas ini, sehingga status produksi, checklist pelaksanaan, dan diskusi hanya dapat dilihat.
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Main content column */}
         <div className="space-y-6 lg:col-span-8">
@@ -593,14 +602,21 @@ export function TaskDetailClient({
                     key={item.id}
                     className="flex items-center justify-between gap-3 py-2.5"
                   >
-                    <label className="flex min-h-10 flex-1 items-center gap-2.5 text-sm">
+                    <label
+                      className={`flex min-h-10 flex-1 items-center gap-2.5 text-sm ${
+                        canOperateProduction ? "cursor-pointer" : "cursor-default"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={item.is_completed}
-                        onChange={() =>
-                          handleToggleChecklist(item.id, item.is_completed)
-                        }
-                        className="h-4 w-4 shrink-0"
+                        disabled={!canOperateProduction}
+                        onChange={() => {
+                          if (canOperateProduction) {
+                            void handleToggleChecklist(item.id, item.is_completed);
+                          }
+                        }}
+                        className="h-4 w-4 shrink-0 cursor-pointer disabled:cursor-not-allowed"
                       />
                       <span
                         className={
@@ -612,42 +628,46 @@ export function TaskDetailClient({
                         {item.title}
                       </span>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteChecklist(item.id)}
-                      aria-label={`Hapus checklist ${item.title}`}
-                      className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
-                    >
-                      Hapus
-                    </button>
+                    {canOperateProduction && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteChecklist(item.id)}
+                        aria-label={`Hapus checklist ${item.title}`}
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                      >
+                        Hapus
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
 
-            <form
-              onSubmit={handleAddChecklist}
-              className="mt-4 flex flex-col gap-2 sm:flex-row"
-            >
-              <label htmlFor={checklistInputId} className="visually-hidden">
-                Tambah item checklist baru
-              </label>
-              <input
-                id={checklistInputId}
-                type="text"
-                minLength={2}
-                placeholder="Tambah langkah pemeriksaan..."
-                value={checklistTitle}
-                onChange={(e) => setChecklistTitle(e.target.value)}
-                className="field-control flex-1"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+            {canOperateProduction && (
+              <form
+                onSubmit={handleAddChecklist}
+                className="mt-4 flex flex-col gap-2 sm:flex-row"
               >
-                Tambah item
-              </button>
-            </form>
+                <label htmlFor={checklistInputId} className="visually-hidden">
+                  Tambah item checklist baru
+                </label>
+                <input
+                  id={checklistInputId}
+                  type="text"
+                  minLength={2}
+                  placeholder="Tambah langkah pemeriksaan..."
+                  value={checklistTitle}
+                  onChange={(e) => setChecklistTitle(e.target.value)}
+                  className="field-control min-h-11 flex-1"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                >
+                  Tambah item
+                </button>
+              </form>
+            )}
           </section>
 
           {/* Resources */}
@@ -772,6 +792,7 @@ export function TaskDetailClient({
             migrationPending={Boolean(task.collaboration_migration_pending)}
             currentUserId={currentUserId}
             isHeadOfMedia={isHeadOfMedia}
+            canComment={canOperateProduction}
             onChanged={reloadTask}
           />
 

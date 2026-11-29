@@ -8,6 +8,7 @@ import {
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
+import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import {
   ProjectStatusBadge,
@@ -31,6 +32,7 @@ interface ProjectTaskRow {
   status: TaskStatus;
   priority: TaskPriority;
   due_date: string | null;
+  created_at?: string | null;
   task_assignments: Array<{
     id: string;
     user_id: string;
@@ -58,7 +60,10 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
-  const tasks = project.tasks as unknown as ProjectTaskRow[];
+  const tasks = sortTasksForUser(
+    project.tasks as unknown as ProjectTaskRow[],
+    profile.id
+  );
   const activeTasks = tasks.filter((t) => t.status !== "cancelled");
   const completedCount = activeTasks.filter((t) => t.status === "completed").length;
   const progress =

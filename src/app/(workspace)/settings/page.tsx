@@ -8,6 +8,7 @@ import { getNotificationPreferences } from "@/features/notifications";
 import { NotificationPreferencesForm } from "@/features/notifications/components/notification-preferences-form";
 import { getWorkspaceBrandingState } from "@/features/workspace-settings";
 import { WorkspaceBrandingForm } from "@/features/workspace-settings/components/workspace-branding-form";
+import { WorkspaceVisibilityForm } from "@/features/workspace-settings/components/workspace-visibility-form";
 
 export const metadata: Metadata = {
   title: "Pengaturan",
@@ -29,6 +30,15 @@ export default async function SettingsPage() {
         <WorkspaceBrandingForm
           initialBranding={brandingState.branding}
           migrationPending={brandingState.migrationPending}
+        />
+      )}
+      {isHead && (
+        <WorkspaceVisibilityForm
+          initialEnabled={brandingState.branding.allow_cross_team_task_visibility}
+          migrationPending={
+            brandingState.migrationPending ||
+            brandingState.visibilityMigrationPending
+          }
         />
       )}
       {isHead && notifPrefState && (

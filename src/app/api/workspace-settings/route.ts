@@ -11,7 +11,10 @@ export async function GET() {
     return Response.json(
       {
         data: state.branding,
-        meta: { migration_pending: state.migrationPending },
+        meta: {
+          migration_pending: state.migrationPending,
+          visibility_migration_pending: state.visibilityMigrationPending,
+        },
       },
       { status: 200 }
     );
@@ -33,7 +36,7 @@ export async function PATCH(request: Request) {
     return Response.json(
       {
         data,
-        meta: { message: "Identitas workspace berhasil diperbarui." },
+        meta: { message: "Pengaturan workspace berhasil diperbarui." },
       },
       { status: 200 }
     );

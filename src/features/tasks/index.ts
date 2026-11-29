@@ -54,6 +54,13 @@ export {
 } from "./utils/project-label";
 
 export {
+  isTaskAssignedToUser,
+  getTaskPriorityRank,
+  sortTasksForUser,
+  type SortableTaskLike,
+} from "./utils/task-sort";
+
+export {
   listTasks,
   getTaskDetail,
   createTask,

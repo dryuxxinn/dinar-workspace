@@ -4,7 +4,7 @@ import {
 } from "@/lib/permissions/permissions";
 import { mapPostgresError } from "@/lib/errors/app-error";
 import { isTaskOverdue } from "@/lib/utils/format";
-import type { TaskListItem } from "@/features/tasks";
+import { sortTasksForUser, type TaskListItem } from "@/features/tasks";
 import type { ActivityLogWithActor } from "@/features/activity-logs";
 import type { ProfileRow, ProjectRow } from "@/types/database.types";
 
@@ -119,9 +119,10 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
     };
   });
 
-  const upcomingDeadlines = activeScopeTasks
-    .filter((t) => t.status !== "completed")
-    .slice(0, 8);
+  const upcomingDeadlines = sortTasksForUser(
+    activeScopeTasks.filter((t) => t.status !== "completed"),
+    profile.id
+  ).slice(0, 8);
 
   const pendingApprovals = isHeadOfMediaRole(profile.role)
     ? activeScopeTasks.filter((t) => t.status === "in_review").slice(0, 8)

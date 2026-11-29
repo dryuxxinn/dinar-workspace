@@ -35,7 +35,9 @@ import {
   getWorkspaceMonogram,
   isAllowedLogoMimeType,
   updateWorkspaceSettingsSchema,
+  updateWorkspaceVisibilitySchema,
 } from "@/features/workspace-settings/schemas/workspace-settings.schema";
+import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -362,5 +364,83 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
 
     expect(getWorkspaceMonogram("DinarKR")).toBe("DK");
     expect(getWorkspaceMonogram("Dinar Media")).toBe("DM");
+  });
+
+  it("validates workspace cross-team visibility schema and sorts own Urgent tasks strictly above teammates", () => {
+    expect(
+      updateWorkspaceVisibilitySchema.parse({
+        allow_cross_team_task_visibility: true,
+      })
+    ).toEqual({ allow_cross_team_task_visibility: true });
+
+    expect(() =>
+      updateWorkspaceVisibilitySchema.parse({
+        allow_cross_team_task_visibility: "yes",
+      })
+    ).toThrow();
+
+    const ME = "11111111-1111-4111-8111-111111111111";
+    const OTHER = "22222222-2222-4222-8222-222222222222";
+
+    const unsorted = [
+      {
+        id: "other-urgent",
+        priority: "urgent" as const,
+        status: "in_production" as const,
+        due_date: "2026-12-01T10:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: OTHER }],
+      },
+      {
+        id: "own-completed-urgent",
+        priority: "urgent" as const,
+        status: "completed" as const,
+        due_date: "2026-12-01T10:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: ME }],
+      },
+      {
+        id: "own-low",
+        priority: "low" as const,
+        status: "brief" as const,
+        due_date: "2026-12-02T10:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: ME }],
+      },
+      {
+        id: "other-medium",
+        priority: "medium" as const,
+        status: "brief" as const,
+        due_date: "2026-12-01T08:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: OTHER }],
+      },
+      {
+        id: "own-urgent-later",
+        priority: "urgent" as const,
+        status: "in_production" as const,
+        due_date: "2026-12-05T10:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: ME }],
+      },
+      {
+        id: "own-urgent-soon",
+        priority: "urgent" as const,
+        status: "brief" as const,
+        due_date: "2026-12-01T09:00:00Z",
+        created_at: "2026-11-29T10:00:00Z",
+        task_assignments: [{ user_id: ME }],
+      },
+    ];
+
+    const sortedIds = sortTasksForUser(unsorted, ME).map((t) => t.id);
+    expect(sortedIds).toEqual([
+      "own-urgent-soon",
+      "own-urgent-later",
+      "own-low",
+      "own-completed-urgent",
+      "other-urgent",
+      "other-medium",
+    ]);
   });
 });

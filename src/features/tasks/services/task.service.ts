@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/utils/format";
 import { buildPagination, uuidSchema } from "@/lib/validations/common";
 import { recordActivityLog } from "@/features/activity-logs";
 import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
+import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import {
   addResourceSchema,
   assignMembersSchema,
@@ -83,7 +84,7 @@ export interface TaskDetail extends TaskListItem {
 
 export async function listTasks(rawQuery: Record<string, string | undefined>) {
   const query = listTasksQuerySchema.parse(rawQuery);
-  const { supabase } = await requireAuthenticatedContext();
+  const { supabase, userId } = await requireAuthenticatedContext();
 
   let assigneeTaskIds: string[] | null = null;
   if (query.assignee_id) {
@@ -169,7 +170,7 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
   }
 
   return {
-    data: rawTasks,
+    data: sortTasksForUser(rawTasks, userId),
     pagination: buildPagination(query.page, query.limit, count ?? 0),
   };
 }

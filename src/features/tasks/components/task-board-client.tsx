@@ -17,6 +17,10 @@ import {
   isRequestTask,
   REQUEST_PROJECT_OPTION_VALUE,
 } from "@/features/tasks/utils/project-label";
+import {
+  isTaskAssignedToUser,
+  sortTasksForUser,
+} from "@/features/tasks/utils/task-sort";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -43,6 +47,7 @@ interface TaskBoardClientProps {
   creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
   briefTemplates?: BriefTemplateRow[];
   isHeadOfMedia: boolean;
+  currentUserId?: string;
   currentUserName?: string;
   defaultOpenCreate?: boolean;
   defaultProjectId?: string;
@@ -56,6 +61,7 @@ export function TaskBoardClient({
   creatives,
   briefTemplates = [],
   isHeadOfMedia,
+  currentUserId,
   currentUserName,
   defaultOpenCreate = false,
   defaultProjectId = "",
@@ -133,30 +139,38 @@ export function TaskBoardClient({
     setPriority(tpl.default_priority);
   }
 
-  const filtered = tasks.filter((task) => {
-    const q = search.trim().toLowerCase();
-    const projectLabel = formatTaskProjectLabel(
-      task.project?.name,
-      task.custom_project_label
-    ).toLowerCase();
-    const matchSearch =
-      !q ||
-      task.title.toLowerCase().includes(q) ||
-      projectLabel.includes(q) ||
-      (task.latest_draft?.label.toLowerCase().includes(q) ?? false) ||
-      task.task_assignments.some((a) =>
-        a.profile?.full_name.toLowerCase().includes(q)
-      );
-    const matchProject =
-      projectFilter === "all" ||
-      (projectFilter === REQUEST_PROJECT_OPTION_VALUE
-        ? isRequestTask(task)
-        : task.project_id === projectFilter);
-    const matchStatus = statusFilter === "all" || task.status === statusFilter;
-    const matchPriority =
-      priorityFilter === "all" || task.priority === priorityFilter;
-    return matchSearch && matchProject && matchStatus && matchPriority;
-  });
+  const filtered = sortTasksForUser(
+    tasks.filter((task) => {
+      const q = search.trim().toLowerCase();
+      const projectLabel = formatTaskProjectLabel(
+        task.project?.name,
+        task.custom_project_label
+      ).toLowerCase();
+      const matchSearch =
+        !q ||
+        task.title.toLowerCase().includes(q) ||
+        projectLabel.includes(q) ||
+        (task.latest_draft?.label.toLowerCase().includes(q) ?? false) ||
+        task.task_assignments.some((a) =>
+          a.profile?.full_name.toLowerCase().includes(q)
+        );
+      const matchProject =
+        projectFilter === "all" ||
+        (projectFilter === REQUEST_PROJECT_OPTION_VALUE
+          ? isRequestTask(task)
+          : task.project_id === projectFilter);
+      const matchStatus = statusFilter === "all" || task.status === statusFilter;
+      const matchPriority =
+        priorityFilter === "all" || task.priority === priorityFilter;
+      return matchSearch && matchProject && matchStatus && matchPriority;
+    }),
+    currentUserId
+  );
+
+  const hasTeammateTasks =
+    !isHeadOfMedia &&
+    Boolean(currentUserId) &&
+    tasks.some((task) => !isTaskAssignedToUser(task, currentUserId));
 
   const activeFilterCount =
     (projectFilter !== "all" ? 1 : 0) +
@@ -505,6 +519,7 @@ export function TaskBoardClient({
                   task.project?.name,
                   task.custom_project_label
                 );
+                const isOwnTask = isTaskAssignedToUser(task, currentUserId);
 
                 return (
                   <tr key={task.id}>
@@ -515,13 +530,24 @@ export function TaskBoardClient({
                       >
                         {task.title}
                       </Link>
-                      <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
                         {isRequestTask(task) ? (
                           <span className="inline-flex items-center rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--brand-khaki)]">
                             {projectLabel}
                           </span>
                         ) : (
                           <span>{projectLabel}</span>
+                        )}
+                        {hasTeammateTasks && (
+                          <span
+                            className={`inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${
+                              isOwnTask
+                                ? "bg-[var(--brand-primary)]/15 text-[var(--brand-primary)]"
+                                : "border border-[var(--border-default)] text-[var(--text-muted)]"
+                            }`}
+                          >
+                            {isOwnTask ? "Tugas Anda" : "Tim lain"}
+                          </span>
                         )}
                       </div>
                     </th>

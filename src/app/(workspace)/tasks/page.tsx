@@ -47,6 +47,7 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
       creatives={creativesRes.data ?? []}
       briefTemplates={templatesRes.data}
       isHeadOfMedia={isHead}
+      currentUserId={profile.id}
       currentUserName={profile.full_name}
       defaultOpenCreate={params.new === "1"}
       defaultProjectId={params.project_id ?? ""}

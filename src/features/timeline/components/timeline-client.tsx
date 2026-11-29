@@ -22,6 +22,7 @@ import {
   isRequestTask,
   REQUEST_PROJECT_OPTION_VALUE,
 } from "@/features/tasks/utils/project-label";
+import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
 import {
@@ -42,6 +43,7 @@ interface TimelineClientProps {
   projects: Pick<ProjectRow, "id" | "name" | "status">[];
   initialDependencies: TaskDependencyRow[];
   isHeadOfMedia: boolean;
+  currentUserId?: string;
   migrationPending: boolean;
   initialView?: ViewMode;
 }
@@ -85,6 +87,7 @@ export function TimelineClient({
   projects,
   initialDependencies,
   isHeadOfMedia,
+  currentUserId,
   migrationPending,
   initialView = "phases",
 }: TimelineClientProps) {
@@ -113,6 +116,7 @@ export function TimelineClient({
   const [statusFilter, setStatusFilter] = useState("all");
   const [priorityFilter, setPriorityFilter] = useState("all");
   const [onlyAtRisk, setOnlyAtRisk] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const todayMs = useMemo(() => startOfDayUtc(new Date()), []);
   const [windowStartMs, setWindowStartMs] = useState<number>(
@@ -175,7 +179,7 @@ export function TimelineClient({
 
   const filteredTasks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return tasks.filter((task) => {
+    const matched = tasks.filter((task) => {
       if (q) {
         const matchTitle = task.title.toLowerCase().includes(q);
         const matchProject = formatTaskProjectLabel(
@@ -216,6 +220,7 @@ export function TimelineClient({
       }
       return true;
     });
+    return sortTasksForUser(matched, currentUserId);
   }, [
     tasks,
     searchQuery,
@@ -225,7 +230,15 @@ export function TimelineClient({
     priorityFilter,
     onlyAtRisk,
     blockersByTask,
+    currentUserId,
   ]);
+
+  const activeFilterCount =
+    (projectFilter !== "all" ? 1 : 0) +
+    (picFilter !== "all" ? 1 : 0) +
+    (statusFilter !== "all" ? 1 : 0) +
+    (priorityFilter !== "all" ? 1 : 0) +
+    (onlyAtRisk ? 1 : 0);
 
   function resetFilters() {
     setSearchQuery("");
@@ -611,141 +624,182 @@ export function TimelineClient({
           )}
         </div>
 
-        {/* Multi-criteria Filter Bar (inspired by reference) */}
-        <div className="grid gap-3 border-t border-[var(--border-default)] pt-3 sm:grid-cols-2 lg:grid-cols-12">
-          <div className="lg:col-span-3">
-            <label
-              htmlFor={searchInputId}
-              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-            >
-              Cari tugas atau PIC
-            </label>
-            <input
-              id={searchInputId}
-              type="search"
-              placeholder="Cari judul, proyek, atau PIC..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="field-control min-h-11"
-            />
+        {/* Compact 1-bar search + collapsible Filter options (unified with Tasks Board) */}
+        <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <label htmlFor={searchInputId} className="visually-hidden">
+                Cari tugas
+              </label>
+              <input
+                id={searchInputId}
+                type="search"
+                enterKeyHint="search"
+                placeholder="Cari tugas, proyek, asal request, atau PIC..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="field-control min-h-11"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-expanded={filterOpen}
+                onClick={() => setFilterOpen((prev) => !prev)}
+                className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-4 text-xs font-bold transition-colors ${
+                  filterOpen || activeFilterCount > 0
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
+                    : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                }`}
+              >
+                <span>Filter</span>
+                {activeFilterCount > 0 && (
+                  <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+
+              {(activeFilterCount > 0 || searchQuery.trim().length > 0) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  Reset
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="lg:col-span-2">
-            <label
-              htmlFor={projectFilterId}
-              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-            >
-              Proyek
-            </label>
-            <select
-              id={projectFilterId}
-              value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              className="field-control min-h-11"
-            >
-              <option value="all">Semua proyek</option>
-              <option value={REQUEST_PROJECT_OPTION_VALUE}>
-                Request (di luar proyek)
-              </option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {filterOpen && (
+            <div className="space-y-3 border-t border-[var(--border-default)] pt-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label
+                    htmlFor={projectFilterId}
+                    className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+                  >
+                    Proyek
+                  </label>
+                  <select
+                    id={projectFilterId}
+                    value={projectFilter}
+                    onChange={(e) => setProjectFilter(e.target.value)}
+                    className="field-control min-h-11"
+                  >
+                    <option value="all">Semua proyek</option>
+                    <option value={REQUEST_PROJECT_OPTION_VALUE}>
+                      Request (di luar proyek)
+                    </option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-          <div className="lg:col-span-2">
-            <label
-              htmlFor={picFilterId}
-              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-            >
-              PIC
-            </label>
-            <select
-              id={picFilterId}
-              value={picFilter}
-              onChange={(e) => setPicFilter(e.target.value)}
-              className="field-control min-h-11"
-            >
-              <option value="all">Semua PIC</option>
-              <option value="unassigned">Belum ditentukan</option>
-              {picOptions.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.full_name}
-                </option>
-              ))}
-            </select>
-          </div>
+                <div>
+                  <label
+                    htmlFor={picFilterId}
+                    className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+                  >
+                    PIC
+                  </label>
+                  <select
+                    id={picFilterId}
+                    value={picFilter}
+                    onChange={(e) => setPicFilter(e.target.value)}
+                    className="field-control min-h-11"
+                  >
+                    <option value="all">Semua PIC</option>
+                    <option value="unassigned">Belum ditentukan</option>
+                    {picOptions.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.full_name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-          <div className="lg:col-span-2">
-            <label
-              htmlFor={statusFilterId}
-              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-            >
-              Status
-            </label>
-            <select
-              id={statusFilterId}
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="field-control min-h-11"
-            >
-              <option value="all">Semua status</option>
-              {TASK_STATUSES.filter((s) => s !== "cancelled").map((s) => (
-                <option key={s} value={s}>
-                  {TASK_STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
-          </div>
+                <div>
+                  <label
+                    htmlFor={statusFilterId}
+                    className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+                  >
+                    Status
+                  </label>
+                  <select
+                    id={statusFilterId}
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value)}
+                    className="field-control min-h-11"
+                  >
+                    <option value="all">Semua status</option>
+                    {TASK_STATUSES.filter((s) => s !== "cancelled").map((s) => (
+                      <option key={s} value={s}>
+                        {TASK_STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-          <div className="lg:col-span-2">
-            <label
-              htmlFor={priorityFilterId}
-              className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
-            >
-              Prioritas
-            </label>
-            <select
-              id={priorityFilterId}
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="field-control min-h-11"
-            >
-              <option value="all">Semua prioritas</option>
-              {TASK_PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {TASK_PRIORITY_LABELS[p]}
-                </option>
-              ))}
-            </select>
-          </div>
+                <div>
+                  <label
+                    htmlFor={priorityFilterId}
+                    className="mb-1 block text-xs font-semibold text-[var(--text-muted)]"
+                  >
+                    Prioritas
+                  </label>
+                  <select
+                    id={priorityFilterId}
+                    value={priorityFilter}
+                    onChange={(e) => setPriorityFilter(e.target.value)}
+                    className="field-control min-h-11"
+                  >
+                    <option value="all">Semua prioritas</option>
+                    {TASK_PRIORITIES.map((p) => (
+                      <option key={p} value={p}>
+                        {TASK_PRIORITY_LABELS[p]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          <div className="flex items-end lg:col-span-1">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-            >
-              Reset
-            </button>
-          </div>
-        </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={onlyAtRisk}
+                    onChange={(e) => setOnlyAtRisk(e.target.checked)}
+                    className="h-4 w-4 cursor-pointer"
+                  />
+                  <span>Hanya tampilkan tugas terhambat / terlambat</span>
+                </label>
+                <span className="text-xs text-[var(--text-muted)]">
+                  Menampilkan{" "}
+                  <strong className="text-[var(--text-primary)]">
+                    {filteredTasks.length}
+                  </strong>{" "}
+                  dari {tasks.length} tugas aktif
+                </span>
+              </div>
+            </div>
+          )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-            <input
-              type="checkbox"
-              checked={onlyAtRisk}
-              onChange={(e) => setOnlyAtRisk(e.target.checked)}
-              className="h-4 w-4 cursor-pointer"
-            />
-            <span>Hanya tampilkan tugas terhambat / terlambat</span>
-          </label>
-          <span className="text-xs text-[var(--text-muted)]">
-            Menampilkan <strong className="text-[var(--text-primary)]">{filteredTasks.length}</strong> dari {tasks.length} tugas aktif
-          </span>
+          {!filterOpen &&
+            (activeFilterCount > 0 || searchQuery.trim().length > 0) && (
+              <p className="text-xs text-[var(--text-muted)]">
+                Menampilkan{" "}
+                <strong className="text-[var(--text-primary)]">
+                  {filteredTasks.length}
+                </strong>{" "}
+                dari {tasks.length} tugas aktif
+              </p>
+            )}
         </div>
       </div>
 

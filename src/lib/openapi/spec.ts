@@ -262,25 +262,29 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/workspace-settings": {
         get: {
           tags: ["Dashboard & Profile"],
-          summary: "Ambil identitas & branding workspace (nama, subjudul, tagline, URL logo)",
-          description: "Akses: Publik/Authenticated.",
-          responses: standardResponses("200", "Pengaturan branding workspace."),
+          summary: "Ambil identitas & pengaturan visibilitas workspace",
+          description: "Akses: Publik/Authenticated. Mengembalikan nama, subjudul, tagline, label tim, URL logo, serta status allow_cross_team_task_visibility.",
+          responses: standardResponses("200", "Pengaturan workspace."),
         },
         patch: {
           tags: ["Dashboard & Profile"],
-          summary: "Ubah nama workspace, subjudul, tagline, dan label tim",
-          description: "Akses: Head of Media. Rate-limited.",
+          summary: "Ubah identitas workspace dan/atau aturan visibilitas lintas tim",
+          description: "Akses: Head of Media. Dapat mengirim seluruh field identitas workspace, atau cukup { allow_cross_team_task_visibility: true/false } untuk mengatur visibilitas tugas, proyek, dan campaign antar-anggota. Rate-limited.",
           requestBody: jsonBody({
             type: "object",
-            required: ["workspace_name", "workspace_subtitle", "tagline", "team_hub_label"],
             properties: {
               workspace_name: { type: "string", example: "DinarKR" },
               workspace_subtitle: { type: "string", example: "Media Workspace" },
               tagline: { type: "string", example: "One Heart Greater Impact" },
               team_hub_label: { type: "string", example: "Media" },
+              allow_cross_team_task_visibility: {
+                type: "boolean",
+                example: true,
+                description: "Jika true, seluruh anggota aktif dapat melihat semua tugas, proyek, dan campaign rekan tim dalam mode hanya lihat (read-only).",
+              },
             },
           }),
-          responses: standardResponses("200", "Identitas workspace diperbarui."),
+          responses: standardResponses("200", "Pengaturan workspace diperbarui."),
         },
       },
       "/api/workspace-settings/logo": {

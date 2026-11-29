@@ -18,6 +18,7 @@ export interface WorkspaceBranding {
   tagline: string;
   team_hub_label: string;
   logo_url: string | null;
+  allow_cross_team_task_visibility: boolean;
 }
 
 export const DEFAULT_WORKSPACE_BRANDING: WorkspaceBranding = {
@@ -26,6 +27,7 @@ export const DEFAULT_WORKSPACE_BRANDING: WorkspaceBranding = {
   tagline: "One Heart Greater Impact",
   team_hub_label: "Media",
   logo_url: null,
+  allow_cross_team_task_visibility: false,
 };
 
 export const updateWorkspaceSettingsSchema = z.object({
@@ -49,10 +51,20 @@ export const updateWorkspaceSettingsSchema = z.object({
     .trim()
     .min(2, "Label tim minimal 2 karakter.")
     .max(80, "Label tim maksimal 80 karakter."),
+  allow_cross_team_task_visibility: z.boolean().optional(),
 });
+
+export const updateWorkspaceVisibilitySchema = z
+  .object({
+    allow_cross_team_task_visibility: z.boolean(),
+  })
+  .strict();
 
 export type UpdateWorkspaceSettingsInput = z.infer<
   typeof updateWorkspaceSettingsSchema
+>;
+export type UpdateWorkspaceVisibilityInput = z.infer<
+  typeof updateWorkspaceVisibilitySchema
 >;
 
 export function isAllowedLogoMimeType(mimeType: string): boolean {

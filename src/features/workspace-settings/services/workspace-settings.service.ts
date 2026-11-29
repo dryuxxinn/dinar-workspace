@@ -17,6 +17,7 @@ import {
   isAllowedLogoMimeType,
   MAX_LOGO_BYTES,
   updateWorkspaceSettingsSchema,
+  updateWorkspaceVisibilitySchema,
   WORKSPACE_BRANDING_BUCKET,
   type WorkspaceBranding,
 } from "@/features/workspace-settings/schemas/workspace-settings.schema";
@@ -24,6 +25,17 @@ import {
 export interface WorkspaceBrandingState {
   branding: WorkspaceBranding;
   migrationPending: boolean;
+  visibilityMigrationPending: boolean;
+}
+
+function isMissingVisibilityColumnError(
+  error: { code?: string; message?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  return Boolean(
+    error.message?.toLowerCase().includes("allow_cross_team_task_visibility")
+  );
 }
 
 function getEnvFallbackLogoUrl(): string | null {
@@ -40,7 +52,11 @@ export const getWorkspaceBrandingState = createRequestCache(
     };
 
     if (!isSupabaseConfigured()) {
-      return { branding: fallback, migrationPending: false };
+      return {
+        branding: fallback,
+        migrationPending: false,
+        visibilityMigrationPending: false,
+      };
     }
 
     try {
@@ -48,20 +64,72 @@ export const getWorkspaceBrandingState = createRequestCache(
       const { data, error } = await supabase
         .from("workspace_settings")
         .select(
-          "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url"
+          "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url, allow_cross_team_task_visibility"
         )
         .eq("id", "default")
         .maybeSingle();
 
       if (error) {
         if (isMissingRelationError(error)) {
-          return { branding: fallback, migrationPending: true };
+          return {
+            branding: fallback,
+            migrationPending: true,
+            visibilityMigrationPending: true,
+          };
         }
-        return { branding: fallback, migrationPending: false };
+
+        // Graceful fallback when migration 0016 is present but 0020 column is not yet applied
+        if (isMissingVisibilityColumnError(error)) {
+          const legacyRes = await supabase
+            .from("workspace_settings")
+            .select(
+              "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url"
+            )
+            .eq("id", "default")
+            .maybeSingle();
+
+          if (legacyRes.data) {
+            return {
+              branding: {
+                workspace_name:
+                  legacyRes.data.workspace_name ||
+                  DEFAULT_WORKSPACE_BRANDING.workspace_name,
+                workspace_subtitle:
+                  legacyRes.data.workspace_subtitle ||
+                  DEFAULT_WORKSPACE_BRANDING.workspace_subtitle,
+                tagline:
+                  legacyRes.data.tagline || DEFAULT_WORKSPACE_BRANDING.tagline,
+                team_hub_label:
+                  legacyRes.data.team_hub_label ||
+                  DEFAULT_WORKSPACE_BRANDING.team_hub_label,
+                logo_url: legacyRes.data.logo_url ?? envLogo,
+                allow_cross_team_task_visibility: false,
+              },
+              migrationPending: false,
+              visibilityMigrationPending: true,
+            };
+          }
+
+          return {
+            branding: fallback,
+            migrationPending: false,
+            visibilityMigrationPending: true,
+          };
+        }
+
+        return {
+          branding: fallback,
+          migrationPending: false,
+          visibilityMigrationPending: false,
+        };
       }
 
       if (!data) {
-        return { branding: fallback, migrationPending: false };
+        return {
+          branding: fallback,
+          migrationPending: false,
+          visibilityMigrationPending: false,
+        };
       }
 
       return {
@@ -75,11 +143,19 @@ export const getWorkspaceBrandingState = createRequestCache(
           team_hub_label:
             data.team_hub_label || DEFAULT_WORKSPACE_BRANDING.team_hub_label,
           logo_url: data.logo_url ?? envLogo,
+          allow_cross_team_task_visibility: Boolean(
+            data.allow_cross_team_task_visibility
+          ),
         },
         migrationPending: false,
+        visibilityMigrationPending: false,
       };
     } catch {
-      return { branding: fallback, migrationPending: false };
+      return {
+        branding: fallback,
+        migrationPending: false,
+        visibilityMigrationPending: false,
+      };
     }
   }
 );
@@ -95,23 +171,99 @@ export async function updateWorkspaceBranding(
   const { supabase, userId, profile } = await requireAuthenticatedContext();
   assertHeadOfMedia(profile);
 
+  // Support visibility-only updates cleanly on PATCH /api/workspace-settings
+  const visibilityOnly = updateWorkspaceVisibilitySchema.safeParse(rawInput);
+  if (visibilityOnly.success) {
+    const current = await getWorkspaceBrandingState();
+    const { data, error } = await supabase
+      .from("workspace_settings")
+      .upsert(
+        {
+          id: "default",
+          workspace_name: current.branding.workspace_name,
+          workspace_subtitle: current.branding.workspace_subtitle,
+          tagline: current.branding.tagline,
+          team_hub_label: current.branding.team_hub_label,
+          allow_cross_team_task_visibility:
+            visibilityOnly.data.allow_cross_team_task_visibility,
+          updated_by: userId,
+        },
+        { onConflict: "id" }
+      )
+      .select(
+        "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url, allow_cross_team_task_visibility"
+      )
+      .single();
+
+    if (error) {
+      if (isMissingRelationError(error) || isMissingVisibilityColumnError(error)) {
+        throw new AppError(
+          "SERVICE_UNAVAILABLE",
+          "Kolom visibilitas lintas tim belum tersedia di database. Jalankan migrasi SQL 0020 di Supabase terlebih dahulu.",
+          503
+        );
+      }
+      throw mapPostgresError(error);
+    }
+
+    if (!data) {
+      throw new AppError(
+        "DATABASE_ERROR",
+        "Gagal menyimpan aturan visibilitas workspace.",
+        500
+      );
+    }
+
+    await recordActivityLog({
+      supabase,
+      entityType: "workspace_settings",
+      entityId: userId,
+      action: "workspace_visibility_updated",
+      details: {
+        allow_cross_team_task_visibility: data.allow_cross_team_task_visibility,
+      },
+    });
+
+    return {
+      workspace_name: data.workspace_name,
+      workspace_subtitle: data.workspace_subtitle,
+      tagline: data.tagline,
+      team_hub_label: data.team_hub_label,
+      logo_url: data.logo_url,
+      allow_cross_team_task_visibility: Boolean(
+        data.allow_cross_team_task_visibility
+      ),
+    };
+  }
+
   const input = updateWorkspaceSettingsSchema.parse(rawInput);
+  const patchPayload: {
+    id: string;
+    workspace_name: string;
+    workspace_subtitle: string;
+    tagline: string;
+    team_hub_label: string;
+    allow_cross_team_task_visibility?: boolean;
+    updated_by: string;
+  } = {
+    id: "default",
+    workspace_name: input.workspace_name,
+    workspace_subtitle: input.workspace_subtitle,
+    tagline: input.tagline,
+    team_hub_label: input.team_hub_label,
+    updated_by: userId,
+  };
+
+  if (input.allow_cross_team_task_visibility !== undefined) {
+    patchPayload.allow_cross_team_task_visibility =
+      input.allow_cross_team_task_visibility;
+  }
 
   const { data, error } = await supabase
     .from("workspace_settings")
-    .upsert(
-      {
-        id: "default",
-        workspace_name: input.workspace_name,
-        workspace_subtitle: input.workspace_subtitle,
-        tagline: input.tagline,
-        team_hub_label: input.team_hub_label,
-        updated_by: userId,
-      },
-      { onConflict: "id" }
-    )
+    .upsert(patchPayload, { onConflict: "id" })
     .select(
-      "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url"
+      "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url, allow_cross_team_task_visibility"
     )
     .single();
 
@@ -122,6 +274,55 @@ export async function updateWorkspaceBranding(
         "Tabel workspace_settings belum tersedia. Jalankan migrasi SQL 0016 di Supabase terlebih dahulu.",
         503
       );
+    }
+    if (isMissingVisibilityColumnError(error)) {
+      const legacyUpsert = await supabase
+        .from("workspace_settings")
+        .upsert(
+          {
+            id: "default",
+            workspace_name: input.workspace_name,
+            workspace_subtitle: input.workspace_subtitle,
+            tagline: input.tagline,
+            team_hub_label: input.team_hub_label,
+            updated_by: userId,
+          },
+          { onConflict: "id" }
+        )
+        .select(
+          "workspace_name, workspace_subtitle, tagline, team_hub_label, logo_url"
+        )
+        .single();
+
+      if (legacyUpsert.error || !legacyUpsert.data) {
+        throw legacyUpsert.error
+          ? mapPostgresError(legacyUpsert.error)
+          : new AppError(
+              "DATABASE_ERROR",
+              "Gagal menyimpan pengaturan identitas workspace.",
+              500
+            );
+      }
+
+      await recordActivityLog({
+        supabase,
+        entityType: "workspace_settings",
+        entityId: userId,
+        action: "workspace_branding_updated",
+        details: {
+          workspace_name: legacyUpsert.data.workspace_name,
+          tagline: legacyUpsert.data.tagline,
+        },
+      });
+
+      return {
+        workspace_name: legacyUpsert.data.workspace_name,
+        workspace_subtitle: legacyUpsert.data.workspace_subtitle,
+        tagline: legacyUpsert.data.tagline,
+        team_hub_label: legacyUpsert.data.team_hub_label,
+        logo_url: legacyUpsert.data.logo_url,
+        allow_cross_team_task_visibility: false,
+      };
     }
     throw mapPostgresError(error);
   }
@@ -151,6 +352,9 @@ export async function updateWorkspaceBranding(
     tagline: data.tagline,
     team_hub_label: data.team_hub_label,
     logo_url: data.logo_url,
+    allow_cross_team_task_visibility: Boolean(
+      data.allow_cross_team_task_visibility
+    ),
   };
 }
 
@@ -272,6 +476,9 @@ export async function uploadWorkspaceLogo(file: File): Promise<WorkspaceBranding
     tagline: updated.tagline,
     team_hub_label: updated.team_hub_label,
     logo_url: updated.logo_url,
+    allow_cross_team_task_visibility: Boolean(
+      currentRow?.allow_cross_team_task_visibility
+    ),
   };
 }
 
@@ -347,5 +554,8 @@ export async function removeWorkspaceLogo(): Promise<WorkspaceBranding> {
     tagline: updated.tagline,
     team_hub_label: updated.team_hub_label,
     logo_url: updated.logo_url,
+    allow_cross_team_task_visibility: Boolean(
+      currentRow?.allow_cross_team_task_visibility
+    ),
   };
 }

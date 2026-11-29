@@ -25,6 +25,7 @@ interface TaskCollaborationPanelsProps {
   migrationPending: boolean;
   currentUserId: string;
   isHeadOfMedia: boolean;
+  canComment?: boolean;
   onChanged: () => Promise<void>;
 }
 
@@ -34,6 +35,7 @@ export function TaskCollaborationPanels({
   migrationPending,
   currentUserId,
   isHeadOfMedia,
+  canComment = true,
   onChanged,
 }: TaskCollaborationPanelsProps) {
   const commentInputId = useId();
@@ -215,7 +217,9 @@ export function TaskCollaborationPanels({
 
         {comments.length === 0 ? (
           <p className="mt-3 text-sm text-[var(--text-muted)]">
-            Belum ada diskusi pada tugas ini. Gunakan kolom komentar untuk koordinasi cepat dengan tim.
+            {canComment
+              ? "Belum ada diskusi pada tugas ini. Gunakan kolom komentar untuk koordinasi cepat dengan tim."
+              : "Belum ada diskusi pada tugas ini."}
           </p>
         ) : (
           <ol className="mt-4 space-y-3">
@@ -267,36 +271,42 @@ export function TaskCollaborationPanels({
           </ol>
         )}
 
-        <form
-          onSubmit={handlePostComment}
-          className="mt-4 space-y-2 border-t border-[var(--border-default)] pt-4"
-        >
-          <label
-            htmlFor={commentInputId}
-            className="block text-xs font-semibold text-[var(--text-primary)]"
+        {canComment ? (
+          <form
+            onSubmit={handlePostComment}
+            className="mt-4 space-y-2 border-t border-[var(--border-default)] pt-4"
           >
-            Tulis komentar baru
-          </label>
-          <textarea
-            id={commentInputId}
-            rows={3}
-            maxLength={4000}
-            disabled={migrationPending || postingComment}
-            placeholder="Tulis catatan koordinasi, pertanyaan brief, atau pembaruan progres..."
-            value={commentBody}
-            onChange={(e) => setCommentBody(e.target.value)}
-            className="field-control"
-          />
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={migrationPending || postingComment || !commentBody.trim()}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+            <label
+              htmlFor={commentInputId}
+              className="block text-xs font-semibold text-[var(--text-primary)]"
             >
-              {postingComment ? "Mengirim..." : "Kirim komentar"}
-            </button>
-          </div>
-        </form>
+              Tulis komentar baru
+            </label>
+            <textarea
+              id={commentInputId}
+              rows={3}
+              maxLength={4000}
+              disabled={migrationPending || postingComment}
+              placeholder="Tulis catatan koordinasi, pertanyaan brief, atau pembaruan progres..."
+              value={commentBody}
+              onChange={(e) => setCommentBody(e.target.value)}
+              className="field-control"
+            />
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={migrationPending || postingComment || !commentBody.trim()}
+                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {postingComment ? "Mengirim..." : "Kirim komentar"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <p className="mt-4 border-t border-[var(--border-default)] pt-3 text-xs text-[var(--text-muted)]">
+            Mode hanya lihat: hanya PIC yang ditugaskan dan Head of Media yang dapat menulis komentar pada tugas ini.
+          </p>
+        )}
       </section>
     </>
   );

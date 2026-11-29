@@ -711,6 +711,7 @@ export type Database = {
           team_hub_label: string;
           logo_url: string | null;
           logo_path: string | null;
+          allow_cross_team_task_visibility: boolean;
           updated_by: string | null;
           updated_at: string;
         };
@@ -722,6 +723,7 @@ export type Database = {
           team_hub_label?: string;
           logo_url?: string | null;
           logo_path?: string | null;
+          allow_cross_team_task_visibility?: boolean;
           updated_by?: string | null;
           updated_at?: string;
         };
@@ -733,6 +735,7 @@ export type Database = {
           team_hub_label?: string;
           logo_url?: string | null;
           logo_path?: string | null;
+          allow_cross_team_task_visibility?: boolean;
           updated_by?: string | null;
           updated_at?: string;
         };
