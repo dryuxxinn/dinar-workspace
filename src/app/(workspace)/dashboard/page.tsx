@@ -26,55 +26,39 @@ export default async function DashboardPage() {
   const isHead = isHeadOfMediaRole(data.profile.role);
 
   return (
-    <div className="space-y-7">
-      {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
-            {branding.workspace_name} / Creative Operations
-          </p>
-          <h1 className="font-display mt-1 text-3xl font-semibold tracking-wide text-[var(--text-primary)] uppercase sm:text-4xl">
-            Karya terarah. Tim selaras.
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            {isHead
-              ? "Pantau progres proyek, antrean QC, load kerja tim, dan deadline dalam satu pandangan."
-              : "Ringkasan tugas yang ditugaskan kepada Anda beserta tenggat waktu dan status QC terbaru."}
-          </p>
-        </div>
-
-        <Link
-          href={isHead ? "/tasks?new=1" : "/tasks"}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)]"
-        >
-          <WorkspaceIcon name={isHead ? "plus" : "tasks"} size={16} />
-          <span>{isHead ? "Tambah tugas" : "Buka tugas produksi"}</span>
-        </Link>
-      </div>
-
-      {/* Editorial brand hero banner */}
+    <div className="space-y-6">
+      {/* Unified editorial brand hero banner */}
       <section className="grid gap-6 rounded-[11px] bg-[var(--hero-bg)] p-6 text-[var(--hero-ink)] sm:p-8 lg:grid-cols-12 lg:items-center">
         <div className="lg:col-span-7">
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--brand-gold)] uppercase">
             {branding.workspace_name} · {branding.workspace_subtitle}
           </p>
-          <h2 className="font-display mt-2 text-3xl leading-[1.08] font-semibold tracking-wide uppercase sm:text-4xl">
+          <h1 className="font-display mt-2 text-3xl leading-[1.08] font-semibold tracking-wide uppercase sm:text-4xl">
             Dari ide pertama, hingga karya terakhir.
-          </h2>
-          <p className="mt-3 max-w-md text-sm text-[var(--hero-muted)]">
-            Alur terstruktur dari brief hingga konfirmasi publikasi untuk seluruh operasional kreatif.
+          </h1>
+          <p className="mt-3 max-w-lg text-sm text-[var(--hero-muted)]">
+            {isHead
+              ? "Pantau progres proyek, antrean QC, load kerja tim, dan deadline dari brief hingga konfirmasi publikasi."
+              : "Alur terstruktur dari brief hingga konfirmasi publikasi beserta tenggat waktu dan status QC terbaru."}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Link
+              href="/tasks?new=1"
+              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-gold)] px-4 text-sm font-bold text-[#14282f] transition-opacity hover:opacity-90"
+            >
+              <WorkspaceIcon name="plus" size={16} />
+              <span>Tambah tugas</span>
+            </Link>
+            <Link
               href="/tasks"
-              className="inline-flex h-11 items-center justify-center rounded-[6px] bg-[var(--brand-gold)] px-4 text-sm font-bold text-[#14282f] transition-opacity hover:opacity-90"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-white/25 px-4 text-sm font-semibold text-[var(--hero-ink)] transition-colors hover:bg-white/10"
             >
               Buka tugas produksi
             </Link>
             {isHead && (
               <Link
                 href="/approvals"
-                className="inline-flex h-11 items-center justify-center rounded-[6px] border border-white/25 px-4 text-sm font-semibold text-[var(--hero-ink)] hover:bg-white/10"
+                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-white/25 px-4 text-sm font-semibold text-[var(--hero-ink)] transition-colors hover:bg-white/10"
               >
                 Antrean QC ({data.summary.in_review})
               </Link>
