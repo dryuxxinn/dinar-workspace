@@ -95,6 +95,14 @@ export function WorkspaceIcon({
           <line x1="4.5" y1="14.5" x2="13.5" y2="14.5" />
         </svg>
       );
+    case "assets":
+      return (
+        <svg {...props}>
+          <rect x="2.5" y="3.5" width="15" height="4.5" />
+          <path d="M3.5 8v8.5h13V8" />
+          <line x1="8" y1="11.5" x2="12" y2="11.5" />
+        </svg>
+      );
     case "templates":
       return (
         <svg {...props}>

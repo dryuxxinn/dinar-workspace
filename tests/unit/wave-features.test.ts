@@ -39,6 +39,11 @@ import {
 } from "@/features/workspace-settings/schemas/workspace-settings.schema";
 import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import {
+  ASSET_CATEGORIES,
+  createWorkspaceAssetSchema,
+  updateWorkspaceAssetSchema,
+} from "@/features/assets/schemas/asset.schema";
+import {
   createTaskCommentSchema,
   formatFileSize,
   isAllowedUploadMimeType,
@@ -306,11 +311,13 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
 
     const paths = Object.keys(spec.paths);
-    expect(paths.length).toBe(46);
+    expect(paths.length).toBe(48);
     expect(paths).toContain("/api/dashboard");
     expect(paths).toContain("/api/profile/avatar");
     expect(paths).toContain("/api/workspace-settings");
     expect(paths).toContain("/api/workspace-settings/logo");
+    expect(paths).toContain("/api/assets");
+    expect(paths).toContain("/api/assets/{assetId}");
     expect(paths).toContain("/api/tasks");
     expect(paths).toContain("/api/tasks/{taskId}/approve");
     expect(paths).toContain("/api/tasks/{taskId}/comments");
@@ -320,6 +327,7 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(paths).toContain("/api/notifications/preferences");
     expect(paths).toContain("/api/notifications/test-email");
     expect(paths).toContain("/api/cron/deadline-reminders");
+    expect(spec.components.schemas.UserRole.enum).toContain("marketing");
     expect(spec.paths["/api/notifications/preferences"].get.description).toContain(
       "Head of Media"
     );
@@ -442,5 +450,34 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
       "other-urgent",
       "other-medium",
     ]);
+  });
+
+  it("validates workspace Drive asset creation & update schemas safely", () => {
+    expect(ASSET_CATEGORIES).toContain("Brand & Logo");
+    expect(ASSET_CATEGORIES).toContain("Hasil Final");
+
+    const valid = createWorkspaceAssetSchema.parse({
+      title: "  Brand Kit Resmi 2026  ",
+      category: "Brand & Logo",
+      drive_url: "https://drive.google.com/drive/folders/abc123",
+      description: "  Logo PNG & SVG  ",
+      project_id: null,
+    });
+    expect(valid.title).toBe("Brand Kit Resmi 2026");
+    expect(valid.description).toBe("Logo PNG & SVG");
+
+    expect(
+      createWorkspaceAssetSchema.safeParse({
+        title: "Unsafe Link",
+        drive_url: "javascript:alert(1)",
+      }).success
+    ).toBe(false);
+
+    expect(updateWorkspaceAssetSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateWorkspaceAssetSchema.safeParse({
+        title: "Folder Footage Event (Rev 2)",
+      }).success
+    ).toBe(true);
   });
 });

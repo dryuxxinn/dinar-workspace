@@ -1,4 +1,5 @@
 import {
+  assertCanWriteWorkspace,
   assertHeadOfMedia,
   isHeadOfMediaRole,
   requireAuthenticatedContext,
@@ -257,6 +258,7 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail> {
 export async function createTask(rawInput: unknown): Promise<TaskRow> {
   const input = createTaskSchema.parse(rawInput);
   const { supabase, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
   const isHead = isHeadOfMediaRole(profile.role);
 
   const projectId = input.project_id ?? null;
@@ -733,7 +735,8 @@ export async function createChecklistItem(
 ): Promise<TaskChecklistRow> {
   const id = uuidSchema.parse(taskId);
   const input = createChecklistSchema.parse(rawInput);
-  const { supabase } = await requireAuthenticatedContext();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
 
   const { data, error } = await supabase
     .from("task_checklists")
@@ -758,7 +761,8 @@ export async function updateChecklistItem(
 ): Promise<TaskChecklistRow> {
   const id = uuidSchema.parse(checklistId);
   const input = updateChecklistSchema.parse(rawInput);
-  const { supabase, userId } = await requireAuthenticatedContext();
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
 
   const patch: Partial<TaskChecklistRow> = {};
   if (input.title !== undefined) patch.title = input.title;
@@ -785,7 +789,8 @@ export async function updateChecklistItem(
 
 export async function deleteChecklistItem(checklistId: string): Promise<void> {
   const id = uuidSchema.parse(checklistId);
-  const { supabase } = await requireAuthenticatedContext();
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
 
   const { error } = await supabase
     .from("task_checklists")

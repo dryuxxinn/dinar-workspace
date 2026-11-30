@@ -82,6 +82,11 @@ export function useWorkspaceSync(enabled: boolean) {
           { event: "*", schema: "public", table: "task_comments" },
           scheduleRealtimeRefresh
         )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "workspace_assets" },
+          scheduleRealtimeRefresh
+        )
         .subscribe((status) => {
           if (status === "SUBSCRIBED") {
             updateSyncMode("realtime");

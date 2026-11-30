@@ -10,7 +10,11 @@ export const DEFAULT_PAGE_SIZE = 20;
 export const MAX_PAGE_SIZE = 100;
 export const WORKSPACE_FALLBACK_POLL_MS = 30_000;
 
-export const USER_ROLES = ["head_of_media", "creative"] as const satisfies readonly UserRole[];
+export const USER_ROLES = [
+  "head_of_media",
+  "creative",
+  "marketing",
+] as const satisfies readonly UserRole[];
 
 export const PROJECT_STATUSES = [
   "planning",
@@ -71,6 +75,7 @@ export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
 export const ROLE_LABELS: Record<UserRole, string> = {
   head_of_media: "Head of Media",
   creative: "Tim Kreatif",
+  marketing: "Marketing",
 };
 
 export const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {

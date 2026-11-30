@@ -4,6 +4,7 @@ import { getTaskDetail } from "@/features/tasks";
 import { TaskDetailClient } from "@/features/tasks/components/task-detail-client";
 import {
   isHeadOfMediaRole,
+  isMarketingRole,
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
 
@@ -38,6 +39,7 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
       initialTask={task}
       currentUserId={userId}
       isHeadOfMedia={isHeadOfMediaRole(profile.role)}
+      isMarketing={isMarketingRole(profile.role)}
       creatives={creatives ?? []}
     />
   );

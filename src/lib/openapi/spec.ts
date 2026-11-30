@@ -1,6 +1,6 @@
 /**
  * OpenAPI 3.0.3 specification for DinarKR Media Workspace REST API.
- * Covers all 46 route handlers aligned with Zod schemas and RBAC rules.
+ * Covers all 48 route handlers aligned with Zod schemas and RBAC rules.
  */
 
 const uuidParam = (name: string, description: string) => ({
@@ -76,6 +76,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
       { name: "Assignments, Checklists & Resources", description: "Multi-PIC, PIC utama, checklist teknis, dan tautan Google Drive / referensi." },
       { name: "Comments & Storage Files", description: "Diskusi komentar tugas dan unggahan file privat Supabase Storage." },
       { name: "Timeline & Brief Templates", description: "Linimasa produksi, dependensi tugas, dan template brief standar." },
+      { name: "Assets", description: "Repositori tautan Google Drive aset produksi workspace." },
       { name: "Team Management", description: "Pengelolaan akun anggota, role, status aktif, dan ubah password (Head of Media)." },
       { name: "Notifications & Activity Logs", description: "Notifikasi in-app, preferensi email Resend, uji coba email, dan audit trail." },
       { name: "Cron & Automation", description: "Endpoint terjadwal Vercel Cron dengan otorisasi Bearer CRON_SECRET." },
@@ -165,7 +166,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
         },
         UserRole: {
           type: "string",
-          enum: ["head_of_media", "creative"],
+          enum: ["head_of_media", "creative", "marketing"],
         },
       },
       responses: {
@@ -966,6 +967,70 @@ export function buildOpenApiSpec(serverUrl?: string) {
             },
           }),
           responses: standardResponses("200", "Password anggota diperbarui."),
+        },
+      },
+
+      // 8b. Assets (Google Drive Links Repository)
+      "/api/assets": {
+        get: {
+          tags: ["Assets"],
+          summary: "Daftar asset Google Drive workspace (termasuk nama pembuat)",
+          description: "Akses: Authenticated (Head of Media, Tim Kreatif, dan Marketing).",
+          parameters: [
+            ...paginationParams,
+            { name: "search", in: "query", schema: { type: "string" } },
+            { name: "category", in: "query", schema: { type: "string" } },
+            {
+              name: "project_id",
+              in: "query",
+              schema: { type: "string" },
+              description: "UUID proyek atau 'general' untuk asset umum.",
+            },
+          ],
+          responses: standardResponses("200", "Daftar asset."),
+        },
+        post: {
+          tags: ["Assets"],
+          summary: "Tambah tautan Google Drive asset baru",
+          description: "Akses: Head of Media & Tim Kreatif (role Marketing ditolak dengan 403 FORBIDDEN). Rate-limited.",
+          requestBody: jsonBody({
+            type: "object",
+            required: ["title", "drive_url"],
+            properties: {
+              title: { type: "string", minLength: 2, maxLength: 200, example: "Brand Kit Resmi 2026" },
+              category: { type: "string", example: "Brand & Logo", default: "Umum" },
+              drive_url: { type: "string", format: "uri", example: "https://drive.google.com/drive/folders/example" },
+              project_id: { type: "string", format: "uuid", nullable: true },
+              description: { type: "string", maxLength: 2000, nullable: true, example: "Logo SVG, PNG transparan, dan panduan warna." },
+            },
+          }),
+          responses: standardResponses("201", "Asset ditambahkan."),
+        },
+      },
+      "/api/assets/{assetId}": {
+        patch: {
+          tags: ["Assets"],
+          summary: "Perbarui detail atau tautan Drive asset",
+          description: "Akses: Pembuat asset atau Head of Media (bukan Marketing). Rate-limited.",
+          parameters: [uuidParam("assetId", "UUID asset")],
+          requestBody: jsonBody({
+            type: "object",
+            properties: {
+              title: { type: "string", minLength: 2, maxLength: 200 },
+              category: { type: "string" },
+              drive_url: { type: "string", format: "uri" },
+              project_id: { type: "string", format: "uuid", nullable: true },
+              description: { type: "string", maxLength: 2000, nullable: true },
+            },
+          }),
+          responses: standardResponses("200", "Asset diperbarui."),
+        },
+        delete: {
+          tags: ["Assets"],
+          summary: "Hapus asset dari daftar workspace",
+          description: "Akses: Pembuat asset atau Head of Media (bukan Marketing). Rate-limited.",
+          parameters: [uuidParam("assetId", "UUID asset")],
+          responses: standardResponses("200", "Asset dihapus."),
         },
       },
 

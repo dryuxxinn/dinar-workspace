@@ -33,6 +33,7 @@ const ROUTE_TITLES: Record<string, string> = {
   "/approvals": "Approval & QC",
   "/team": "Tim & load kerja",
   "/timeline": "Timeline & Kalender",
+  "/assets": "Asset",
   "/templates": "Template brief",
   "/activity": "Riwayat aktivitas",
   "/notifications": "Notifikasi",

@@ -47,6 +47,7 @@ interface TaskBoardClientProps {
   creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
   briefTemplates?: BriefTemplateRow[];
   isHeadOfMedia: boolean;
+  canCreateTask?: boolean;
   currentUserId?: string;
   currentUserName?: string;
   defaultOpenCreate?: boolean;
@@ -61,6 +62,7 @@ export function TaskBoardClient({
   creatives,
   briefTemplates = [],
   isHeadOfMedia,
+  canCreateTask = true,
   currentUserId,
   currentUserName,
   defaultOpenCreate = false,
@@ -169,6 +171,7 @@ export function TaskBoardClient({
 
   const hasTeammateTasks =
     !isHeadOfMedia &&
+    canCreateTask &&
     Boolean(currentUserId) &&
     tasks.some((task) => !isTaskAssignedToUser(task, currentUserId));
 
@@ -323,6 +326,12 @@ export function TaskBoardClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!canCreateTask && (
+            <span className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--text-muted)]">
+              Mode monitoring (Hanya lihat)
+            </span>
+          )}
+
           <button
             type="button"
             disabled={filtered.length === 0}
@@ -332,17 +341,19 @@ export function TaskBoardClient({
             Export CSV
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setErrorMsg(null);
-              setCreateOpen(true);
-            }}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
-          >
-            <WorkspaceIcon name="plus" size={16} />
-            <span>Tambah tugas</span>
-          </button>
+          {canCreateTask && (
+            <button
+              type="button"
+              onClick={() => {
+                setErrorMsg(null);
+                setCreateOpen(true);
+              }}
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            >
+              <WorkspaceIcon name="plus" size={16} />
+              <span>Tambah tugas</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -476,7 +487,9 @@ export function TaskBoardClient({
           title="Belum ada tugas yang cocok"
           description={
             tasks.length === 0
-              ? "Buat tugas atau Request pertama dari tombol Tambah tugas di kanan atas."
+              ? canCreateTask
+                ? "Buat tugas atau Request pertama dari tombol Tambah tugas di kanan atas."
+                : "Belum ada tugas produksi aktif di workspace saat ini."
               : "Ubah kata kunci pencarian atau klik Reset untuk menampilkan seluruh tugas."
           }
         />
@@ -712,7 +725,7 @@ export function TaskBoardClient({
       )}
 
       <ModalDialog
-        open={createOpen}
+        open={createOpen && canCreateTask}
         onClose={() => setCreateOpen(false)}
         title="Tambah Tugas Produksi"
         description={

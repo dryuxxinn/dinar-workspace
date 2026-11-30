@@ -23,6 +23,10 @@ export function isHeadOfMediaRole(role: UserRole): boolean {
   return role === "head_of_media";
 }
 
+export function isMarketingRole(role: UserRole): boolean {
+  return role === "marketing";
+}
+
 export function canPerformWorkflowAction(params: {
   role: UserRole;
   isAssigned: boolean;
@@ -36,6 +40,15 @@ export function canPerformWorkflowAction(params: {
       code: "FORBIDDEN" | "WORKFLOW_CONFLICT" | "VALIDATION_ERROR";
       message: string;
     } {
+  if (isMarketingRole(params.role)) {
+    return {
+      allowed: false,
+      code: "FORBIDDEN",
+      message:
+        "Akun Marketing hanya memiliki akses monitoring (hanya lihat) dan tidak dapat mengubah status tugas.",
+    };
+  }
+
   const rule = WORKFLOW_RULES[params.action];
 
   if (rule.headOnly && !isHeadOfMediaRole(params.role)) {
@@ -153,6 +166,16 @@ export function assertHeadOfMedia(profile: ProfileRow): void {
     throw new AppError(
       "FORBIDDEN",
       "Tindakan ini hanya tersedia untuk Head of Media.",
+      403
+    );
+  }
+}
+
+export function assertCanWriteWorkspace(profile: ProfileRow): void {
+  if (isMarketingRole(profile.role)) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Akun Marketing hanya memiliki akses monitoring (hanya lihat) dan tidak dapat mengubah data workspace.",
       403
     );
   }

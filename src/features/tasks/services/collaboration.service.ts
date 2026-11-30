@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  assertCanWriteWorkspace,
   isHeadOfMediaRole,
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
@@ -68,6 +69,7 @@ export async function addTaskComment(
   const id = uuidSchema.parse(taskId);
   const input = createTaskCommentSchema.parse(rawInput);
   const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
 
   const { data: task, error: taskError } = await supabase
     .from("tasks")
@@ -184,6 +186,7 @@ export async function deleteTaskComment(
   const tId = uuidSchema.parse(taskId);
   const cId = uuidSchema.parse(commentId);
   const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
 
   let builder = supabase
     .from("task_comments")

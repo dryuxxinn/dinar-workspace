@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDashboardSummary } from "@/features/dashboard";
 import { getWorkspaceBranding } from "@/features/workspace-settings";
-import { isHeadOfMediaRole } from "@/lib/permissions/permissions";
+import {
+  isHeadOfMediaRole,
+  isMarketingRole,
+} from "@/lib/permissions/permissions";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
@@ -24,6 +27,7 @@ export default async function DashboardPage() {
     getWorkspaceBranding(),
   ]);
   const isHead = isHeadOfMediaRole(data.profile.role);
+  const isMarketing = isMarketingRole(data.profile.role);
 
   return (
     <div className="space-y-6">
@@ -39,22 +43,38 @@ export default async function DashboardPage() {
           <p className="mt-3 max-w-lg text-sm text-[var(--hero-muted)]">
             {isHead
               ? "Pantau progres proyek, antrean QC, load kerja tim, dan deadline dari brief hingga konfirmasi publikasi."
-              : "Alur terstruktur dari brief hingga konfirmasi publikasi beserta tenggat waktu dan status QC terbaru."}
+              : isMarketing
+                ? "Mode monitoring: pantau seluruh progres proyek, jadwal produksi, load kerja tim, dan daftar aset dalam satu tampilan hanya lihat."
+                : "Alur terstruktur dari brief hingga konfirmasi publikasi beserta tenggat waktu dan status QC terbaru."}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Link
-              href="/tasks?new=1"
-              className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-gold)] px-4 text-sm font-bold text-[#14282f] transition-opacity hover:opacity-90"
-            >
-              <WorkspaceIcon name="plus" size={16} />
-              <span>Tambah tugas</span>
-            </Link>
+            {!isMarketing && (
+              <Link
+                href="/tasks?new=1"
+                className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-gold)] px-4 text-sm font-bold text-[#14282f] transition-opacity hover:opacity-90"
+              >
+                <WorkspaceIcon name="plus" size={16} />
+                <span>Tambah tugas</span>
+              </Link>
+            )}
             <Link
               href="/tasks"
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-white/25 px-4 text-sm font-semibold text-[var(--hero-ink)] transition-colors hover:bg-white/10"
+              className={`inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] px-4 text-sm transition-colors ${
+                isMarketing
+                  ? "bg-[var(--brand-gold)] font-bold text-[#14282f] hover:opacity-90"
+                  : "border border-white/25 font-semibold text-[var(--hero-ink)] hover:bg-white/10"
+              }`}
             >
               Buka tugas produksi
             </Link>
+            {isMarketing && (
+              <Link
+                href="/assets"
+                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-white/25 px-4 text-sm font-semibold text-[var(--hero-ink)] transition-colors hover:bg-white/10"
+              >
+                Lihat daftar asset
+              </Link>
+            )}
             {isHead && (
               <Link
                 href="/approvals"

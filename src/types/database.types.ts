@@ -6,7 +6,7 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[];
 
-export type UserRole = "head_of_media" | "creative";
+export type UserRole = "head_of_media" | "creative" | "marketing";
 
 export type ProjectStatus = "planning" | "active" | "completed" | "archived";
 
@@ -749,6 +749,57 @@ export type Database = {
           },
         ];
       };
+      workspace_assets: {
+        Row: {
+          id: string;
+          title: string;
+          category: string;
+          drive_url: string;
+          description: string | null;
+          project_id: string | null;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          category?: string;
+          drive_url: string;
+          description?: string | null;
+          project_id?: string | null;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          category?: string;
+          drive_url?: string;
+          description?: string | null;
+          project_id?: string | null;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "workspace_assets_project_id_fkey";
+            columns: ["project_id"];
+            isOneToOne: false;
+            referencedRelation: "projects";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "workspace_assets_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -862,3 +913,5 @@ export type NotificationPreferenceRow =
   Database["public"]["Tables"]["notification_preferences"]["Row"];
 export type WorkspaceSettingsRow =
   Database["public"]["Tables"]["workspace_settings"]["Row"];
+export type WorkspaceAssetRow =
+  Database["public"]["Tables"]["workspace_assets"]["Row"];

@@ -132,4 +132,27 @@ describe("Workflow & RBAC Transition Rules", () => {
     });
     expect(cancelActive).toEqual({ allowed: true, nextStatus: "cancelled" });
   });
+
+  it("strictly forbids Marketing role from executing any workflow action", () => {
+    for (const action of [
+      "start",
+      "submit_review",
+      "request_revision",
+      "resubmit",
+      "approve",
+      "ready_to_publish",
+      "complete",
+      "cancel",
+    ] as const) {
+      const res = canPerformWorkflowAction({
+        role: "marketing",
+        isAssigned: true,
+        currentStatus: "in_production",
+        action,
+        feedback: "Monitoring attempt",
+      });
+      expect(res.allowed).toBe(false);
+      if (!res.allowed) expect(res.code).toBe("FORBIDDEN");
+    }
+  });
 });

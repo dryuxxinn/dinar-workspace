@@ -37,14 +37,24 @@ describe("Errors, Navigation, and Formatting Helpers", () => {
   it("enforces role-based sidebar navigation and updated workspace labels", () => {
     const headNav = getVisibleNavItems("head_of_media");
     const creativeNav = getVisibleNavItems("creative");
+    const marketingNav = getVisibleNavItems("marketing");
 
     // Head-only menus
     expect(headNav.some((i) => i.id === "approvals")).toBe(true);
     expect(creativeNav.some((i) => i.id === "approvals")).toBe(false);
+    expect(marketingNav.some((i) => i.id === "approvals")).toBe(false);
     expect(headNav.some((i) => i.id === "templates")).toBe(true);
     expect(creativeNav.some((i) => i.id === "templates")).toBe(false);
+    expect(marketingNav.some((i) => i.id === "templates")).toBe(false);
     expect(headNav.some((i) => i.id === "api-docs")).toBe(true);
     expect(creativeNav.some((i) => i.id === "api-docs")).toBe(false);
+    expect(marketingNav.some((i) => i.id === "api-docs")).toBe(false);
+
+    // Extra Asset menu visible to all roles including Marketing
+    expect(headNav.find((i) => i.id === "assets")?.href).toBe("/assets");
+    expect(creativeNav.find((i) => i.id === "assets")?.href).toBe("/assets");
+    expect(marketingNav.find((i) => i.id === "assets")?.href).toBe("/assets");
+    expect(marketingNav.find((i) => i.id === "assets")?.label).toBe("Asset");
 
     // Removed / merged menus
     expect(headNav.some((i) => i.id === "checklists")).toBe(false);

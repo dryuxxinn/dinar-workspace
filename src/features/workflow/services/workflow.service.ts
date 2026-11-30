@@ -1,4 +1,5 @@
 import {
+  assertCanWriteWorkspace,
   assertHeadOfMedia,
   requireAuthenticatedContext,
 } from "@/lib/permissions/permissions";
@@ -82,6 +83,7 @@ async function runAtomicWorkflowRpc(params: {
   const id = uuidSchema.parse(params.taskId);
   const { supabase, profile } = await requireAuthenticatedContext();
 
+  assertCanWriteWorkspace(profile);
   if (WORKFLOW_RULES[params.action].headOnly) {
     assertHeadOfMedia(profile);
   }

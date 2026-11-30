@@ -245,7 +245,8 @@ export async function updateTeamMember(
   const losingHeadAccess =
     currentTarget.role === "head_of_media" &&
     currentTarget.is_active &&
-    (input.is_active === false || input.role === "creative");
+    (input.is_active === false ||
+      (input.role !== undefined && input.role !== "head_of_media"));
 
   if (losingHeadAccess) {
     const { count: otherHeadsCount, error: countError } = await admin

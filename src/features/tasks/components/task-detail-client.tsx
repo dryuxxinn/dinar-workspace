@@ -40,6 +40,7 @@ interface TaskDetailClientProps {
   initialTask: TaskDetail;
   currentUserId: string;
   isHeadOfMedia: boolean;
+  isMarketing?: boolean;
   creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
 }
 
@@ -56,6 +57,7 @@ export function TaskDetailClient({
   initialTask,
   currentUserId,
   isHeadOfMedia,
+  isMarketing = false,
   creatives,
 }: TaskDetailClientProps) {
   const router = useRouter();
@@ -107,7 +109,7 @@ export function TaskDetailClient({
   const isAssigned = task.task_assignments.some(
     (a) => a.user_id === currentUserId
   );
-  const canOperateProduction = isHeadOfMedia || isAssigned;
+  const canOperateProduction = !isMarketing && (isHeadOfMedia || isAssigned);
   const overdue = isTaskOverdue(task.due_date, task.status);
 
   const unassignedCreatives = creatives.filter(
@@ -555,7 +557,12 @@ export function TaskDetailClient({
           role="status"
           className="rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-primary)]"
         >
-          <span className="font-bold">Mode hanya lihat:</span> Anda bukan PIC pada tugas ini, sehingga status produksi, checklist pelaksanaan, dan diskusi hanya dapat dilihat.
+          <span className="font-bold">
+            {isMarketing ? "Mode monitoring (Marketing):" : "Mode hanya lihat:"}
+          </span>{" "}
+          {isMarketing
+            ? "Anda dapat memantau seluruh detail, referensi, checklist, riwayat QC, dan diskusi tugas ini secara hanya lihat."
+            : "Anda bukan PIC pada tugas ini, sehingga status produksi, checklist pelaksanaan, dan diskusi hanya dapat dilihat."}
         </div>
       )}
 
