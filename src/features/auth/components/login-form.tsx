@@ -112,22 +112,26 @@ export function LoginForm({
 
     setResetLoading(true);
     try {
-      const supabase = createBrowserSupabaseClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=/settings`;
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        resetEmail.trim(),
-        { redirectTo }
-      );
-      if (error) {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: resetEmail.trim() }),
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) {
         setResetFeedback({
           type: "error",
-          text: "Permintaan reset password belum dapat diproses saat ini.",
+          text:
+            json?.error?.message ??
+            "Permintaan reset password belum dapat diproses saat ini.",
         });
         return;
       }
       setResetFeedback({
         type: "ok",
-        text: "Jika email terdaftar, instruksi pemulihan password telah dikirim.",
+        text:
+          json?.meta?.message ??
+          "Jika email terdaftar dan aktif, tautan pemulihan password telah dikirim ke kotak masuk Anda.",
       });
     } catch {
       setResetFeedback({
@@ -229,7 +233,7 @@ export function LoginForm({
                 setResetFeedback(null);
                 setResetOpen(true);
               }}
-              className="inline-flex min-h-11 items-center px-1 text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
+              className="inline-flex min-h-11 cursor-pointer items-center px-1 text-xs font-semibold text-[var(--brand-primary)] underline underline-offset-4 hover:opacity-80"
             >
               Lupa password?
             </button>
@@ -284,7 +288,7 @@ export function LoginForm({
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         title="Pemulihan Password"
-        description="Masukkan email terdaftar Anda untuk menerima tautan pemulihan password melalui Supabase Auth."
+        description="Masukkan email terdaftar Anda untuk menerima tautan pembuatan password baru ke kotak masuk email Anda."
       >
         <form onSubmit={handlePasswordReset} noValidate className="space-y-4">
           {resetFeedback && (
@@ -316,7 +320,7 @@ export function LoginForm({
               placeholder="email@example.com"
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
-              className="field-control"
+              className="field-control min-h-11"
             />
           </div>
 
@@ -324,14 +328,14 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setResetOpen(false)}
-              className="inline-flex h-11 items-center justify-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={resetLoading}
-              className="inline-flex h-11 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {resetLoading ? "Mengirim..." : "Kirim tautan pemulihan"}
             </button>

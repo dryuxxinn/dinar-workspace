@@ -6,7 +6,9 @@ import { ROLE_LABELS } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
 import {
   ASSET_CATEGORIES,
+  MAX_ASSET_LINKS,
   type AssetCategory,
+  type AssetLinkItem,
 } from "@/features/assets/schemas/asset.schema";
 import type { WorkspaceAssetItem } from "@/features/assets/services/asset.service";
 import { AvatarChip } from "@/components/ui/avatar-chip";
@@ -26,6 +28,15 @@ interface AssetsManagerClientProps {
 
 const GENERAL_PROJECT_FILTER = "__general__";
 
+function resolveDisplayLinks(asset: WorkspaceAssetItem): AssetLinkItem[] {
+  if (Array.isArray(asset.links) && asset.links.length > 0) {
+    return asset.links;
+  }
+  return asset.drive_url
+    ? [{ label: "Buka Drive", url: asset.drive_url }]
+    : [];
+}
+
 export function AssetsManagerClient({
   initialAssets,
   projects,
@@ -40,7 +51,6 @@ export function AssetsManagerClient({
   const projectFilterId = useId();
   const titleId = useId();
   const categoryId = useId();
-  const driveUrlId = useId();
   const projectIdInput = useId();
   const descriptionId = useId();
 
@@ -60,7 +70,9 @@ export function AssetsManagerClient({
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<AssetCategory>("Hasil Final");
-  const [driveUrl, setDriveUrl] = useState("");
+  const [linkRows, setLinkRows] = useState<AssetLinkItem[]>([
+    { label: "", url: "" },
+  ]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [description, setDescription] = useState("");
 
@@ -70,13 +82,19 @@ export function AssetsManagerClient({
 
   const filtered = assets.filter((asset) => {
     const q = search.trim().toLowerCase();
+    const displayLinks = resolveDisplayLinks(asset);
     const matchSearch =
       !q ||
       asset.title.toLowerCase().includes(q) ||
       asset.category.toLowerCase().includes(q) ||
       (asset.description?.toLowerCase().includes(q) ?? false) ||
       (asset.project?.name.toLowerCase().includes(q) ?? false) ||
-      (asset.creator?.full_name.toLowerCase().includes(q) ?? false);
+      (asset.creator?.full_name.toLowerCase().includes(q) ?? false) ||
+      displayLinks.some(
+        (link) =>
+          link.label.toLowerCase().includes(q) ||
+          link.url.toLowerCase().includes(q)
+      );
     const matchCategory =
       categoryFilter === "all" || asset.category === categoryFilter;
     const matchProject =
@@ -102,7 +120,7 @@ export function AssetsManagerClient({
     setEditingAsset(null);
     setTitle("");
     setCategory("Hasil Final");
-    setDriveUrl("");
+    setLinkRows([{ label: "", url: "" }]);
     setSelectedProjectId("");
     setDescription("");
     setFormOpen(true);
@@ -118,10 +136,43 @@ export function AssetsManagerClient({
         ? asset.category
         : "Umum") as AssetCategory
     );
-    setDriveUrl(asset.drive_url);
+    const existingLinks = resolveDisplayLinks(asset);
+    setLinkRows(
+      existingLinks.length > 0
+        ? existingLinks.map((item) => ({
+            label:
+              item.label === "Link Drive" || item.label === "Buka Drive"
+                ? ""
+                : item.label,
+            url: item.url,
+          }))
+        : [{ label: "", url: asset.drive_url }]
+    );
     setSelectedProjectId(asset.project_id ?? "");
     setDescription(asset.description ?? "");
     setFormOpen(true);
+  }
+
+  function updateLinkRow(
+    index: number,
+    field: "label" | "url",
+    value: string
+  ) {
+    setLinkRows((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, [field]: value } : row))
+    );
+  }
+
+  function addLinkRow() {
+    setLinkRows((prev) =>
+      prev.length >= MAX_ASSET_LINKS ? prev : [...prev, { label: "", url: "" }]
+    );
+  }
+
+  function removeLinkRow(index: number) {
+    setLinkRows((prev) =>
+      prev.length <= 1 ? prev : prev.filter((_, idx) => idx !== index)
+    );
   }
 
   async function refreshAssets() {
@@ -137,13 +188,27 @@ export function AssetsManagerClient({
     event.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
+
+    const cleanedLinks = linkRows
+      .map((row) => ({
+        label: row.label.trim(),
+        url: row.url.trim(),
+      }))
+      .filter((row) => row.url.length > 0);
+
+    if (cleanedLinks.length === 0) {
+      setErrorMsg("Minimal satu tautan Google Drive atau link valid wajib diisi.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
       const payload = {
         title: title.trim(),
         category,
-        drive_url: driveUrl.trim(),
+        drive_url: cleanedLinks[0].url,
+        links: cleanedLinks,
         project_id: selectedProjectId || null,
         description: description.trim() || null,
       };
@@ -216,7 +281,7 @@ export function AssetsManagerClient({
             Daftar Asset ({filtered.length})
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Daftar tautan Google Drive untuk brand kit, dokumentasi, footage, template desain, dan materi final tim.
+            Daftar tautan Google Drive untuk brand kit, dokumentasi, footage, template desain, dan materi final tim. Satu asset dapat menyimpan banyak tautan sekaligus.
           </p>
         </div>
 
@@ -246,7 +311,7 @@ export function AssetsManagerClient({
         >
           <p className="font-bold">Migrasi SQL 0021 belum dijalankan di Supabase</p>
           <p className="mt-1">
-            Jalankan file migrasi SQL <code>0021</code> pada Supabase SQL Editor untuk mengaktifkan tabel <code>workspace_assets</code> dan role <code>marketing</code>.
+            Jalankan file migrasi SQL <code>0021</code> dan <code>0022</code> pada Supabase SQL Editor untuk mengaktifkan tabel <code>workspace_assets</code> dan fitur multi-link.
           </p>
         </div>
       )}
@@ -274,7 +339,7 @@ export function AssetsManagerClient({
               id={searchId}
               type="search"
               enterKeyHint="search"
-              placeholder="Cari nama asset, kategori, proyek, pembuat, atau catatan..."
+              placeholder="Cari nama asset, kategori, proyek, pembuat, label link, atau catatan..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="field-control min-h-11"
@@ -411,12 +476,20 @@ export function AssetsManagerClient({
                 const canModifyRow =
                   canManageAssets &&
                   (isHeadOfMedia || asset.created_by === currentUserId);
+                const displayLinks = resolveDisplayLinks(asset);
 
                 return (
                   <tr key={asset.id}>
                     <th scope="row">
-                      <div className="font-semibold text-[var(--text-primary)]">
-                        {asset.title}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-[var(--text-primary)]">
+                          {asset.title}
+                        </span>
+                        {displayLinks.length > 1 && (
+                          <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                            {displayLinks.length} link
+                          </span>
+                        )}
                       </div>
                       {asset.description && (
                         <p className="mt-0.5 line-clamp-2 max-w-md text-xs font-normal text-[var(--text-muted)]">
@@ -456,15 +529,28 @@ export function AssetsManagerClient({
                     </td>
                     <td data-label="Tautan Drive & Aksi">
                       <div className="flex flex-wrap items-center gap-2">
-                        <a
-                          href={asset.drive_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--brand-primary)] hover:border-[var(--brand-primary)]"
-                        >
-                          <WorkspaceIcon name="external" size={13} />
-                          <span>Buka Drive</span>
-                        </a>
+                        {displayLinks.map((link, idx) => (
+                          <a
+                            key={`${asset.id}-link-${idx}`}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={link.url}
+                            className="inline-flex min-h-10 max-w-[200px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--brand-primary)] hover:border-[var(--brand-primary)]"
+                          >
+                            <WorkspaceIcon
+                              name="external"
+                              size={13}
+                              className="shrink-0"
+                            />
+                            <span className="truncate">
+                              {displayLinks.length === 1 &&
+                              link.label === "Link Drive"
+                                ? "Buka Drive"
+                                : link.label}
+                            </span>
+                          </a>
+                        ))}
 
                         {canModifyRow && (
                           <>
@@ -502,9 +588,11 @@ export function AssetsManagerClient({
         open={formOpen && canManageAssets}
         onClose={() => setFormOpen(false)}
         title={editingAsset ? "Edit Asset Drive" : "Tambah Asset Baru"}
-        description="Simpan tautan folder atau file Google Drive agar mudah diakses oleh seluruh tim termasuk Marketing."
+        description="Simpan satu atau lebih tautan folder/file Google Drive agar mudah diakses seluruh tim termasuk Marketing."
       >
         <form onSubmit={handleSaveAsset} className="space-y-4">
+          {errorMsg && <ErrorBanner message={errorMsg} />}
+
           <div>
             <label
               htmlFor={titleId}
@@ -573,23 +661,87 @@ export function AssetsManagerClient({
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor={driveUrlId}
-              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
-            >
-              Link Google Drive
-            </label>
-            <input
-              id={driveUrlId}
-              name="drive_url"
-              type="url"
-              required
-              placeholder="https://drive.google.com/drive/folders/..."
-              value={driveUrl}
-              onChange={(e) => setDriveUrl(e.target.value)}
-              className="field-control min-h-11"
-            />
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-semibold text-[var(--text-primary)]">
+                Daftar tautan Google Drive ({linkRows.length}/{MAX_ASSET_LINKS})
+              </span>
+              {linkRows.length < MAX_ASSET_LINKS && (
+                <button
+                  type="button"
+                  onClick={addLinkRow}
+                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                >
+                  <WorkspaceIcon name="plus" size={13} />
+                  <span>Tambah link</span>
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {linkRows.map((row, idx) => (
+                <div
+                  key={`asset-link-input-${idx}`}
+                  className="grid gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
+                >
+                  <div className="sm:col-span-4">
+                    <label
+                      htmlFor={`asset-link-label-${idx}`}
+                      className="mb-1 block text-[11px] font-semibold text-[var(--text-muted)]"
+                    >
+                      Label (opsional)
+                    </label>
+                    <input
+                      id={`asset-link-label-${idx}`}
+                      type="text"
+                      maxLength={100}
+                      placeholder={
+                        idx === 0 ? "Contoh: Folder Utama" : `Link ${idx + 1}`
+                      }
+                      value={row.label}
+                      onChange={(e) =>
+                        updateLinkRow(idx, "label", e.target.value)
+                      }
+                      className="field-control min-h-11 bg-[var(--bg-surface)]"
+                    />
+                  </div>
+                  <div
+                    className={
+                      linkRows.length > 1 ? "sm:col-span-6" : "sm:col-span-8"
+                    }
+                  >
+                    <label
+                      htmlFor={`asset-link-url-${idx}`}
+                      className="mb-1 block text-[11px] font-semibold text-[var(--text-muted)]"
+                    >
+                      URL Google Drive / Link {idx + 1}
+                    </label>
+                    <input
+                      id={`asset-link-url-${idx}`}
+                      type="url"
+                      required={idx === 0}
+                      placeholder="https://drive.google.com/drive/folders/..."
+                      value={row.url}
+                      onChange={(e) =>
+                        updateLinkRow(idx, "url", e.target.value)
+                      }
+                      className="field-control min-h-11 bg-[var(--bg-surface)]"
+                    />
+                  </div>
+                  {linkRows.length > 1 && (
+                    <div className="flex items-end sm:col-span-2">
+                      <button
+                        type="button"
+                        onClick={() => removeLinkRow(idx)}
+                        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                      >
+                        Hapus
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
 
           <div>

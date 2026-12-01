@@ -3,10 +3,12 @@ export {
   submitReviewSchema,
   requestRevisionSchema,
   resubmitRevisionSchema,
+  managementReviewSchema,
   approveTaskSchema,
   readyToPublishSchema,
   completeTaskSchema,
   cancelTaskSchema,
+  reopenTaskSchema,
 } from "./schemas/workflow.schema";
 
 export {
@@ -14,8 +16,10 @@ export {
   submitTaskForReview,
   requestTaskRevision,
   resubmitTaskRevision,
+  submitTaskForManagementReview,
   approveTask,
   markTaskReadyToPublish,
   completeTask,
   cancelTask,
+  reopenTask,
 } from "./services/workflow.service";

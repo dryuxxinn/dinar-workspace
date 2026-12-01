@@ -80,7 +80,9 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
   const activeScopeTasks = allTasks.filter((t) => t.status !== "cancelled");
 
   const inProduction = activeScopeTasks.filter((t) => t.status === "in_production").length;
-  const inReview = activeScopeTasks.filter((t) => t.status === "in_review").length;
+  const inReview = activeScopeTasks.filter(
+    (t) => t.status === "in_review" || t.status === "management_review"
+  ).length;
   const revision = activeScopeTasks.filter((t) => t.status === "revision").length;
   const completed = activeScopeTasks.filter((t) => t.status === "completed").length;
   const overdue = activeScopeTasks.filter((t) => isTaskOverdue(t.due_date, t.status)).length;
@@ -98,26 +100,41 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
     };
   });
 
-  const creativeProfiles = (profilesRes.data ?? []).filter((p) => p.role === "creative");
-  const teamWorkload: TeamMemberWorkload[] = creativeProfiles.map((member) => {
-    const memberTasks = activeScopeTasks.filter((task) =>
-      task.task_assignments.some((a) => a.user_id === member.id)
-    );
-    const activeCount = memberTasks.filter((t) => t.status !== "completed").length;
-    const reviewCount = memberTasks.filter((t) => t.status === "in_review").length;
-    const overdueCount = memberTasks.filter((t) => isTaskOverdue(t.due_date, t.status)).length;
+  const assignableProfiles = (profilesRes.data ?? []).filter(
+    (p) => p.role === "creative" || p.role === "head_of_media"
+  );
+  const teamWorkload: TeamMemberWorkload[] = assignableProfiles.flatMap(
+    (member) => {
+      const memberTasks = activeScopeTasks.filter((task) =>
+        task.task_assignments.some((a) => a.user_id === member.id)
+      );
+      if (member.role !== "creative" && memberTasks.length === 0) {
+        return [];
+      }
+      const activeCount = memberTasks.filter(
+        (t) => t.status !== "completed"
+      ).length;
+      const reviewCount = memberTasks.filter(
+        (t) => t.status === "in_review" || t.status === "management_review"
+      ).length;
+      const overdueCount = memberTasks.filter((t) =>
+        isTaskOverdue(t.due_date, t.status)
+      ).length;
 
-    return {
-      id: member.id,
-      full_name: member.full_name,
-      email: member.email,
-      avatar_url: member.avatar_url,
-      role: member.role,
-      active_tasks: activeCount,
-      in_review_tasks: reviewCount,
-      overdue_tasks: overdueCount,
-    };
-  });
+      return [
+        {
+          id: member.id,
+          full_name: member.full_name,
+          email: member.email,
+          avatar_url: member.avatar_url,
+          role: member.role,
+          active_tasks: activeCount,
+          in_review_tasks: reviewCount,
+          overdue_tasks: overdueCount,
+        },
+      ];
+    }
+  );
 
   const upcomingDeadlines = sortTasksForUser(
     activeScopeTasks.filter((t) => t.status !== "completed"),
@@ -125,7 +142,11 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
   ).slice(0, 8);
 
   const pendingApprovals = isHeadOfMediaRole(profile.role)
-    ? activeScopeTasks.filter((t) => t.status === "in_review").slice(0, 8)
+    ? activeScopeTasks
+        .filter(
+          (t) => t.status === "in_review" || t.status === "management_review"
+        )
+        .slice(0, 8)
     : [];
 
   return {

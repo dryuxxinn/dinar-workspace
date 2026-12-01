@@ -5,6 +5,7 @@ export {
   assignMembersSchema,
   setPrimaryAssigneeSchema,
   addResourceSchema,
+  updateResourceSchema,
   createChecklistSchema,
   updateChecklistSchema,
   type CreateTaskInput,
@@ -12,6 +13,7 @@ export {
   type ListTasksQuery,
   type AssignMembersInput,
   type AddResourceInput,
+  type UpdateResourceInput,
   type CreateChecklistInput,
   type UpdateChecklistInput,
 } from "./schemas/task.schema";
@@ -72,6 +74,7 @@ export {
   removeTaskAssignment,
   getTaskResources,
   addTaskResource,
+  updateTaskResource,
   deleteTaskResource,
   getTaskChecklists,
   createChecklistItem,

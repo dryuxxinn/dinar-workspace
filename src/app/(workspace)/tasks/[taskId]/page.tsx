@@ -29,8 +29,8 @@ export default async function TaskDetailPage({ params }: TaskDetailPageProps) {
 
   const { data: creatives } = await supabase
     .from("profiles")
-    .select("id, full_name, email")
-    .eq("role", "creative")
+    .select("id, full_name, email, role")
+    .in("role", ["creative", "head_of_media"])
     .eq("is_active", true)
     .order("full_name", { ascending: true });
 

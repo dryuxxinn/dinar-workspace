@@ -31,8 +31,9 @@ export interface TaskCsvExportItem {
   priority: TaskPriority;
   start_date: string | null;
   due_date: string | null;
+  completed_at?: string | null;
   publish_at: string | null;
-  latest_draft?: { label: string } | null;
+  latest_draft?: { label: string; total_links?: number } | null;
   task_assignments: Array<{
     is_primary: boolean;
     profile: { full_name: string } | null;
@@ -64,7 +65,15 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
       .filter((name): name is string => Boolean(name))
       .join("; ");
 
-    const deadlineState = getDeadlineIndicator(task.due_date, task.status);
+    const deadlineState = getDeadlineIndicator(
+      task.due_date,
+      task.status,
+      new Date(),
+      task.completed_at
+    );
+    const deadlineText = deadlineState.completionNote
+      ? `${deadlineState.label} (${deadlineState.completionNote})`
+      : deadlineState.label;
 
     return [
       task.title,
@@ -74,7 +83,7 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
       TASK_PRIORITY_LABELS[task.priority],
       task.start_date ? formatDate(task.start_date) : "",
       task.due_date ? formatDate(task.due_date) : "",
-      deadlineState.label,
+      deadlineText,
       task.latest_draft?.label ?? "Belum ada draft",
       task.publish_at ? formatDate(task.publish_at) : "",
     ]

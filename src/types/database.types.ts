@@ -14,6 +14,7 @@ export type TaskStatus =
   | "brief"
   | "in_production"
   | "in_review"
+  | "management_review"
   | "revision"
   | "approved"
   | "ready_to_publish"
@@ -22,7 +23,11 @@ export type TaskStatus =
 
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 
-export type ReviewDecision = "revision_requested" | "approved";
+export type ReviewDecision =
+  | "revision_requested"
+  | "approved"
+  | "management_review"
+  | "completed";
 
 export type ResourceType = "google_drive" | "external_link" | "reference";
 
@@ -755,6 +760,7 @@ export type Database = {
           title: string;
           category: string;
           drive_url: string;
+          links: Json;
           description: string | null;
           project_id: string | null;
           created_by: string;
@@ -766,6 +772,7 @@ export type Database = {
           title: string;
           category?: string;
           drive_url: string;
+          links?: Json;
           description?: string | null;
           project_id?: string | null;
           created_by: string;
@@ -777,6 +784,7 @@ export type Database = {
           title?: string;
           category?: string;
           drive_url?: string;
+          links?: Json;
           description?: string | null;
           project_id?: string | null;
           created_by?: string;

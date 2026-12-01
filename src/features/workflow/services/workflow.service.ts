@@ -18,13 +18,42 @@ import {
   approveTaskSchema,
   cancelTaskSchema,
   completeTaskSchema,
+  managementReviewSchema,
   readyToPublishSchema,
+  reopenTaskSchema,
   requestRevisionSchema,
   resubmitRevisionSchema,
   startProductionSchema,
   submitReviewSchema,
 } from "@/features/workflow/schemas/workflow.schema";
 import type { TaskRow } from "@/types/database.types";
+
+function encodeWorkflowResourceEntries(
+  resourceUrls?: string[],
+  resourceItems?: Array<{ name?: string; url: string }>
+): string[] | undefined {
+  const entries: string[] = [];
+  const seenUrls = new Set<string>();
+
+  for (const item of resourceItems ?? []) {
+    const cleanUrl = item.url.trim();
+    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+    const cleanName = item.name?.trim().replace(/\|\|\|/g, " ").slice(0, 200);
+    entries.push(cleanName && cleanName.length >= 2 ? `${cleanName}|||${cleanUrl}` : cleanUrl);
+    if (entries.length >= 10) break;
+  }
+
+  for (const rawUrl of resourceUrls ?? []) {
+    if (entries.length >= 10) break;
+    const cleanUrl = rawUrl.trim();
+    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+    entries.push(cleanUrl);
+  }
+
+  return entries.length > 0 ? entries : undefined;
+}
 
 const ACTION_COPY: Record<
   WorkflowAction,
@@ -50,6 +79,11 @@ const ACTION_COPY: Record<
     summary: "meminta revisi pada tugas",
     targetAudience: "assignees",
   },
+  management_review: {
+    subjectPrefix: "Masuk Review Management",
+    summary: "meneruskan materi ke tahap Review Management pada tugas",
+    targetAudience: "assignees",
+  },
   approve: {
     subjectPrefix: "Materi disetujui (QC)",
     summary: "menyetujui hasil QC pada tugas",
@@ -61,13 +95,18 @@ const ACTION_COPY: Record<
     targetAudience: "assignees",
   },
   complete: {
-    subjectPrefix: "Tugas selesai dipublikasikan",
+    subjectPrefix: "Tugas selesai",
     summary: "menandai selesai pada tugas",
     targetAudience: "assignees",
   },
   cancel: {
     subjectPrefix: "Tugas dibatalkan",
     summary: "membatalkan tugas",
+    targetAudience: "assignees",
+  },
+  reopen: {
+    subjectPrefix: "Tugas dimulai kembali",
+    summary: "membuka kembali pengerjaan pada tugas",
     targetAudience: "assignees",
   },
 };
@@ -167,7 +206,10 @@ export async function submitTaskForReview(taskId: string, rawInput?: unknown) {
     taskId,
     action: "submit_review",
     note: input.note,
-    resourceUrls: input.resource_urls,
+    resourceUrls: encodeWorkflowResourceEntries(
+      input.resource_urls,
+      input.resource_items
+    ),
   });
 }
 
@@ -186,7 +228,23 @@ export async function resubmitTaskRevision(taskId: string, rawInput?: unknown) {
     taskId,
     action: "resubmit",
     note: input.note,
-    resourceUrls: input.resource_urls,
+    resourceUrls: encodeWorkflowResourceEntries(
+      input.resource_urls,
+      input.resource_items
+    ),
+  });
+}
+
+export async function submitTaskForManagementReview(
+  taskId: string,
+  rawInput?: unknown
+) {
+  const input = managementReviewSchema.parse(rawInput ?? {});
+  return runAtomicWorkflowRpc({
+    taskId,
+    action: "management_review",
+    feedback: input.feedback,
+    note: input.note,
   });
 }
 
@@ -223,6 +281,15 @@ export async function cancelTask(taskId: string, rawInput?: unknown) {
   return runAtomicWorkflowRpc({
     taskId,
     action: "cancel",
+    note: input.note,
+  });
+}
+
+export async function reopenTask(taskId: string, rawInput?: unknown) {
+  const input = reopenTaskSchema.parse(rawInput ?? {});
+  return runAtomicWorkflowRpc({
+    taskId,
+    action: "reopen",
     note: input.note,
   });
 }

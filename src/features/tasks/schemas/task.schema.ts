@@ -110,6 +110,27 @@ export const addResourceSchema = z.object({
   resource_type: z.enum(RESOURCE_TYPES).default("google_drive"),
 });
 
+export const updateResourceSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Nama resource minimal 2 karakter.")
+      .max(200)
+      .optional(),
+    url: httpUrlSchema.optional(),
+    resource_type: z.enum(RESOURCE_TYPES).optional(),
+  })
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.url !== undefined ||
+      data.resource_type !== undefined,
+    {
+      message: "Minimal satu kolom tautan harus diubah.",
+    }
+  );
+
 export const createChecklistSchema = z.object({
   title: z.string().trim().min(2, "Judul checklist minimal 2 karakter.").max(200),
   position: z.number().int().min(0).default(0),
@@ -126,5 +147,6 @@ export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type ListTasksQuery = z.infer<typeof listTasksQuerySchema>;
 export type AssignMembersInput = z.infer<typeof assignMembersSchema>;
 export type AddResourceInput = z.infer<typeof addResourceSchema>;
+export type UpdateResourceInput = z.infer<typeof updateResourceSchema>;
 export type CreateChecklistInput = z.infer<typeof createChecklistSchema>;
 export type UpdateChecklistInput = z.infer<typeof updateChecklistSchema>;

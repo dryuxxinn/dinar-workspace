@@ -36,7 +36,9 @@ export function ProjectsManager({
   const [createOpen, setCreateOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [reopeningId, setReopeningId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -96,6 +98,7 @@ export function ProjectsManager({
 
   async function handleArchiveProject(projectId: string) {
     setErrorMsg(null);
+    setSuccessMsg(null);
     setArchivingId(projectId);
     try {
       const response = await fetch(`/api/projects/${projectId}/archive`, {
@@ -112,6 +115,35 @@ export function ProjectsManager({
       setErrorMsg("Terjadi kesalahan jaringan saat mengarsipkan proyek.");
     } finally {
       setArchivingId(null);
+    }
+  }
+
+  async function handleReopenProject(projectId: string, projectName: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setReopeningId(projectId);
+    try {
+      const response = await fetch(`/api/projects/${projectId}/reopen`, {
+        method: "POST",
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal memulai kembali proyek.");
+        return;
+      }
+      setProjects((prev) =>
+        prev.map((item) =>
+          item.id === projectId
+            ? { ...item, status: "active", archived_at: null }
+            : item
+        )
+      );
+      setSuccessMsg(`Proyek "${projectName}" berhasil dimulai kembali.`);
+      router.refresh();
+    } catch {
+      setErrorMsg("Terjadi kesalahan jaringan saat memulai kembali proyek.");
+    } finally {
+      setReopeningId(null);
     }
   }
 
@@ -148,6 +180,16 @@ export function ProjectsManager({
       </div>
 
       {errorMsg && <ErrorBanner message={errorMsg} />}
+
+      {successMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+        >
+          {successMsg}
+        </div>
+      )}
 
       <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-12">
         <div className="sm:col-span-8">
@@ -250,24 +292,45 @@ export function ProjectsManager({
                     />
                   </div>
 
-                  <div className="mt-4 flex items-center justify-between gap-2">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <Link
                       href={`/projects/${project.id}`}
-                      className="inline-flex h-10 items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
                     >
                       Lihat detail
                     </Link>
 
-                    {isHeadOfMedia && project.status !== "archived" && (
-                      <button
-                        type="button"
-                        disabled={archivingId === project.id}
-                        onClick={() => handleArchiveProject(project.id)}
-                        className="inline-flex h-10 items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-50"
-                      >
-                        {archivingId === project.id ? "Mengarsipkan..." : "Arsipkan"}
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isHeadOfMedia &&
+                        (project.status === "completed" ||
+                          project.status === "archived") && (
+                          <button
+                            type="button"
+                            disabled={reopeningId === project.id}
+                            onClick={() =>
+                              handleReopenProject(project.id, project.name)
+                            }
+                            className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-3 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {reopeningId === project.id
+                              ? "Memproses..."
+                              : "Mulai kembali"}
+                          </button>
+                        )}
+
+                      {isHeadOfMedia && project.status !== "archived" && (
+                        <button
+                          type="button"
+                          disabled={archivingId === project.id}
+                          onClick={() => handleArchiveProject(project.id)}
+                          className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {archivingId === project.id
+                            ? "Mengarsipkan..."
+                            : "Arsipkan"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </article>

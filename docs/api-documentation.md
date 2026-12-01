@@ -954,10 +954,15 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 | `POST` | `/api/tasks/[taskId]/files` | Scoped | Unggah `multipart/form-data` (`file`, maks. 10 MB, validasi MIME, rate-limited) |
 | `GET` | `/api/tasks/[taskId]/files/[fileId]` | Scoped | Membuat short-lived signed download URL (5 menit) |
 | `DELETE` | `/api/tasks/[taskId]/files/[fileId]` | Pengunggah / Head | Menghapus objek di Storage dan baris metadata `storage_files` |
-| `GET` | `/api/assets` | Authenticated (termasuk `marketing`) | Daftar asset tautan Google Drive dengan filter kategori, proyek, pencarian, serta nama pembuat |
-| `POST` | `/api/assets` | `head_of_media`, `creative` (bukan `marketing`) | Menambah asset tautan Google Drive baru ke repositori workspace (rate-limited) |
-| `PATCH` | `/api/assets/[assetId]` | Pembuat / `head_of_media` | Mengubah detail atau tautan Drive asset (rate-limited) |
+| `GET` | `/api/assets` | Authenticated (termasuk `marketing`) | Daftar asset tautan Google Drive (mendukung banyak link per asset via `links[]`) dengan filter kategori, proyek, pencarian, serta nama pembuat |
+| `POST` | `/api/assets` | `head_of_media`, `creative` (bukan `marketing`) | Menambah asset Google Drive baru dengan satu atau banyak link (`links[]` maks. 10, rate-limited) |
+| `PATCH` | `/api/assets/[assetId]` | Pembuat / `head_of_media` | Mengubah detail atau daftar tautan Drive asset (rate-limited) |
 | `DELETE` | `/api/assets/[assetId]` | Pembuat / `head_of_media` | Menghapus asset dari daftar workspace (rate-limited) |
+| `POST` | `/api/projects/[projectId]/reopen` | `head_of_media` | Memulai kembali proyek yang berstatus `completed` atau `archived` menjadi `active` (rate-limited) |
+| `POST` | `/api/tasks/[taskId]/management-review` | `head_of_media` | Meneruskan tugas `in_review` ke status `management_review` dengan catatan opsional (rate-limited) |
+| `POST` | `/api/tasks/[taskId]/reopen` | `head_of_media` | Membuka kembali tugas `completed` atau `cancelled` menjadi `in_production` (rate-limited) |
+| `PATCH` | `/api/tasks/[taskId]/resources/[resourceId]` | Pemilik link hasil produksi / `head_of_media` | Mengubah nama atau URL tautan hasil produksi (Referensi Brief tetap khusus Head of Media) |
+| `POST` | `/api/auth/forgot-password` | Publik (rate-limited) | Mengirim email tautan pemulihan password menuju `/auth/callback` -> `/reset-password` via Resend (fallback Supabase Auth SMTP) |
 | `PATCH` | `/api/workspace-settings` | `head_of_media` | Memperbarui identitas workspace dan/atau toggle `allow_cross_team_task_visibility` (visibilitas baca lintas tim untuk tugas, proyek, dan campaign) |
 | `POST` | `/api/tasks` | Authenticated | Membuat tugas produksi (proyek resmi atau Request dengan `project_id: null` + `custom_project_label` opsional); Tim Kreatif otomatis menjadi PIC Utama & Head menerima notifikasi |
 | `POST` | `/api/profile/avatar` | Authenticated | Unggah foto profil `multipart/form-data` (`file`, PNG/JPG/WEBP maks. 2 MB) ke bucket `profile-avatars` & update `profiles.avatar_url` |

@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { httpUrlSchema } from "@/lib/validations/common";
 
+const workflowResourceItemSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .max(200, "Nama tautan maksimal 200 karakter.")
+    .optional(),
+  url: httpUrlSchema,
+});
+
 export const startProductionSchema = z
   .object({
     note: z.string().trim().max(1000).optional(),
@@ -11,6 +20,7 @@ export const startProductionSchema = z
 export const submitReviewSchema = z.object({
   note: z.string().trim().max(2000).optional(),
   resource_urls: z.array(httpUrlSchema).max(10).optional(),
+  resource_items: z.array(workflowResourceItemSchema).max(10).optional(),
 });
 
 export const requestRevisionSchema = z.object({
@@ -24,7 +34,16 @@ export const requestRevisionSchema = z.object({
 export const resubmitRevisionSchema = z.object({
   note: z.string().trim().max(2000).optional(),
   resource_urls: z.array(httpUrlSchema).max(10).optional(),
+  resource_items: z.array(workflowResourceItemSchema).max(10).optional(),
 });
+
+export const managementReviewSchema = z
+  .object({
+    feedback: z.string().trim().max(5000).optional(),
+    note: z.string().trim().max(2000).optional(),
+  })
+  .optional()
+  .default({});
 
 export const approveTaskSchema = z.object({
   feedback: z.string().trim().max(5000).optional(),
@@ -45,3 +64,10 @@ export const completeTaskSchema = z.object({
 export const cancelTaskSchema = z.object({
   note: z.string().trim().max(2000).optional(),
 });
+
+export const reopenTaskSchema = z
+  .object({
+    note: z.string().trim().max(2000).optional(),
+  })
+  .optional()
+  .default({});

@@ -33,7 +33,7 @@ export async function listApprovalQueue(
       "*, project:projects!tasks_project_id_fkey(id, name, status), task_assignments(id, user_id, is_primary, assigned_at, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url))",
       { count: "exact" }
     )
-    .eq("status", "in_review")
+    .in("status", ["in_review", "management_review"])
     .is("archived_at", null)
     .order("due_date", { ascending: true, nullsFirst: false })
     .order("updated_at", { ascending: true })
@@ -45,8 +45,59 @@ export async function listApprovalQueue(
   const { data, count, error } = await builder;
   if (error) throw mapPostgresError(error);
 
+  const tasks = (data ?? []) as unknown as TaskListItem[];
+  const taskIds = tasks.map((t) => t.id);
+
+  if (taskIds.length > 0) {
+    const { data: resourceRows } = await supabase
+      .from("task_resources")
+      .select("id, task_id, name, url, resource_type, created_at")
+      .in("task_id", taskIds)
+      .neq("resource_type", "reference")
+      .order("created_at", { ascending: false });
+
+    const byTask = new Map<
+      string,
+      {
+        latest: { id: string; name: string; url: string; created_at: string };
+        count: number;
+      }
+    >();
+
+    for (const row of resourceRows ?? []) {
+      const existing = byTask.get(row.task_id);
+      if (!existing) {
+        byTask.set(row.task_id, {
+          latest: {
+            id: row.id,
+            name: row.name,
+            url: row.url,
+            created_at: row.created_at,
+          },
+          count: 1,
+        });
+      } else {
+        existing.count += 1;
+      }
+    }
+
+    for (const task of tasks) {
+      const info = byTask.get(task.id);
+      task.latest_draft = info
+        ? {
+            kind: "resource",
+            id: info.latest.id,
+            label: info.latest.name,
+            url: info.latest.url,
+            created_at: info.latest.created_at,
+            total_links: info.count,
+          }
+        : null;
+    }
+  }
+
   return {
-    data: (data ?? []) as unknown as TaskListItem[],
+    data: tasks,
     pagination: buildPagination(query.page, query.limit, count ?? 0),
   };
 }

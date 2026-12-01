@@ -13,6 +13,7 @@ export {
   getProjectById,
   createProject,
   updateProject,
+  reopenProject,
   archiveProject,
   type ProjectWithStats,
 } from "./services/project.service";

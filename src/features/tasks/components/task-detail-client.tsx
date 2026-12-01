@@ -4,13 +4,13 @@ import { useId, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  RESOURCE_TYPES,
   RESOURCE_TYPE_LABELS,
   TASK_PRIORITIES,
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
 } from "@/lib/constants/workspace";
 import { formatDate, formatDateTime, isTaskOverdue } from "@/lib/utils/format";
+import { getDeadlineIndicator } from "@/features/tasks/utils/deadline-indicator";
 import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -24,9 +24,12 @@ import { TaskCollaborationPanels } from "@/features/tasks/components/task-collab
 import type { TaskDetail } from "@/features/tasks";
 import type {
   ProfileRow,
-  ResourceType,
+  ReviewDecision,
   TaskPriority,
+  TaskResourceRow,
 } from "@/types/database.types";
+
+const MAX_PRODUCTION_LINKS = 10;
 
 function toDatetimeLocalValue(iso: string | null): string {
   if (!iso) return "";
@@ -36,12 +39,45 @@ function toDatetimeLocalValue(iso: string | null): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function getReviewDecisionBadge(decision: ReviewDecision): {
+  label: string;
+  className: string;
+} {
+  switch (decision) {
+    case "approved":
+      return {
+        label: "Disetujui",
+        className: "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]",
+      };
+    case "management_review":
+      return {
+        label: "Review Management",
+        className: "bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)]",
+      };
+    case "completed":
+      return {
+        label: "Diselesaikan",
+        className: "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]",
+      };
+    default:
+      return {
+        label: "Revisi diminta",
+        className:
+          "bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)]",
+      };
+  }
+}
+
 interface TaskDetailClientProps {
   initialTask: TaskDetail;
   currentUserId: string;
   isHeadOfMedia: boolean;
   isMarketing?: boolean;
-  creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
+  creatives: Array<
+    Pick<ProfileRow, "id" | "full_name" | "email"> & {
+      role?: ProfileRow["role"];
+    }
+  >;
 }
 
 type ActionModalType =
@@ -49,9 +85,16 @@ type ActionModalType =
   | "submit_review"
   | "resubmit"
   | "request_revision"
+  | "management_review"
   | "approve"
   | "complete"
-  | "cancel";
+  | "cancel"
+  | "reopen";
+
+interface LinkDraftRow {
+  name: string;
+  url: string;
+}
 
 export function TaskDetailClient({
   initialTask,
@@ -62,9 +105,8 @@ export function TaskDetailClient({
 }: TaskDetailClientProps) {
   const router = useRouter();
   const checklistInputId = useId();
-  const resNameId = useId();
-  const resUrlId = useId();
-  const resTypeId = useId();
+  const refNameId = useId();
+  const refUrlId = useId();
   const assignSelectId = useId();
   const modalTextId = useId();
   const modalUrlId = useId();
@@ -74,6 +116,8 @@ export function TaskDetailClient({
   const editStartId = useId();
   const editDueId = useId();
   const editPublishId = useId();
+  const editResNameId = useId();
+  const editResUrlId = useId();
 
   const [task, setTask] = useState<TaskDetail>(initialTask);
   const [busy, setBusy] = useState(false);
@@ -84,14 +128,21 @@ export function TaskDetailClient({
   const [activeModal, setActiveModal] = useState<ActionModalType>(null);
   const [modalText, setModalText] = useState("");
   const [modalUrl, setModalUrl] = useState("");
+  const [modalLinks, setModalLinks] = useState<LinkDraftRow[]>([
+    { name: "", url: "" },
+  ]);
 
   // Edit & Archive task modal state (Head of Media)
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [editTitle, setEditTitle] = useState(initialTask.title);
   const [editDesc, setEditDesc] = useState(initialTask.description ?? "");
-  const [editPriority, setEditPriority] = useState<TaskPriority>(initialTask.priority);
-  const [editStartDate, setEditStartDate] = useState(initialTask.start_date ?? "");
+  const [editPriority, setEditPriority] = useState<TaskPriority>(
+    initialTask.priority
+  );
+  const [editStartDate, setEditStartDate] = useState(
+    initialTask.start_date ?? ""
+  );
   const [editDueDate, setEditDueDate] = useState(
     toDatetimeLocalValue(initialTask.due_date)
   );
@@ -99,22 +150,64 @@ export function TaskDetailClient({
     toDatetimeLocalValue(initialTask.publish_at)
   );
 
-  // Checklist & Resource & Assignment inputs
+  // Resource add / edit states
+  const [productionDraftRows, setProductionDraftRows] = useState<
+    LinkDraftRow[]
+  >([{ name: "", url: "" }]);
+  const [savingProductionLinks, setSavingProductionLinks] = useState(false);
+  const [refName, setRefName] = useState("");
+  const [refUrl, setRefUrl] = useState("");
+  const [editingResource, setEditingResource] =
+    useState<TaskResourceRow | null>(null);
+  const [editResName, setEditResName] = useState("");
+  const [editResUrl, setEditResUrl] = useState("");
+
+  // Checklist & Assignment inputs
   const [checklistTitle, setChecklistTitle] = useState("");
-  const [resName, setResName] = useState("");
-  const [resUrl, setResUrl] = useState("");
-  const [resType, setResType] = useState<ResourceType>("google_drive");
   const [addMemberId, setAddMemberId] = useState("");
 
   const isAssigned = task.task_assignments.some(
     (a) => a.user_id === currentUserId
   );
   const canOperateProduction = !isMarketing && (isHeadOfMedia || isAssigned);
+  const canAddProductionLinks =
+    canOperateProduction && task.status !== "cancelled";
   const overdue = isTaskOverdue(task.due_date, task.status);
+  const deadlineIndicator = getDeadlineIndicator(
+    task.due_date,
+    task.status,
+    new Date(),
+    task.completed_at
+  );
+
+  const productionResources = task.resources.filter(
+    (r) => r.resource_type !== "reference"
+  );
+  const referenceResources = task.resources.filter(
+    (r) => r.resource_type === "reference"
+  );
 
   const unassignedCreatives = creatives.filter(
     (c) => !task.task_assignments.some((a) => a.user_id === c.id)
   );
+
+  function canEditOrDeleteResource(resource: TaskResourceRow): boolean {
+    if (isHeadOfMedia) return true;
+    if (!canOperateProduction) return false;
+    return (
+      resource.resource_type !== "reference" &&
+      resource.added_by === currentUserId
+    );
+  }
+
+  function openWorkflowModal(type: ActionModalType) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setModalText("");
+    setModalUrl("");
+    setModalLinks([{ name: "", url: "" }]);
+    setActiveModal(type);
+  }
 
   async function reloadTask() {
     const res = await fetch(`/api/tasks/${task.id}`);
@@ -138,7 +231,7 @@ export function TaskDetailClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setErrorMsg(json.error?.message ?? "Gagal mengubah status tugas.");
         return;
@@ -147,6 +240,7 @@ export function TaskDetailClient({
       setActiveModal(null);
       setModalText("");
       setModalUrl("");
+      setModalLinks([{ name: "", url: "" }]);
       await reloadTask();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat memproses workflow.");
@@ -159,18 +253,28 @@ export function TaskDetailClient({
     event.preventDefault();
     if (!activeModal) return;
 
-    if (activeModal === "submit_review") {
-      await postWorkflow("submit-review", {
-        note: modalText.trim() || undefined,
-        resource_urls: modalUrl.trim() ? [modalUrl.trim()] : undefined,
-      });
-    } else if (activeModal === "resubmit") {
-      await postWorkflow("resubmit", {
-        note: modalText.trim() || undefined,
-        resource_urls: modalUrl.trim() ? [modalUrl.trim()] : undefined,
-      });
+    if (activeModal === "submit_review" || activeModal === "resubmit") {
+      const cleanedItems = modalLinks
+        .map((row) => ({
+          name: row.name.trim() || undefined,
+          url: row.url.trim(),
+        }))
+        .filter((row) => row.url.length > 0);
+
+      await postWorkflow(
+        activeModal === "submit_review" ? "submit-review" : "resubmit",
+        {
+          note: modalText.trim() || undefined,
+          resource_items: cleanedItems.length > 0 ? cleanedItems : undefined,
+        }
+      );
     } else if (activeModal === "request_revision") {
       await postWorkflow("request-revision", { feedback: modalText.trim() });
+    } else if (activeModal === "management_review") {
+      await postWorkflow("management-review", {
+        feedback: modalText.trim() || undefined,
+        note: modalText.trim() || undefined,
+      });
     } else if (activeModal === "approve") {
       await postWorkflow("approve", {
         feedback: modalText.trim() || undefined,
@@ -182,6 +286,10 @@ export function TaskDetailClient({
       });
     } else if (activeModal === "cancel") {
       await postWorkflow("cancel", {
+        note: modalText.trim() || undefined,
+      });
+    } else if (activeModal === "reopen") {
+      await postWorkflow("reopen", {
         note: modalText.trim() || undefined,
       });
     }
@@ -233,37 +341,145 @@ export function TaskDetailClient({
     await reloadTask();
   }
 
-  async function handleAddResource(event: FormEvent<HTMLFormElement>) {
+  async function handleAddProductionLinks(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const cleaned = productionDraftRows
+      .map((row) => ({ name: row.name.trim(), url: row.url.trim() }))
+      .filter((row) => row.url.length > 0);
+
+    if (cleaned.length === 0) {
+      setErrorMsg("Masukkan minimal satu URL hasil produksi yang valid.");
+      return;
+    }
+
+    setSavingProductionLinks(true);
+    try {
+      for (let idx = 0; idx < cleaned.length; idx += 1) {
+        const entry = cleaned[idx];
+        const fallbackLabel =
+          cleaned.length > 1
+            ? `Hasil Produksi ${productionResources.length + idx + 1}`
+            : "Hasil Produksi";
+        const resolvedName = entry.name.length >= 2 ? entry.name : fallbackLabel;
+        const resolvedType = /drive\.google\.com/i.test(entry.url)
+          ? "google_drive"
+          : "external_link";
+
+        const res = await fetch(`/api/tasks/${task.id}/resources`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: resolvedName,
+            url: entry.url,
+            resource_type: resolvedType,
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setErrorMsg(
+            json.error?.message ?? "Gagal menambahkan tautan hasil produksi."
+          );
+          await reloadTask();
+          return;
+        }
+      }
+
+      setProductionDraftRows([{ name: "", url: "" }]);
+      setSuccessMsg(
+        cleaned.length > 1
+          ? `${cleaned.length} tautan hasil produksi berhasil ditambahkan.`
+          : "Tautan hasil produksi berhasil ditambahkan."
+      );
+      await reloadTask();
+    } catch {
+      setErrorMsg("Terjadi gangguan jaringan saat menyimpan tautan.");
+    } finally {
+      setSavingProductionLinks(false);
+    }
+  }
+
+  async function handleAddReference(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
     const res = await fetch(`/api/tasks/${task.id}/resources`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name: resName.trim(),
-        url: resUrl.trim(),
-        resource_type: resType,
+        name: refName.trim(),
+        url: refUrl.trim(),
+        resource_type: "reference",
       }),
     });
-    const json = await res.json();
+    const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setErrorMsg(json.error?.message ?? "Gagal menambahkan referensi.");
+      setErrorMsg(json.error?.message ?? "Gagal menambahkan referensi brief.");
       return;
     }
-    setResName("");
-    setResUrl("");
+    setRefName("");
+    setRefUrl("");
+    setSuccessMsg("Referensi brief berhasil ditambahkan.");
     await reloadTask();
+  }
+
+  function openEditResourceModal(resource: TaskResourceRow) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setEditingResource(resource);
+    setEditResName(resource.name);
+    setEditResUrl(resource.url);
+  }
+
+  async function handleSaveResourceEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingResource) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setBusy(true);
+
+    try {
+      const res = await fetch(
+        `/api/tasks/${task.id}/resources/${editingResource.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: editResName.trim(),
+            url: editResUrl.trim(),
+          }),
+        }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error?.message ?? "Gagal mengubah tautan.");
+        return;
+      }
+
+      setEditingResource(null);
+      setSuccessMsg(json.meta?.message ?? "Tautan berhasil diperbarui.");
+      await reloadTask();
+    } catch {
+      setErrorMsg("Terjadi gangguan jaringan saat memperbarui tautan.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleDeleteResource(resourceId: string) {
     setErrorMsg(null);
+    setSuccessMsg(null);
     const res = await fetch(`/api/tasks/${task.id}/resources/${resourceId}`, {
       method: "DELETE",
     });
     if (!res.ok) {
-      setErrorMsg("Gagal menghapus referensi.");
+      const json = await res.json().catch(() => ({}));
+      setErrorMsg(json.error?.message ?? "Gagal menghapus tautan.");
       return;
     }
+    setSuccessMsg("Tautan berhasil dihapus.");
     await reloadTask();
   }
 
@@ -344,7 +560,9 @@ export function TaskDetailClient({
           priority: editPriority,
           start_date: editStartDate || null,
           due_date: editDueDate ? new Date(editDueDate).toISOString() : null,
-          publish_at: editPublishAt ? new Date(editPublishAt).toISOString() : null,
+          publish_at: editPublishAt
+            ? new Date(editPublishAt).toISOString()
+            : null,
         }),
       });
       const json = await res.json().catch(() => ({}));
@@ -420,6 +638,20 @@ export function TaskDetailClient({
                   Melewati deadline
                 </span>
               )}
+              {task.status === "completed" &&
+                deadlineIndicator.completionNote && (
+                  <span
+                    title={deadlineIndicator.detail}
+                    className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-xs font-semibold ${
+                      deadlineIndicator.completionNote.startsWith("Terlambat")
+                        ? "bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)]"
+                        : "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
+                    }`}
+                  >
+                    <WorkspaceIcon name="check" size={12} />
+                    <span>{deadlineIndicator.completionNote}</span>
+                  </span>
+                )}
             </div>
           </div>
 
@@ -430,7 +662,7 @@ export function TaskDetailClient({
                 type="button"
                 disabled={busy}
                 onClick={() => postWorkflow("start")}
-                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Mulai produksi
               </button>
@@ -440,8 +672,8 @@ export function TaskDetailClient({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setActiveModal("submit_review")}
-                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+                onClick={() => openWorkflowModal("submit_review")}
+                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Kirim untuk QC
               </button>
@@ -451,8 +683,8 @@ export function TaskDetailClient({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setActiveModal("resubmit")}
-                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+                onClick={() => openWorkflowModal("resubmit")}
+                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Kirim ulang revisi
               </button>
@@ -463,43 +695,110 @@ export function TaskDetailClient({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setActiveModal("request_revision")}
-                  className="inline-flex h-11 items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-4 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:opacity-60"
+                  onClick={() => openWorkflowModal("request_revision")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Minta revisi
                 </button>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setActiveModal("approve")}
-                  className="inline-flex h-11 items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+                  onClick={() => openWorkflowModal("management_review")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Setujui materi
+                  Review Management
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("approve")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Disetujui
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("complete")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Selesai
+                </button>
+              </>
+            )}
+
+            {task.status === "management_review" && isHeadOfMedia && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("request_revision")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Minta revisi
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("approve")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Disetujui
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("complete")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Selesai
                 </button>
               </>
             )}
 
             {task.status === "approved" && isHeadOfMedia && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => postWorkflow("ready-to-publish")}
-                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
-              >
-                Tandai siap tayang
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => postWorkflow("ready-to-publish")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Tandai siap tayang
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("complete")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Selesai
+                </button>
+              </>
             )}
 
             {task.status === "ready_to_publish" && isHeadOfMedia && (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => setActiveModal("complete")}
-                className="inline-flex h-11 items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:opacity-60"
+                onClick={() => openWorkflowModal("complete")}
+                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Tandai selesai
               </button>
             )}
+
+            {isHeadOfMedia &&
+              (task.status === "completed" || task.status === "cancelled") && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("reopen")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Mulai kembali
+                </button>
+              )}
 
             {isHeadOfMedia &&
               task.status !== "completed" &&
@@ -507,8 +806,8 @@ export function TaskDetailClient({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setActiveModal("cancel")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
+                  onClick={() => openWorkflowModal("cancel")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Batalkan tugas
                 </button>
@@ -520,7 +819,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={openEditTaskModal}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Ubah tugas
                 </button>
@@ -531,7 +830,7 @@ export function TaskDetailClient({
                     setErrorMsg(null);
                     setArchiveOpen(true);
                   }}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Arsipkan
                 </button>
@@ -546,6 +845,7 @@ export function TaskDetailClient({
       {successMsg && (
         <div
           role="status"
+          aria-live="polite"
           className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
@@ -561,8 +861,8 @@ export function TaskDetailClient({
             {isMarketing ? "Mode monitoring (Marketing):" : "Mode hanya lihat:"}
           </span>{" "}
           {isMarketing
-            ? "Anda dapat memantau seluruh detail, referensi, checklist, riwayat QC, dan diskusi tugas ini secara hanya lihat."
-            : "Anda bukan PIC pada tugas ini, sehingga status produksi, checklist pelaksanaan, dan diskusi hanya dapat dilihat."}
+            ? "Anda dapat memantau seluruh detail, referensi, hasil produksi, checklist, riwayat QC, dan diskusi tugas ini secara hanya lihat."
+            : "Anda bukan PIC pada tugas ini, sehingga status produksi, link hasil produksi, checklist pelaksanaan, dan diskusi hanya dapat dilihat."}
         </div>
       )}
 
@@ -575,7 +875,8 @@ export function TaskDetailClient({
               Brief &amp; Kebutuhan Output
             </h2>
             <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
-              {task.description || "Belum ada deskripsi brief tambahan pada tugas ini."}
+              {task.description ||
+                "Belum ada deskripsi brief tambahan pada tugas ini."}
             </p>
             {task.publication_url && (
               <div className="mt-4 border-t border-[var(--border-default)] pt-3">
@@ -595,7 +896,9 @@ export function TaskDetailClient({
           {/* Checklist */}
           <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
-              Checklist Pelaksanaan ({task.checklists.filter((c) => c.is_completed).length}/{task.checklists.length})
+              Checklist Pelaksanaan (
+              {task.checklists.filter((c) => c.is_completed).length}/
+              {task.checklists.length})
             </h2>
 
             {task.checklists.length === 0 ? (
@@ -611,7 +914,9 @@ export function TaskDetailClient({
                   >
                     <label
                       className={`flex min-h-10 flex-1 items-center gap-2.5 text-sm ${
-                        canOperateProduction ? "cursor-pointer" : "cursor-default"
+                        canOperateProduction
+                          ? "cursor-pointer"
+                          : "cursor-default"
                       }`}
                     >
                       <input
@@ -620,7 +925,10 @@ export function TaskDetailClient({
                         disabled={!canOperateProduction}
                         onChange={() => {
                           if (canOperateProduction) {
-                            void handleToggleChecklist(item.id, item.is_completed);
+                            void handleToggleChecklist(
+                              item.id,
+                              item.is_completed
+                            );
                           }
                         }}
                         className="h-4 w-4 shrink-0 cursor-pointer disabled:cursor-not-allowed"
@@ -677,36 +985,234 @@ export function TaskDetailClient({
             )}
           </section>
 
-          {/* Resources */}
+          {/* Production Preview Links (Multi-link add + edit/delete own links) */}
           <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
-              Referensi &amp; Aset Produksi ({task.resources.length})
+              Preview &amp; Link Hasil Produksi ({productionResources.length})
             </h2>
             <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {isHeadOfMedia
-                ? "Pastikan izin akses Google Drive sudah dibagikan ke anggota tim dan Head of Media."
-                : "Daftar tautan referensi dari Head of Media dan hasil draft yang dilampirkan. Input referensi dikelola khusus oleh Head of Media."}
+              {canAddProductionLinks
+                ? "Lampirkan satu atau beberapa tautan Google Drive / preview hasil produksi. Anda juga dapat mengubah atau menghapus tautan yang Anda tambahkan."
+                : "Daftar tautan preview dan hasil produksi yang telah dilampirkan oleh PIC."}
             </p>
 
-            {task.resources.length === 0 ? (
+            {productionResources.length === 0 ? (
               <p className="mt-3 text-sm text-[var(--text-muted)]">
-                Belum ada tautan referensi yang dilampirkan.
+                Belum ada tautan hasil produksi yang dilampirkan.
               </p>
             ) : (
               <ul className="mt-3 divide-y divide-[var(--border-default)]">
-                {task.resources.map((resource) => (
+                {productionResources.map((resource) => {
+                  const canModify = canEditOrDeleteResource(resource);
+                  return (
+                    <li
+                      key={resource.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <a
+                          href={resource.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex max-w-full items-center gap-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:underline"
+                        >
+                          <WorkspaceIcon
+                            name="external"
+                            size={14}
+                            className="shrink-0"
+                          />
+                          <span className="truncate">{resource.name}</span>
+                        </a>
+                        <p className="truncate text-xs text-[var(--text-muted)]">
+                          {RESOURCE_TYPE_LABELS[resource.resource_type]} ·{" "}
+                          {formatDateTime(resource.created_at)}
+                        </p>
+                      </div>
+                      {canModify && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditResourceModal(resource)}
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                          >
+                            Ubah
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteResource(resource.id)}
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            {canAddProductionLinks && (
+              <form
+                onSubmit={handleAddProductionLinks}
+                className="mt-4 space-y-3 border-t border-[var(--border-default)] pt-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
+                    Tambah Link Hasil Produksi ({productionDraftRows.length}/
+                    {MAX_PRODUCTION_LINKS})
+                  </span>
+                  {productionDraftRows.length < MAX_PRODUCTION_LINKS && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setProductionDraftRows((prev) => [
+                          ...prev,
+                          { name: "", url: "" },
+                        ])
+                      }
+                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    >
+                      <WorkspaceIcon name="plus" size={13} />
+                      <span>Tambah baris link</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  {productionDraftRows.map((row, idx) => (
+                    <div
+                      key={`prod-link-row-${idx}`}
+                      className="grid gap-2 sm:grid-cols-12"
+                    >
+                      <div className="sm:col-span-4">
+                        <label
+                          htmlFor={`prod-link-name-${idx}`}
+                          className="visually-hidden"
+                        >
+                          Nama tautan hasil produksi {idx + 1}
+                        </label>
+                        <input
+                          id={`prod-link-name-${idx}`}
+                          type="text"
+                          maxLength={200}
+                          placeholder={
+                            idx === 0
+                              ? "Label (opsional, misal: Preview Video)"
+                              : `Label link ${idx + 1}`
+                          }
+                          value={row.name}
+                          onChange={(e) =>
+                            setProductionDraftRows((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, name: e.target.value }
+                                  : item
+                              )
+                            )
+                          }
+                          className="field-control min-h-11"
+                        />
+                      </div>
+                      <div
+                        className={
+                          productionDraftRows.length > 1
+                            ? "sm:col-span-6"
+                            : "sm:col-span-8"
+                        }
+                      >
+                        <label
+                          htmlFor={`prod-link-url-${idx}`}
+                          className="visually-hidden"
+                        >
+                          URL hasil produksi {idx + 1}
+                        </label>
+                        <input
+                          id={`prod-link-url-${idx}`}
+                          type="url"
+                          required={idx === 0}
+                          placeholder="https://drive.google.com/..."
+                          value={row.url}
+                          onChange={(e) =>
+                            setProductionDraftRows((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, url: e.target.value }
+                                  : item
+                              )
+                            )
+                          }
+                          className="field-control min-h-11"
+                        />
+                      </div>
+                      {productionDraftRows.length > 1 && (
+                        <div className="sm:col-span-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProductionDraftRows((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <button
+                    type="submit"
+                    disabled={savingProductionLinks}
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {savingProductionLinks
+                      ? "Menyimpan tautan..."
+                      : "Simpan link hasil produksi"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+
+          {/* Brief References (Head of Media only write) */}
+          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+            <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
+              Referensi Brief ({referenceResources.length})
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              {isHeadOfMedia
+                ? "Tautan moodboard, panduan brief, atau bahan mentah khusus dari Head of Media."
+                : "Daftar tautan referensi brief yang disiapkan khusus oleh Head of Media."}
+            </p>
+
+            {referenceResources.length === 0 ? (
+              <p className="mt-3 text-sm text-[var(--text-muted)]">
+                Belum ada tautan referensi brief yang dilampirkan.
+              </p>
+            ) : (
+              <ul className="mt-3 divide-y divide-[var(--border-default)]">
+                {referenceResources.map((resource) => (
                   <li
                     key={resource.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2.5"
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <a
                         href={resource.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:underline"
+                        className="inline-flex max-w-full items-center gap-1.5 text-sm font-semibold text-[var(--brand-primary)] hover:underline"
                       >
-                        <WorkspaceIcon name="external" size={14} />
+                        <WorkspaceIcon
+                          name="external"
+                          size={14}
+                          className="shrink-0"
+                        />
                         <span className="truncate">{resource.name}</span>
                       </a>
                       <p className="text-xs text-[var(--text-muted)]">
@@ -715,13 +1221,22 @@ export function TaskDetailClient({
                       </p>
                     </div>
                     {isHeadOfMedia && (
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteResource(resource.id)}
-                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
-                      >
-                        Hapus
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openEditResourceModal(resource)}
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                        >
+                          Ubah
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteResource(resource.id)}
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        >
+                          Hapus
+                        </button>
+                      </div>
                     )}
                   </li>
                 ))}
@@ -730,54 +1245,37 @@ export function TaskDetailClient({
 
             {isHeadOfMedia && (
               <form
-                onSubmit={handleAddResource}
+                onSubmit={handleAddReference}
                 className="mt-4 grid gap-2 border-t border-[var(--border-default)] pt-4 sm:grid-cols-12"
               >
-                <div className="sm:col-span-4">
-                  <label htmlFor={resNameId} className="visually-hidden">
-                    Nama referensi
+                <div className="sm:col-span-5">
+                  <label htmlFor={refNameId} className="visually-hidden">
+                    Nama referensi brief
                   </label>
                   <input
-                    id={resNameId}
+                    id={refNameId}
                     type="text"
                     required
                     minLength={2}
-                    placeholder="Nama dokumen / referensi"
-                    value={resName}
-                    onChange={(e) => setResName(e.target.value)}
-                    className="field-control"
+                    placeholder="Nama dokumen / referensi brief"
+                    value={refName}
+                    onChange={(e) => setRefName(e.target.value)}
+                    className="field-control min-h-11"
                   />
                 </div>
-                <div className="sm:col-span-5">
-                  <label htmlFor={resUrlId} className="visually-hidden">
-                    URL Google Drive atau tautan eksternal
+                <div className="sm:col-span-7">
+                  <label htmlFor={refUrlId} className="visually-hidden">
+                    URL referensi brief
                   </label>
                   <input
-                    id={resUrlId}
+                    id={refUrlId}
                     type="url"
                     required
                     placeholder="https://drive.google.com/..."
-                    value={resUrl}
-                    onChange={(e) => setResUrl(e.target.value)}
-                    className="field-control"
+                    value={refUrl}
+                    onChange={(e) => setRefUrl(e.target.value)}
+                    className="field-control min-h-11"
                   />
-                </div>
-                <div className="sm:col-span-3">
-                  <label htmlFor={resTypeId} className="visually-hidden">
-                    Jenis resource
-                  </label>
-                  <select
-                    id={resTypeId}
-                    value={resType}
-                    onChange={(e) => setResType(e.target.value as ResourceType)}
-                    className="field-control"
-                  >
-                    {RESOURCE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {RESOURCE_TYPE_LABELS[t]}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 <div className="sm:col-span-12">
                   <button
@@ -814,35 +1312,32 @@ export function TaskDetailClient({
               </p>
             ) : (
               <ol className="mt-3 space-y-3">
-                {task.reviews.map((review) => (
-                  <li
-                    key={review.id}
-                    className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span
-                        className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${
-                          review.decision === "approved"
-                            ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
-                            : "bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)]"
-                        }`}
-                      >
-                        {review.decision === "approved"
-                          ? "Disetujui"
-                          : "Revisi diminta"}
-                      </span>
-                      <span className="text-xs text-[var(--text-muted)]">
-                        {review.reviewer?.full_name ?? "Head of Media"} ·{" "}
-                        {formatDateTime(review.reviewed_at)}
-                      </span>
-                    </div>
-                    {review.feedback && (
-                      <p className="mt-2 text-sm text-[var(--text-primary)]">
-                        {review.feedback}
-                      </p>
-                    )}
-                  </li>
-                ))}
+                {task.reviews.map((review) => {
+                  const badge = getReviewDecisionBadge(review.decision);
+                  return (
+                    <li
+                      key={review.id}
+                      className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${badge.className}`}
+                        >
+                          {badge.label}
+                        </span>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {review.reviewer?.full_name ?? "Head of Media"} ·{" "}
+                          {formatDateTime(review.reviewed_at)}
+                        </span>
+                      </div>
+                      {review.feedback && (
+                        <p className="mt-2 text-sm text-[var(--text-primary)]">
+                          {review.feedback}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             )}
           </section>
@@ -880,11 +1375,24 @@ export function TaskDetailClient({
                 </dd>
               </div>
               {task.completed_at && (
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[var(--text-muted)]">Selesai pada</dt>
-                  <dd className="font-semibold text-[var(--status-ok-ink)]">
-                    {formatDateTime(task.completed_at)}
-                  </dd>
+                <div className="flex flex-col gap-1 border-t border-[var(--border-default)] pt-2.5">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[var(--text-muted)]">Selesai pada</dt>
+                    <dd className="font-semibold text-[var(--status-ok-ink)]">
+                      {formatDateTime(task.completed_at)}
+                    </dd>
+                  </div>
+                  {deadlineIndicator.completionNote && (
+                    <p
+                      className={`text-right text-xs font-semibold ${
+                        deadlineIndicator.completionNote.startsWith("Terlambat")
+                          ? "text-[var(--status-warn-ink)]"
+                          : "text-[var(--status-ok-ink)]"
+                      }`}
+                    >
+                      {deadlineIndicator.detail}
+                    </p>
+                  )}
                 </div>
               )}
             </dl>
@@ -929,15 +1437,17 @@ export function TaskDetailClient({
                           <button
                             type="button"
                             onClick={() => handleSetPrimary(assignee.user_id)}
-                            className="inline-flex min-h-11 items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                           >
                             Set Utama
                           </button>
                         )}
                         <button
                           type="button"
-                          onClick={() => handleRemoveAssignment(assignee.user_id)}
-                          className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                          onClick={() =>
+                            handleRemoveAssignment(assignee.user_id)
+                          }
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                         >
                           Lepas
                         </button>
@@ -960,19 +1470,22 @@ export function TaskDetailClient({
                   id={assignSelectId}
                   value={addMemberId}
                   onChange={(e) => setAddMemberId(e.target.value)}
-                  className="field-control flex-1"
+                  className="field-control min-h-11 flex-1"
                 >
                   <option value="">Tambah anggota...</option>
                   {unassignedCreatives.map((member) => (
                     <option key={member.id} value={member.id}>
                       {member.full_name}
+                      {member.role === "head_of_media"
+                        ? " (Head of Media)"
+                        : ""}
                     </option>
                   ))}
                 </select>
                 <button
                   type="submit"
                   disabled={!addMemberId}
-                  className="inline-flex h-11 shrink-0 items-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-50"
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Tugaskan
                 </button>
@@ -1005,7 +1518,9 @@ export function TaskDetailClient({
                       {formatDateTime(item.created_at)}
                     </p>
                     {item.note && (
-                      <p className="mt-1 text-[var(--text-primary)]">{item.note}</p>
+                      <p className="mt-1 text-[var(--text-primary)]">
+                        {item.note}
+                      </p>
                     )}
                   </li>
                 ))}
@@ -1022,6 +1537,7 @@ export function TaskDetailClient({
           setActiveModal(null);
           setModalText("");
           setModalUrl("");
+          setModalLinks([{ name: "", url: "" }]);
         }}
         title={
           activeModal === "submit_review"
@@ -1030,25 +1546,128 @@ export function TaskDetailClient({
               ? "Kirim Ulang Hasil Revisi"
               : activeModal === "request_revision"
                 ? "Minta Revisi Materi"
-                : activeModal === "approve"
-                  ? "Setujui Materi (Approve)"
-                  : activeModal === "complete"
-                    ? "Konfirmasi Publikasi & Selesai"
-                    : "Batalkan Tugas"
+                : activeModal === "management_review"
+                  ? "Teruskan ke Review Management"
+                  : activeModal === "approve"
+                    ? "Setujui Materi (Disetujui)"
+                    : activeModal === "complete"
+                      ? "Tandai Tugas Selesai"
+                      : activeModal === "reopen"
+                        ? "Mulai Kembali Tugas"
+                        : "Batalkan Tugas"
         }
       >
         <form onSubmit={handleModalSubmit} className="space-y-4">
-          {(activeModal === "submit_review" ||
-            activeModal === "resubmit" ||
-            activeModal === "complete") && (
+          {(activeModal === "submit_review" || activeModal === "resubmit") && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-[var(--text-primary)]">
+                  Link hasil produksi / preview (opsional, maks{" "}
+                  {MAX_PRODUCTION_LINKS})
+                </span>
+                {modalLinks.length < MAX_PRODUCTION_LINKS && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setModalLinks((prev) => [...prev, { name: "", url: "" }])
+                    }
+                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  >
+                    <WorkspaceIcon name="plus" size={13} />
+                    <span>Tambah link</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                {modalLinks.map((row, idx) => (
+                  <div
+                    key={`modal-link-${idx}`}
+                    className="grid gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
+                  >
+                    <div className="sm:col-span-4">
+                      <label
+                        htmlFor={`modal-link-name-${idx}`}
+                        className="mb-1 block text-[11px] font-semibold text-[var(--text-muted)]"
+                      >
+                        Label (opsional)
+                      </label>
+                      <input
+                        id={`modal-link-name-${idx}`}
+                        type="text"
+                        maxLength={200}
+                        placeholder={
+                          idx === 0 ? "Contoh: Draft Video" : `Draft ${idx + 1}`
+                        }
+                        value={row.name}
+                        onChange={(e) =>
+                          setModalLinks((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, name: e.target.value }
+                                : item
+                            )
+                          )
+                        }
+                        className="field-control min-h-11 bg-[var(--bg-surface)]"
+                      />
+                    </div>
+                    <div
+                      className={
+                        modalLinks.length > 1 ? "sm:col-span-6" : "sm:col-span-8"
+                      }
+                    >
+                      <label
+                        htmlFor={`modal-link-url-${idx}`}
+                        className="mb-1 block text-[11px] font-semibold text-[var(--text-muted)]"
+                      >
+                        URL Google Drive / Preview {idx + 1}
+                      </label>
+                      <input
+                        id={`modal-link-url-${idx}`}
+                        type="url"
+                        placeholder="https://drive.google.com/..."
+                        value={row.url}
+                        onChange={(e) =>
+                          setModalLinks((prev) =>
+                            prev.map((item, i) =>
+                              i === idx
+                                ? { ...item, url: e.target.value }
+                                : item
+                            )
+                          )
+                        }
+                        className="field-control min-h-11 bg-[var(--bg-surface)]"
+                      />
+                    </div>
+                    {modalLinks.length > 1 && (
+                      <div className="flex items-end sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setModalLinks((prev) =>
+                              prev.filter((_, i) => i !== idx)
+                            )
+                          }
+                          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeModal === "complete" && (
             <div>
               <label
                 htmlFor={modalUrlId}
                 className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
               >
-                {activeModal === "complete"
-                  ? "URL hasil publikasi (opsional)"
-                  : "URL Google Drive hasil produksi (opsional jika sudah dilampirkan)"}
+                URL hasil publikasi (opsional)
               </label>
               <input
                 id={modalUrlId}
@@ -1056,7 +1675,7 @@ export function TaskDetailClient({
                 placeholder="https://..."
                 value={modalUrl}
                 onChange={(e) => setModalUrl(e.target.value)}
-                className="field-control"
+                className="field-control min-h-11"
               />
             </div>
           )}
@@ -1068,9 +1687,13 @@ export function TaskDetailClient({
             >
               {activeModal === "request_revision"
                 ? "Feedback revisi (wajib diisi)"
-                : activeModal === "approve"
-                  ? "Catatan approval (opsional)"
-                  : "Catatan tambahan (opsional)"}
+                : activeModal === "management_review"
+                  ? "Catatan untuk Review Management (opsional)"
+                  : activeModal === "approve"
+                    ? "Catatan approval (opsional)"
+                    : activeModal === "reopen"
+                      ? "Alasan memulai kembali tugas (opsional)"
+                      : "Catatan tambahan (opsional)"}
             </label>
             <textarea
               id={modalTextId}
@@ -1080,7 +1703,9 @@ export function TaskDetailClient({
               placeholder={
                 activeModal === "request_revision"
                   ? "Tuliskan bagian spesifik yang perlu diperbaiki tim kreatif..."
-                  : "Tambahkan ringkasan singkat jika diperlukan..."
+                  : activeModal === "reopen"
+                    ? "Contoh: Ada penyesuaian konten tambahan dari klien..."
+                    : "Tambahkan ringkasan singkat jika diperlukan..."
               }
               value={modalText}
               onChange={(e) => setModalText(e.target.value)}
@@ -1092,16 +1717,80 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Memproses..." : "Konfirmasi"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Edit Resource Link Modal */}
+      <ModalDialog
+        open={editingResource !== null}
+        onClose={() => setEditingResource(null)}
+        title="Ubah Tautan"
+        description="Perbarui nama atau URL tautan hasil produksi Anda."
+      >
+        <form onSubmit={handleSaveResourceEdit} className="space-y-4">
+          <div>
+            <label
+              htmlFor={editResNameId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Nama tautan
+            </label>
+            <input
+              id={editResNameId}
+              type="text"
+              required
+              minLength={2}
+              maxLength={200}
+              value={editResName}
+              onChange={(e) => setEditResName(e.target.value)}
+              className="field-control min-h-11"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor={editResUrlId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              URL tautan
+            </label>
+            <input
+              id={editResUrlId}
+              type="url"
+              required
+              placeholder="https://drive.google.com/..."
+              value={editResUrl}
+              onChange={(e) => setEditResUrl(e.target.value)}
+              className="field-control min-h-11"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditingResource(null)}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "Menyimpan..." : "Simpan perubahan"}
             </button>
           </div>
         </form>
@@ -1162,7 +1851,9 @@ export function TaskDetailClient({
               <select
                 id={editPriorityId}
                 value={editPriority}
-                onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                onChange={(e) =>
+                  setEditPriority(e.target.value as TaskPriority)
+                }
                 className="field-control min-h-11"
               >
                 {TASK_PRIORITIES.map((item) => (

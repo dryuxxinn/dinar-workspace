@@ -24,6 +24,7 @@ import {
   listTasksQuerySchema,
   setPrimaryAssigneeSchema,
   updateChecklistSchema,
+  updateResourceSchema,
   updateTaskSchema,
 } from "@/features/tasks/schemas/task.schema";
 import { isMissingRelationError } from "@/features/tasks/schemas/collaboration.schema";
@@ -57,6 +58,7 @@ export interface TaskLatestDraft {
   label: string;
   url: string | null;
   created_at: string;
+  total_links?: number;
 }
 
 export interface TaskListItem extends TaskRow {
@@ -144,29 +146,50 @@ export async function listTasks(rawQuery: Record<string, string | undefined>) {
      */
     const resourcesRes = await supabase
       .from("task_resources")
-      .select("id, task_id, name, url, created_at")
+      .select("id, task_id, name, url, resource_type, created_at")
       .in("task_id", taskIds)
       .order("created_at", { ascending: false });
 
-    const latestByTask = new Map<string, TaskLatestDraft>();
+    const latestProductionByTask = new Map<
+      string,
+      { draft: TaskLatestDraft; count: number }
+    >();
+    const latestFallbackByTask = new Map<
+      string,
+      { draft: TaskLatestDraft; count: number }
+    >();
 
     if (!resourcesRes.error) {
       for (const resRow of resourcesRes.data ?? []) {
-        const existing = latestByTask.get(resRow.task_id);
-        if (!existing || resRow.created_at > existing.created_at) {
-          latestByTask.set(resRow.task_id, {
-            kind: "resource",
-            id: resRow.id,
-            label: resRow.name,
-            url: resRow.url,
-            created_at: resRow.created_at,
+        const targetMap =
+          resRow.resource_type !== "reference"
+            ? latestProductionByTask
+            : latestFallbackByTask;
+        const existing = targetMap.get(resRow.task_id);
+        if (!existing) {
+          targetMap.set(resRow.task_id, {
+            draft: {
+              kind: "resource",
+              id: resRow.id,
+              label: resRow.name,
+              url: resRow.url,
+              created_at: resRow.created_at,
+              total_links: 1,
+            },
+            count: 1,
           });
+        } else {
+          existing.count += 1;
+          existing.draft.total_links = existing.count;
         }
       }
     }
 
     for (const task of rawTasks) {
-      task.latest_draft = latestByTask.get(task.id) ?? null;
+      const productionEntry = latestProductionByTask.get(task.id);
+      const fallbackEntry = latestFallbackByTask.get(task.id);
+      task.latest_draft =
+        productionEntry?.draft ?? fallbackEntry?.draft ?? null;
     }
   }
 
@@ -660,6 +683,31 @@ export async function getTaskResources(taskId: string): Promise<TaskResourceRow[
   return data ?? [];
 }
 
+async function assertAssignedToTaskOrHead(
+  supabase: Awaited<ReturnType<typeof requireAuthenticatedContext>>["supabase"],
+  taskId: string,
+  userId: string,
+  role: ProfileRow["role"]
+): Promise<void> {
+  if (isHeadOfMediaRole(role)) return;
+
+  const { data: assignment, error } = await supabase
+    .from("task_assignments")
+    .select("id")
+    .eq("task_id", taskId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) throw mapPostgresError(error);
+  if (!assignment) {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya PIC yang ditugaskan atau Head of Media yang dapat mengelola link hasil produksi tugas ini.",
+      403
+    );
+  }
+}
+
 export async function addTaskResource(
   taskId: string,
   rawInput: unknown
@@ -667,7 +715,25 @@ export async function addTaskResource(
   const id = uuidSchema.parse(taskId);
   const input = addResourceSchema.parse(rawInput);
   const { supabase, userId, profile } = await requireAuthenticatedContext();
-  assertHeadOfMedia(profile);
+  assertCanWriteWorkspace(profile);
+
+  const isHead = isHeadOfMediaRole(profile.role);
+  if (!isHead && input.resource_type === "reference") {
+    throw new AppError(
+      "FORBIDDEN",
+      "Hanya Head of Media yang dapat menambahkan Referensi Brief.",
+      403
+    );
+  }
+
+  await assertAssignedToTaskOrHead(supabase, id, userId, profile.role);
+
+  const resolvedType =
+    !isHead && input.resource_type !== "google_drive" && input.resource_type !== "external_link"
+      ? /drive\.google\.com/i.test(input.url)
+        ? "google_drive"
+        : "external_link"
+      : input.resource_type;
 
   const { data, error } = await supabase
     .from("task_resources")
@@ -675,7 +741,7 @@ export async function addTaskResource(
       task_id: id,
       name: input.name,
       url: input.url,
-      resource_type: input.resource_type,
+      resource_type: resolvedType,
       added_by: userId,
     })
     .select("*")
@@ -696,14 +762,129 @@ export async function addTaskResource(
   return data;
 }
 
+export async function updateTaskResource(
+  taskId: string,
+  resourceId: string,
+  rawInput: unknown
+): Promise<TaskResourceRow> {
+  const tId = uuidSchema.parse(taskId);
+  const rId = uuidSchema.parse(resourceId);
+  const input = updateResourceSchema.parse(rawInput);
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
+
+  const isHead = isHeadOfMediaRole(profile.role);
+  await assertAssignedToTaskOrHead(supabase, tId, userId, profile.role);
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("task_resources")
+    .select("*")
+    .eq("id", rId)
+    .eq("task_id", tId)
+    .maybeSingle();
+
+  if (lookupError) throw mapPostgresError(lookupError);
+  if (!existing) {
+    throw new AppError("NOT_FOUND", "Tautan tidak ditemukan.", 404);
+  }
+
+  if (!isHead) {
+    if (existing.resource_type === "reference" || input.resource_type === "reference") {
+      throw new AppError(
+        "FORBIDDEN",
+        "Referensi Brief hanya dapat diubah oleh Head of Media.",
+        403
+      );
+    }
+    if (existing.added_by !== userId) {
+      throw new AppError(
+        "FORBIDDEN",
+        "Anda hanya dapat mengubah tautan hasil produksi yang Anda tambahkan sendiri.",
+        403
+      );
+    }
+  }
+
+  const nextUrl = input.url ?? existing.url;
+  const nextType =
+    input.resource_type ??
+    (existing.resource_type === "reference"
+      ? "reference"
+      : /drive\.google\.com/i.test(nextUrl)
+        ? "google_drive"
+        : "external_link");
+
+  const { data, error } = await supabase
+    .from("task_resources")
+    .update({
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.url !== undefined ? { url: input.url } : {}),
+      resource_type: nextType,
+    })
+    .eq("id", rId)
+    .eq("task_id", tId)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "Update resource failed" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: tId,
+    action: "resource_updated",
+    details: {
+      resource_id: rId,
+      name: data.name,
+      resource_type: data.resource_type,
+    },
+  });
+
+  return data;
+}
+
 export async function deleteTaskResource(
   taskId: string,
   resourceId: string
 ): Promise<void> {
   const tId = uuidSchema.parse(taskId);
   const rId = uuidSchema.parse(resourceId);
-  const { supabase, profile } = await requireAuthenticatedContext();
-  assertHeadOfMedia(profile);
+  const { supabase, userId, profile } = await requireAuthenticatedContext();
+  assertCanWriteWorkspace(profile);
+
+  const isHead = isHeadOfMediaRole(profile.role);
+  await assertAssignedToTaskOrHead(supabase, tId, userId, profile.role);
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("task_resources")
+    .select("id, name, resource_type, added_by")
+    .eq("id", rId)
+    .eq("task_id", tId)
+    .maybeSingle();
+
+  if (lookupError) throw mapPostgresError(lookupError);
+  if (!existing) {
+    throw new AppError("NOT_FOUND", "Tautan tidak ditemukan.", 404);
+  }
+
+  if (!isHead) {
+    if (existing.resource_type === "reference") {
+      throw new AppError(
+        "FORBIDDEN",
+        "Referensi Brief hanya dapat dihapus oleh Head of Media.",
+        403
+      );
+    }
+    if (existing.added_by !== userId) {
+      throw new AppError(
+        "FORBIDDEN",
+        "Anda hanya dapat menghapus tautan hasil produksi yang Anda tambahkan sendiri.",
+        403
+      );
+    }
+  }
 
   const { error } = await supabase
     .from("task_resources")
@@ -712,6 +893,14 @@ export async function deleteTaskResource(
     .eq("task_id", tId);
 
   if (error) throw mapPostgresError(error);
+
+  await recordActivityLog({
+    supabase,
+    entityType: "task",
+    entityId: tId,
+    action: "resource_deleted",
+    details: { resource_id: rId, name: existing.name },
+  });
 }
 
 export async function getTaskChecklists(taskId: string): Promise<TaskChecklistRow[]> {

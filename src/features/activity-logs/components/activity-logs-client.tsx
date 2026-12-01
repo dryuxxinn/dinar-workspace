@@ -24,6 +24,7 @@ interface ActivityLogsClientProps {
 const ENTITY_LABELS: Record<string, string> = {
   task: "Tugas",
   project: "Proyek",
+  asset: "Asset Drive",
   brief_template: "Template Brief",
   profile: "Anggota Tim",
   workspace_settings: "Identitas Workspace",
@@ -34,15 +35,30 @@ const ENTITY_LABELS: Record<string, string> = {
 const ACTION_LABELS: Record<string, string> = {
   project_created: "Membuat proyek",
   project_updated: "Memperbarui proyek",
+  project_reopened: "Memulai kembali proyek",
   project_archived: "Mengarsipkan proyek",
   task_created: "Membuat tugas",
   task_updated: "Memperbarui tugas",
   task_archived: "Mengarsipkan tugas",
   task_assigned: "Menugaskan PIC",
+  task_unassigned: "Melepas penugasan PIC",
   primary_assignee_changed: "Mengubah PIC utama",
   status_changed: "Mengubah status workflow",
+  review_submitted: "Mengirim draft untuk QC",
+  approval_granted: "Menyetujui materi (QC)",
   review_approved: "Menyetujui materi (QC)",
+  management_review_requested: "Meneruskan ke Review Management",
+  revision_requested: "Meminta revisi materi",
   review_revision_requested: "Meminta revisi materi",
+  task_completed: "Menandai tugas selesai",
+  task_cancelled: "Membatalkan tugas",
+  task_reopened: "Memulai kembali tugas",
+  resource_added: "Menambahkan tautan tugas",
+  resource_updated: "Mengubah tautan tugas",
+  resource_deleted: "Menghapus tautan tugas",
+  asset_created: "Menambahkan asset Drive",
+  asset_updated: "Memperbarui asset Drive",
+  asset_deleted: "Menghapus asset Drive",
   template_created: "Membuat template brief",
   template_updated: "Memperbarui template brief",
   template_deleted: "Menghapus template brief",
@@ -66,6 +82,7 @@ const ACTION_LABELS: Record<string, string> = {
 function getEntityLink(entityType: string, entityId: string): string | null {
   if (entityType === "task") return `/tasks/${entityId}`;
   if (entityType === "project") return `/projects/${entityId}`;
+  if (entityType === "asset") return "/assets";
   if (entityType === "brief_template") return "/templates";
   if (entityType === "profile") return "/team";
   return null;

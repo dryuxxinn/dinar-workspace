@@ -660,9 +660,9 @@ Rancangan ini menjadi dasar implementasi database pada tahap development berikut
 
 ---
 
-## 14. Pembaruan Skema v1.2 (17 Tabel & 21 Migrasi SQL)
+## 14. Pembaruan Skema v1.2 (17 Tabel & 22 Migrasi SQL)
 
-Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi mencakup tabel tambahan, bucket storage, serta penguatan RLS melalui migrasi `0014` sampai `0021`:
+Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghitung sidebar (`0013`), skema produksi mencakup tabel tambahan, bucket storage, serta penguatan RLS melalui migrasi `0014` sampai `0022`:
 
 | Migrasi | Objek Database | Deskripsi |
 |---|---|---|
@@ -678,3 +678,4 @@ Selain 10 tabel inti MVP (`0001` sampai `0012`) dan optimasi indeks + RPC penghi
 | `0019` | `tasks.project_id` nullable, `tasks.custom_project_label`, RPC `create_task_with_assignments` | Membuka pembuatan tugas bagi Tim Kreatif (PIC Utama otomatis) dan mendukung tugas Request di luar proyek dengan asal request opsional |
 | `0020` | `workspace_settings.allow_cross_team_task_visibility`, `can_view_task()`, `has_project_access()`, `get_workspace_shell_counts()` | Pengaturan visibilitas terbuka (read-only) untuk tugas, proyek, dan campaign antar-anggota yang dikontrol Head of Media |
 | `0021` | Role `marketing` (`is_marketing()`) + tabel `workspace_assets` | Menambahkan peran `marketing` (monitor penuh read-only) serta repositori tautan Google Drive `workspace_assets` (baca semua role, tulis siapa pun kecuali `marketing`, edit/hapus pembuat atau Head) |
+| `0022` | `validate_creative_assignee()`, `workspace_assets.links` (JSONB), `task_resources` RLS `UPDATE`, status `management_review`, `transition_task_workflow` (`management_review`, direct `complete`, `reopen`) | Mengizinkan Head of Media sebagai PIC, mendukung multi-link pada `workspace_assets` & hasil produksi user (plus edit/hapus link milik sendiri), menambah status `management_review` & opsi langsung `complete` / `reopen` |

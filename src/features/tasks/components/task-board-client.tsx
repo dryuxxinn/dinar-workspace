@@ -44,7 +44,11 @@ import type {
 interface TaskBoardClientProps {
   initialTasks: TaskListItem[];
   projects: Pick<ProjectRow, "id" | "name">[];
-  creatives: Pick<ProfileRow, "id" | "full_name" | "email">[];
+  creatives: Array<
+    Pick<ProfileRow, "id" | "full_name" | "email"> & {
+      role?: ProfileRow["role"];
+    }
+  >;
   briefTemplates?: BriefTemplateRow[];
   isHeadOfMedia: boolean;
   canCreateTask?: boolean;
@@ -521,7 +525,9 @@ export function TaskBoardClient({
                 const overdue = isTaskOverdue(task.due_date, task.status);
                 const deadlineIndicator = getDeadlineIndicator(
                   task.due_date,
-                  task.status
+                  task.status,
+                  new Date(),
+                  task.completed_at
                 );
                 const sortedAssignees = [...task.task_assignments].sort(
                   (a, b) => Number(b.is_primary) - Number(a.is_primary)
@@ -611,13 +617,29 @@ export function TaskBoardClient({
                     </td>
                     <td data-label="Batas waktu">
                       {deadlineIndicator.kind === "completed" ? (
-                        <span
-                          title={deadlineIndicator.detail}
-                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
-                        >
-                          <WorkspaceIcon name="check" size={13} />
-                          <span>{deadlineIndicator.label}</span>
-                        </span>
+                        <div className="space-y-0.5">
+                          <span
+                            title={deadlineIndicator.detail}
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
+                          >
+                            <WorkspaceIcon name="check" size={13} />
+                            <span>{deadlineIndicator.label}</span>
+                          </span>
+                          {deadlineIndicator.completionNote && (
+                            <p
+                              title={deadlineIndicator.detail}
+                              className={`text-[11px] font-semibold whitespace-nowrap ${
+                                deadlineIndicator.completionNote.startsWith(
+                                  "Terlambat"
+                                )
+                                  ? "text-[var(--status-warn-ink)]"
+                                  : "text-[var(--status-ok-ink)]"
+                              }`}
+                            >
+                              {deadlineIndicator.completionNote}
+                            </p>
+                          )}
+                        </div>
                       ) : deadlineIndicator.kind === "overdue" ? (
                         <span
                           title={deadlineIndicator.detail}
@@ -685,8 +707,13 @@ export function TaskBoardClient({
                             />
                             <span className="truncate">{draft.label}</span>
                           </a>
-                          <div className="text-[11px] text-[var(--text-muted)]">
-                            {formatDate(draft.created_at)}
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                            <span>{formatDate(draft.created_at)}</span>
+                            {draft.total_links && draft.total_links > 1 && (
+                              <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
+                                +{draft.total_links - 1} link lainnya
+                              </span>
+                            )}
                           </div>
                         </div>
                       ) : (
@@ -705,8 +732,13 @@ export function TaskBoardClient({
                                 : draft.label}
                             </span>
                           </button>
-                          <div className="text-[11px] text-[var(--text-muted)]">
-                            {formatDate(draft.created_at)}
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+                            <span>{formatDate(draft.created_at)}</span>
+                            {draft.total_links && draft.total_links > 1 && (
+                              <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
+                                +{draft.total_links - 1} link lainnya
+                              </span>
+                            )}
                           </div>
                         </div>
                       )}
@@ -961,6 +993,11 @@ export function TaskBoardClient({
                           />
                           <span className="font-medium text-[var(--text-primary)]">
                             {member.full_name}
+                            {member.role === "head_of_media" ? (
+                              <span className="ml-1.5 text-xs font-semibold text-[var(--brand-khaki)]">
+                                (Head of Media)
+                              </span>
+                            ) : null}
                           </span>
                         </label>
                         {checked && (

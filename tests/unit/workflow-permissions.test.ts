@@ -133,16 +133,84 @@ describe("Workflow & RBAC Transition Rules", () => {
     expect(cancelActive).toEqual({ allowed: true, nextStatus: "cancelled" });
   });
 
+  it("allows Head of Media to choose Disetujui, Review Management, Selesai, or Minta Revisi from in_review and reopen completed tasks", () => {
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "in_review",
+        action: "management_review",
+      })
+    ).toEqual({ allowed: true, nextStatus: "management_review" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "in_review",
+        action: "complete",
+      })
+    ).toEqual({ allowed: true, nextStatus: "completed" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "management_review",
+        action: "approve",
+      })
+    ).toEqual({ allowed: true, nextStatus: "approved" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "management_review",
+        action: "complete",
+      })
+    ).toEqual({ allowed: true, nextStatus: "completed" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "management_review",
+        action: "request_revision",
+        feedback: "Perlu revisi sesuai catatan manajemen.",
+      })
+    ).toEqual({ allowed: true, nextStatus: "revision" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "completed",
+        action: "reopen",
+      })
+    ).toEqual({ allowed: true, nextStatus: "in_production" });
+
+    const creativeReopen = canPerformWorkflowAction({
+      role: "creative",
+      isAssigned: true,
+      currentStatus: "completed",
+      action: "reopen",
+    });
+    expect(creativeReopen.allowed).toBe(false);
+    if (!creativeReopen.allowed) expect(creativeReopen.code).toBe("FORBIDDEN");
+  });
+
   it("strictly forbids Marketing role from executing any workflow action", () => {
     for (const action of [
       "start",
       "submit_review",
       "request_revision",
       "resubmit",
+      "management_review",
       "approve",
       "ready_to_publish",
       "complete",
       "cancel",
+      "reopen",
     ] as const) {
       const res = canPerformWorkflowAction({
         role: "marketing",

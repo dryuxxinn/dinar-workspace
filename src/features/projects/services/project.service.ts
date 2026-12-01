@@ -206,7 +206,12 @@ export async function updateProject(
     .update({
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.description !== undefined ? { description: input.description } : {}),
-      ...(input.status !== undefined ? { status: input.status } : {}),
+      ...(input.status !== undefined
+        ? {
+            status: input.status,
+            ...(input.status !== "archived" ? { archived_at: null } : {}),
+          }
+        : {}),
       ...(input.start_date !== undefined ? { start_date: input.start_date } : {}),
       ...(input.end_date !== undefined ? { end_date: input.end_date } : {}),
     })
@@ -224,6 +229,60 @@ export async function updateProject(
     entityId: data.id,
     action: "project_updated",
     details: { name: data.name, status: data.status },
+  });
+
+  return data;
+}
+
+export async function reopenProject(projectId: string): Promise<ProjectRow> {
+  const id = uuidSchema.parse(projectId);
+  const { supabase, profile } = await requireAuthenticatedContext();
+  assertHeadOfMedia(profile);
+
+  const { data: existing, error: lookupError } = await supabase
+    .from("projects")
+    .select("id, name, status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw mapPostgresError(lookupError);
+  }
+  if (!existing) {
+    throw new AppError("NOT_FOUND", "Proyek tidak ditemukan.", 404);
+  }
+  if (existing.status !== "completed" && existing.status !== "archived") {
+    throw new AppError(
+      "WORKFLOW_CONFLICT",
+      "Hanya proyek yang berstatus Selesai atau Diarsipkan yang dapat dimulai kembali.",
+      409
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("projects")
+    .update({
+      status: "active",
+      archived_at: null,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    throw mapPostgresError(error ?? { message: "Reopen project failed" });
+  }
+
+  await recordActivityLog({
+    supabase,
+    entityType: "project",
+    entityId: data.id,
+    action: "project_reopened",
+    details: {
+      name: data.name,
+      previous_status: existing.status,
+      status: "active",
+    },
   });
 
   return data;

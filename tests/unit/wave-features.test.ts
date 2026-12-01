@@ -41,8 +41,10 @@ import { sortTasksForUser } from "@/features/tasks/utils/task-sort";
 import {
   ASSET_CATEGORIES,
   createWorkspaceAssetSchema,
+  normalizeAssetLinks,
   updateWorkspaceAssetSchema,
 } from "@/features/assets/schemas/asset.schema";
+import { updateResourceSchema } from "@/features/tasks/schemas/task.schema";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -217,6 +219,7 @@ describe("Timeline Phases, Standard Brief Presets & Password Reset Schema", () =
     expect(getTimelinePhaseForStatus("in_production")).toBe("produksi");
     expect(getTimelinePhaseForStatus("revision")).toBe("produksi");
     expect(getTimelinePhaseForStatus("in_review")).toBe("pascaproduksi");
+    expect(getTimelinePhaseForStatus("management_review")).toBe("pascaproduksi");
     expect(getTimelinePhaseForStatus("approved")).toBe("pascaproduksi");
     expect(getTimelinePhaseForStatus("ready_to_publish")).toBe("publikasi");
     expect(getTimelinePhaseForStatus("completed")).toBe("selesai");
@@ -311,15 +314,19 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
 
     const paths = Object.keys(spec.paths);
-    expect(paths.length).toBe(48);
+    expect(paths.length).toBe(52);
+    expect(paths).toContain("/api/auth/forgot-password");
     expect(paths).toContain("/api/dashboard");
     expect(paths).toContain("/api/profile/avatar");
     expect(paths).toContain("/api/workspace-settings");
     expect(paths).toContain("/api/workspace-settings/logo");
+    expect(paths).toContain("/api/projects/{projectId}/reopen");
     expect(paths).toContain("/api/assets");
     expect(paths).toContain("/api/assets/{assetId}");
     expect(paths).toContain("/api/tasks");
+    expect(paths).toContain("/api/tasks/{taskId}/management-review");
     expect(paths).toContain("/api/tasks/{taskId}/approve");
+    expect(paths).toContain("/api/tasks/{taskId}/reopen");
     expect(paths).toContain("/api/tasks/{taskId}/comments");
     expect(paths).toContain("/api/tasks/{taskId}/files");
     expect(paths).toContain("/api/team/members/{userId}/password");
@@ -328,6 +335,7 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(paths).toContain("/api/notifications/test-email");
     expect(paths).toContain("/api/cron/deadline-reminders");
     expect(spec.components.schemas.UserRole.enum).toContain("marketing");
+    expect(spec.components.schemas.TaskStatus.enum).toContain("management_review");
     expect(spec.paths["/api/notifications/preferences"].get.description).toContain(
       "Head of Media"
     );
@@ -335,10 +343,43 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
 });
 
 describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
-  it("computes completed, overdue, red, yellow, green, none, and cancelled states accurately", () => {
+  it("computes completed, overdue, red, yellow, green, none, and cancelled states accurately including early completion notes", () => {
     const now = new Date("2026-12-01T10:00:00Z");
 
     expect(getDeadlineIndicator("2026-11-20T10:00:00Z", "completed", now).kind).toBe("completed");
+    const twoHoursEarly = getDeadlineIndicator(
+      "2026-12-02T12:00:00Z",
+      "completed",
+      now,
+      "2026-12-02T10:00:00Z"
+    );
+    expect(twoHoursEarly.completionNote).toBe("2 jam lebih cepat");
+
+    const oneDayEarly = getDeadlineIndicator(
+      "2026-12-03T10:00:00Z",
+      "completed",
+      now,
+      "2026-12-02T08:00:00Z"
+    );
+    expect(oneDayEarly.completionNote).toBe("1 hari lebih cepat");
+    expect(oneDayEarly.detail).toContain("1 hari 2 jam lebih cepat");
+
+    const onTime = getDeadlineIndicator(
+      "2026-12-02T10:00:00Z",
+      "completed",
+      now,
+      "2026-12-02T10:00:00Z"
+    );
+    expect(onTime.completionNote).toBe("Tepat waktu");
+
+    const completedLate = getDeadlineIndicator(
+      "2026-12-02T10:00:00Z",
+      "completed",
+      now,
+      "2026-12-02T13:00:00Z"
+    );
+    expect(completedLate.completionNote).toBe("Terlambat 3 jam");
+
     expect(getDeadlineIndicator("2026-12-05T10:00:00Z", "cancelled", now).kind).toBe("cancelled");
     expect(getDeadlineIndicator(null, "in_production", now).kind).toBe("none");
     expect(getDeadlineIndicator("2026-11-30T10:00:00Z", "in_production", now).kind).toBe("overdue");
@@ -452,19 +493,37 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
     ]);
   });
 
-  it("validates workspace Drive asset creation & update schemas safely", () => {
+  it("validates workspace Drive asset creation & update schemas safely including multiple links and resource edit schema", () => {
     expect(ASSET_CATEGORIES).toContain("Brand & Logo");
     expect(ASSET_CATEGORIES).toContain("Hasil Final");
 
-    const valid = createWorkspaceAssetSchema.parse({
+    const validSingle = createWorkspaceAssetSchema.parse({
       title: "  Brand Kit Resmi 2026  ",
       category: "Brand & Logo",
       drive_url: "https://drive.google.com/drive/folders/abc123",
       description: "  Logo PNG & SVG  ",
       project_id: null,
     });
-    expect(valid.title).toBe("Brand Kit Resmi 2026");
-    expect(valid.description).toBe("Logo PNG & SVG");
+    expect(validSingle.title).toBe("Brand Kit Resmi 2026");
+    expect(validSingle.description).toBe("Logo PNG & SVG");
+    expect(validSingle.links).toHaveLength(1);
+
+    const validMulti = createWorkspaceAssetSchema.parse({
+      title: "Footage Event Tahunan",
+      category: "Video & Footage",
+      links: [
+        { label: "Kamera A", url: "https://drive.google.com/drive/folders/cam-a" },
+        { label: "Kamera B", url: "https://drive.google.com/drive/folders/cam-b" },
+      ],
+    });
+    expect(validMulti.links).toHaveLength(2);
+    expect(validMulti.drive_url).toBe("https://drive.google.com/drive/folders/cam-a");
+
+    expect(
+      normalizeAssetLinks(null, "https://drive.google.com/file/d/legacy")
+    ).toEqual([
+      { label: "Link Drive", url: "https://drive.google.com/file/d/legacy" },
+    ]);
 
     expect(
       createWorkspaceAssetSchema.safeParse({
@@ -477,6 +536,17 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
     expect(
       updateWorkspaceAssetSchema.safeParse({
         title: "Folder Footage Event (Rev 2)",
+        links: [
+          { label: "Export Final", url: "https://drive.google.com/file/d/final" },
+        ],
+      }).success
+    ).toBe(true);
+
+    expect(updateResourceSchema.safeParse({}).success).toBe(false);
+    expect(
+      updateResourceSchema.safeParse({
+        name: "Preview Revisi 2",
+        url: "https://drive.google.com/file/d/rev2",
       }).success
     ).toBe(true);
   });

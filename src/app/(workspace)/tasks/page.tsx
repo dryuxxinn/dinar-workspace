@@ -34,8 +34,8 @@ export default async function TasksPage({ searchParams }: TasksPageProps) {
     isHead
       ? supabase
           .from("profiles")
-          .select("id, full_name, email")
-          .eq("role", "creative")
+          .select("id, full_name, email, role")
+          .in("role", ["creative", "head_of_media"])
           .eq("is_active", true)
           .order("full_name", { ascending: true })
       : Promise.resolve({ data: [] }),

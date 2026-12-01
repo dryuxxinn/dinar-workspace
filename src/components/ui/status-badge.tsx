@@ -13,6 +13,7 @@ const TASK_STATUS_STYLE: Record<TaskStatus, string> = {
   brief: "bg-[var(--bg-subtle)] text-[var(--text-primary)] border-[var(--border-default)]",
   in_production: "bg-[var(--status-info-bg)] text-[var(--status-info-ink)] border-transparent",
   in_review: "bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)] border-transparent",
+  management_review: "bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)] border-[var(--status-warn-ink)]",
   revision: "bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)] border-transparent",
   approved: "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)] border-transparent",
   ready_to_publish: "bg-[var(--status-info-bg)] text-[var(--status-info-ink)] border-[var(--brand-primary)]",

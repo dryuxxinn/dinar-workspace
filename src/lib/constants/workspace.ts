@@ -27,6 +27,7 @@ export const TASK_STATUSES = [
   "brief",
   "in_production",
   "in_review",
+  "management_review",
   "revision",
   "approved",
   "ready_to_publish",
@@ -51,6 +52,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   brief: "Brief",
   in_production: "Dalam Produksi",
   in_review: "Menunggu QC",
+  management_review: "Review Management",
   revision: "Revisi",
   approved: "Disetujui",
   ready_to_publish: "Siap Tayang",
@@ -89,10 +91,12 @@ export type WorkflowAction =
   | "submit_review"
   | "request_revision"
   | "resubmit"
+  | "management_review"
   | "approve"
   | "ready_to_publish"
   | "complete"
-  | "cancel";
+  | "cancel"
+  | "reopen";
 
 export interface WorkflowRule {
   action: WorkflowAction;
@@ -119,7 +123,7 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
   },
   request_revision: {
     action: "request_revision",
-    allowedFrom: ["in_review"],
+    allowedFrom: ["in_review", "management_review"],
     nextStatus: "revision",
     headOnly: true,
     requiresFeedback: true,
@@ -131,9 +135,16 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
     headOnly: false,
     requiresFeedback: false,
   },
+  management_review: {
+    action: "management_review",
+    allowedFrom: ["in_review"],
+    nextStatus: "management_review",
+    headOnly: true,
+    requiresFeedback: false,
+  },
   approve: {
     action: "approve",
-    allowedFrom: ["in_review"],
+    allowedFrom: ["in_review", "management_review"],
     nextStatus: "approved",
     headOnly: true,
     requiresFeedback: false,
@@ -147,7 +158,12 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
   },
   complete: {
     action: "complete",
-    allowedFrom: ["ready_to_publish"],
+    allowedFrom: [
+      "in_review",
+      "management_review",
+      "approved",
+      "ready_to_publish",
+    ],
     nextStatus: "completed",
     headOnly: true,
     requiresFeedback: false,
@@ -158,11 +174,19 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
       "brief",
       "in_production",
       "in_review",
+      "management_review",
       "revision",
       "approved",
       "ready_to_publish",
     ],
     nextStatus: "cancelled",
+    headOnly: true,
+    requiresFeedback: false,
+  },
+  reopen: {
+    action: "reopen",
+    allowedFrom: ["completed", "cancelled"],
+    nextStatus: "in_production",
     headOnly: true,
     requiresFeedback: false,
   },

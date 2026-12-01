@@ -30,8 +30,8 @@ export const TIMELINE_PHASES: readonly TimelinePhaseConfig[] = [
   {
     id: "pascaproduksi",
     label: "Pascaproduksi",
-    description: "Menunggu pemeriksaan QC dan persetujuan akhir Head of Media.",
-    statuses: ["in_review", "approved"],
+    description: "Menunggu pemeriksaan QC, review management, dan persetujuan akhir.",
+    statuses: ["in_review", "management_review", "approved"],
   },
   {
     id: "publikasi",

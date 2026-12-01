@@ -149,6 +149,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
             "brief",
             "in_production",
             "in_review",
+            "management_review",
             "revision",
             "approved",
             "ready_to_publish",
@@ -199,6 +200,22 @@ export function buildOpenApiSpec(serverUrl?: string) {
     security: [{ SessionCookieAuth: [] }],
     paths: {
       // 1. Dashboard & Profile
+      "/api/auth/forgot-password": {
+        post: {
+          tags: ["Dashboard & Profile"],
+          summary: "Kirim tautan pemulihan password ke email terdaftar",
+          description: "Akses: Publik (rate-limited). Menggunakan Supabase Admin generateLink + Resend email delivery dengan fallback Supabase Auth SMTP. Tidak membocorkan status keberadaan akun.",
+          security: [],
+          requestBody: jsonBody({
+            type: "object",
+            required: ["email"],
+            properties: {
+              email: { type: "string", format: "email", example: "anggota@qncreativehub.com" },
+            },
+          }),
+          responses: standardResponses("200", "Permintaan pemulihan diproses."),
+        },
+      },
       "/api/dashboard": {
         get: {
           tags: ["Dashboard & Profile"],
@@ -383,6 +400,15 @@ export function buildOpenApiSpec(serverUrl?: string) {
           responses: standardResponses("200", "Proyek diarsipkan."),
         },
       },
+      "/api/projects/{projectId}/reopen": {
+        post: {
+          tags: ["Projects"],
+          summary: "Mulai kembali proyek yang sudah selesai atau diarsipkan",
+          description: "Akses: Head of Media. Mengubah status proyek kembali ke active dan mengosongkan archived_at. Rate-limited.",
+          parameters: [uuidParam("projectId", "UUID proyek")],
+          responses: standardResponses("200", "Proyek dimulai kembali."),
+        },
+      },
 
       // 3. Tasks
       "/api/tasks": {
@@ -464,7 +490,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/approvals": {
         get: {
           tags: ["Workflow & QC"],
-          summary: "Daftar antrean Approval & QC (status in_review)",
+          summary: "Daftar antrean Approval & QC (status in_review dan management_review)",
           description: "Akses: Head of Media.",
           parameters: paginationParams,
           responses: standardResponses("200", "Antrean QC."),
@@ -484,7 +510,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
         post: {
           tags: ["Workflow & QC"],
           summary: "Kirim materi untuk QC (in_production -> in_review)",
-          description: "Akses: PIC tugas atau Head of Media. Rate-limited.",
+          description: "Akses: PIC tugas atau Head of Media. Mendukung banyak link hasil produksi via resource_items atau resource_urls. Rate-limited.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody(
             {
@@ -492,6 +518,18 @@ export function buildOpenApiSpec(serverUrl?: string) {
               properties: {
                 note: { type: "string", example: "Draft final sudah diunggah ke folder Drive." },
                 resource_urls: { type: "array", items: { type: "string", format: "uri" } },
+                resource_items: {
+                  type: "array",
+                  maxItems: 10,
+                  items: {
+                    type: "object",
+                    required: ["url"],
+                    properties: {
+                      name: { type: "string", maxLength: 200, example: "Preview Reels v1" },
+                      url: { type: "string", format: "uri" },
+                    },
+                  },
+                },
               },
             },
             false
@@ -502,7 +540,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/tasks/{taskId}/request-revision": {
         post: {
           tags: ["Workflow & QC"],
-          summary: "Minta revisi materi (in_review -> revision)",
+          summary: "Minta revisi materi (in_review / management_review -> revision)",
           description: "Akses: Head of Media. Field feedback wajib diisi. Rate-limited.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody({
@@ -519,7 +557,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
         post: {
           tags: ["Workflow & QC"],
           summary: "Kirim ulang hasil revisi (revision -> in_review)",
-          description: "Akses: PIC tugas atau Head of Media. Rate-limited.",
+          description: "Akses: PIC tugas atau Head of Media. Mendukung banyak link hasil revisi via resource_items atau resource_urls. Rate-limited.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody(
             {
@@ -527,6 +565,18 @@ export function buildOpenApiSpec(serverUrl?: string) {
               properties: {
                 note: { type: "string", example: "Kontras teks dan typo sudah diperbaiki." },
                 resource_urls: { type: "array", items: { type: "string", format: "uri" } },
+                resource_items: {
+                  type: "array",
+                  maxItems: 10,
+                  items: {
+                    type: "object",
+                    required: ["url"],
+                    properties: {
+                      name: { type: "string", maxLength: 200 },
+                      url: { type: "string", format: "uri" },
+                    },
+                  },
+                },
               },
             },
             false
@@ -534,10 +584,29 @@ export function buildOpenApiSpec(serverUrl?: string) {
           responses: standardResponses("200", "Revisi dikirim ulang."),
         },
       },
+      "/api/tasks/{taskId}/management-review": {
+        post: {
+          tags: ["Workflow & QC"],
+          summary: "Teruskan materi ke Review Management (in_review -> management_review)",
+          description: "Akses: Head of Media. Mencatat keputusan ke task_reviews dan memberi notifikasi ke PIC. Rate-limited.",
+          parameters: [uuidParam("taskId", "UUID tugas")],
+          requestBody: jsonBody(
+            {
+              type: "object",
+              properties: {
+                feedback: { type: "string", example: "Menunggu persetujuan akhir manajemen." },
+                note: { type: "string" },
+              },
+            },
+            false
+          ),
+          responses: standardResponses("200", "Diteruskan ke Review Management."),
+        },
+      },
       "/api/tasks/{taskId}/approve": {
         post: {
           tags: ["Workflow & QC"],
-          summary: "Setujui materi QC (in_review -> approved)",
+          summary: "Setujui materi QC (in_review / management_review -> approved)",
           description: "Akses: Head of Media. Rate-limited.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody(
@@ -563,8 +632,8 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/tasks/{taskId}/complete": {
         post: {
           tags: ["Workflow & QC"],
-          summary: "Tandai selesai dipublikasikan (ready_to_publish -> completed)",
-          description: "Akses: Head of Media. Rate-limited.",
+          summary: "Tandai tugas selesai (in_review / management_review / approved / ready_to_publish -> completed)",
+          description: "Akses: Head of Media. Mengisi completed_at otomatis untuk perhitungan kecepatan penyelesaian terhadap deadline. Rate-limited.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody(
             {
@@ -587,6 +656,16 @@ export function buildOpenApiSpec(serverUrl?: string) {
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody({ type: "object", properties: { note: { type: "string" } } }, false),
           responses: standardResponses("200", "Tugas dibatalkan."),
+        },
+      },
+      "/api/tasks/{taskId}/reopen": {
+        post: {
+          tags: ["Workflow & QC"],
+          summary: "Mulai kembali tugas yang selesai atau dibatalkan (completed / cancelled -> in_production)",
+          description: "Akses: Head of Media. Mengosongkan completed_at dan mengaktifkan kembali tugas. Rate-limited.",
+          parameters: [uuidParam("taskId", "UUID tugas")],
+          requestBody: jsonBody({ type: "object", properties: { note: { type: "string" } } }, false),
+          responses: standardResponses("200", "Tugas dimulai kembali."),
         },
       },
       "/api/tasks/{taskId}/reviews": {
@@ -697,21 +776,21 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/tasks/{taskId}/resources": {
         get: {
           tags: ["Assignments, Checklists & Resources"],
-          summary: "Daftar tautan Google Drive & referensi tugas",
-          description: "Akses: Scoped (Head of Media dan PIC tugas dapat melihat referensi).",
+          summary: "Daftar tautan hasil produksi & referensi brief tugas",
+          description: "Akses: Scoped (Head of Media, Marketing, dan PIC tugas sesuai visibilitas).",
           parameters: [uuidParam("taskId", "UUID tugas")],
           responses: standardResponses("200", "Daftar resource."),
         },
         post: {
           tags: ["Assignments, Checklists & Resources"],
-          summary: "Lampirkan tautan Google Drive / referensi eksternal",
-          description: "Akses: Head of Media. Anggota Tim Kreatif bersifat read-only pada referensi tugas.",
+          summary: "Lampirkan tautan hasil produksi (PIC/Head) atau referensi brief (khusus Head)",
+          description: "Akses: PIC tugas dapat menambah link hasil produksi (google_drive / external_link); resource_type='reference' khusus Head of Media.",
           parameters: [uuidParam("taskId", "UUID tugas")],
           requestBody: jsonBody({
             type: "object",
             required: ["name", "url"],
             properties: {
-              name: { type: "string", minLength: 2, example: "Folder Footage Google Drive" },
+              name: { type: "string", minLength: 2, example: "Preview Video Reels v1" },
               url: { type: "string", format: "uri", example: "https://drive.google.com/drive/folders/example" },
               resource_type: {
                 type: "string",
@@ -724,10 +803,27 @@ export function buildOpenApiSpec(serverUrl?: string) {
         },
       },
       "/api/tasks/{taskId}/resources/{resourceId}": {
+        patch: {
+          tags: ["Assignments, Checklists & Resources"],
+          summary: "Ubah nama atau URL tautan hasil produksi",
+          description: "Akses: Pemilik tautan hasil produksi pada tugasnya atau Head of Media. Referensi Brief hanya dapat diubah oleh Head of Media.",
+          parameters: [
+            uuidParam("taskId", "UUID tugas"),
+            uuidParam("resourceId", "UUID resource"),
+          ],
+          requestBody: jsonBody({
+            type: "object",
+            properties: {
+              name: { type: "string", minLength: 2, maxLength: 200 },
+              url: { type: "string", format: "uri" },
+            },
+          }),
+          responses: standardResponses("200", "Resource diperbarui."),
+        },
         delete: {
           tags: ["Assignments, Checklists & Resources"],
-          summary: "Hapus tautan referensi",
-          description: "Akses: Head of Media.",
+          summary: "Hapus tautan hasil produksi atau referensi",
+          description: "Akses: Pemilik tautan hasil produksi atau Head of Media. Referensi Brief khusus Head of Media.",
           parameters: [
             uuidParam("taskId", "UUID tugas"),
             uuidParam("resourceId", "UUID resource"),
@@ -1000,6 +1096,18 @@ export function buildOpenApiSpec(serverUrl?: string) {
               title: { type: "string", minLength: 2, maxLength: 200, example: "Brand Kit Resmi 2026" },
               category: { type: "string", example: "Brand & Logo", default: "Umum" },
               drive_url: { type: "string", format: "uri", example: "https://drive.google.com/drive/folders/example" },
+              links: {
+                type: "array",
+                maxItems: 10,
+                items: {
+                  type: "object",
+                  required: ["url"],
+                  properties: {
+                    label: { type: "string", maxLength: 100, example: "Folder Utama" },
+                    url: { type: "string", format: "uri" },
+                  },
+                },
+              },
               project_id: { type: "string", format: "uuid", nullable: true },
               description: { type: "string", maxLength: 2000, nullable: true, example: "Logo SVG, PNG transparan, dan panduan warna." },
             },
@@ -1010,7 +1118,7 @@ export function buildOpenApiSpec(serverUrl?: string) {
       "/api/assets/{assetId}": {
         patch: {
           tags: ["Assets"],
-          summary: "Perbarui detail atau tautan Drive asset",
+          summary: "Perbarui detail atau daftar tautan Drive asset",
           description: "Akses: Pembuat asset atau Head of Media (bukan Marketing). Rate-limited.",
           parameters: [uuidParam("assetId", "UUID asset")],
           requestBody: jsonBody({
@@ -1019,6 +1127,19 @@ export function buildOpenApiSpec(serverUrl?: string) {
               title: { type: "string", minLength: 2, maxLength: 200 },
               category: { type: "string" },
               drive_url: { type: "string", format: "uri" },
+              links: {
+                type: "array",
+                minItems: 1,
+                maxItems: 10,
+                items: {
+                  type: "object",
+                  required: ["url"],
+                  properties: {
+                    label: { type: "string", maxLength: 100 },
+                    url: { type: "string", format: "uri" },
+                  },
+                },
+              },
               project_id: { type: "string", format: "uuid", nullable: true },
               description: { type: "string", maxLength: 2000, nullable: true },
             },

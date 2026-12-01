@@ -10,21 +10,45 @@ import { isMissingRelationError } from "@/features/tasks/schemas/collaboration.s
 import {
   createWorkspaceAssetSchema,
   listWorkspaceAssetsQuerySchema,
+  normalizeAssetLinks,
   updateWorkspaceAssetSchema,
+  type AssetLinkItem,
 } from "@/features/assets/schemas/asset.schema";
 import type {
+  Json,
   ProfileRow,
   ProjectRow,
   WorkspaceAssetRow,
 } from "@/types/database.types";
 
-export interface WorkspaceAssetItem extends WorkspaceAssetRow {
+export interface WorkspaceAssetItem
+  extends Omit<WorkspaceAssetRow, "links"> {
+  links: AssetLinkItem[];
   project: Pick<ProjectRow, "id" | "name"> | null;
   creator: Pick<ProfileRow, "id" | "full_name" | "role" | "avatar_url"> | null;
 }
 
 const ASSET_SELECT =
   "*, project:projects!workspace_assets_project_id_fkey(id, name), creator:profiles!workspace_assets_created_by_fkey(id, full_name, role, avatar_url)";
+
+function isMissingLinksColumnError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: string; message?: string };
+  return (
+    candidate.code === "42703" ||
+    candidate.code === "PGRST204" ||
+    Boolean(candidate.message?.toLowerCase().includes("links"))
+  );
+}
+
+function hydrateWorkspaceAsset(row: Record<string, unknown>): WorkspaceAssetItem {
+  const driveUrl = typeof row.drive_url === "string" ? row.drive_url : "";
+  const normalizedLinks = normalizeAssetLinks(row.links, driveUrl);
+  return {
+    ...(row as unknown as Omit<WorkspaceAssetItem, "links">),
+    links: normalizedLinks,
+  };
+}
 
 export async function listWorkspaceAssets(
   rawQuery: Record<string, string | undefined> = {}
@@ -70,7 +94,9 @@ export async function listWorkspaceAssets(
   }
 
   return {
-    data: (data ?? []) as unknown as WorkspaceAssetItem[],
+    data: (data ?? []).map((row) =>
+      hydrateWorkspaceAsset(row as unknown as Record<string, unknown>)
+    ),
     pagination: buildPagination(query.page, query.limit, count ?? 0),
     migrationPending: false,
   };
@@ -83,18 +109,47 @@ export async function createWorkspaceAsset(
   const { supabase, userId, profile } = await requireAuthenticatedContext();
   assertCanWriteWorkspace(profile);
 
-  const { data, error } = await supabase
+  const insertRes = await supabase
     .from("workspace_assets")
     .insert({
       title: input.title,
       category: input.category,
       drive_url: input.drive_url,
+      links: input.links as unknown as Json,
       description: input.description ?? null,
       project_id: input.project_id ?? null,
       created_by: userId,
     })
     .select(ASSET_SELECT)
     .single();
+
+  let data = insertRes.data;
+  let error = insertRes.error;
+
+  // Backward-compatible fallback if migration 0022 (links column) has not run yet
+  if (error && isMissingLinksColumnError(error)) {
+    if (input.links.length > 1) {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Kolom multi-link asset belum aktif. Jalankan migrasi SQL 0022 di Supabase terlebih dahulu.",
+        503
+      );
+    }
+    const fallbackRes = await supabase
+      .from("workspace_assets")
+      .insert({
+        title: input.title,
+        category: input.category,
+        drive_url: input.drive_url,
+        description: input.description ?? null,
+        project_id: input.project_id ?? null,
+        created_by: userId,
+      })
+      .select(ASSET_SELECT)
+      .single();
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
 
   if (error) {
     if (isMissingRelationError(error)) {
@@ -120,10 +175,11 @@ export async function createWorkspaceAsset(
       title: data.title,
       category: data.category,
       project_id: data.project_id,
+      link_count: input.links.length,
     },
   });
 
-  return data as unknown as WorkspaceAssetItem;
+  return hydrateWorkspaceAsset(data as unknown as Record<string, unknown>);
 }
 
 export async function updateWorkspaceAsset(
@@ -164,9 +220,38 @@ export async function updateWorkspaceAsset(
     );
   }
 
-  const { data, error } = await supabase
+  const updatePayload = {
+    ...(input.title !== undefined ? { title: input.title } : {}),
+    ...(input.category !== undefined ? { category: input.category } : {}),
+    ...(input.drive_url !== undefined ? { drive_url: input.drive_url } : {}),
+    ...(input.links !== undefined
+      ? { links: input.links as unknown as Json }
+      : {}),
+    ...(input.description !== undefined
+      ? { description: input.description }
+      : {}),
+    ...(input.project_id !== undefined ? { project_id: input.project_id } : {}),
+  };
+
+  const updateRes = await supabase
     .from("workspace_assets")
-    .update({
+    .update(updatePayload)
+    .eq("id", id)
+    .select(ASSET_SELECT)
+    .single();
+
+  let data = updateRes.data;
+  let error = updateRes.error;
+
+  if (error && isMissingLinksColumnError(error)) {
+    if (input.links && input.links.length > 1) {
+      throw new AppError(
+        "SERVICE_UNAVAILABLE",
+        "Kolom multi-link asset belum aktif. Jalankan migrasi SQL 0022 di Supabase terlebih dahulu.",
+        503
+      );
+    }
+    const legacyPayload = {
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.category !== undefined ? { category: input.category } : {}),
       ...(input.drive_url !== undefined ? { drive_url: input.drive_url } : {}),
@@ -176,10 +261,16 @@ export async function updateWorkspaceAsset(
       ...(input.project_id !== undefined
         ? { project_id: input.project_id }
         : {}),
-    })
-    .eq("id", id)
-    .select(ASSET_SELECT)
-    .single();
+    };
+    const fallbackRes = await supabase
+      .from("workspace_assets")
+      .update(legacyPayload)
+      .eq("id", id)
+      .select(ASSET_SELECT)
+      .single();
+    data = fallbackRes.data;
+    error = fallbackRes.error;
+  }
 
   if (error || !data) {
     throw mapPostgresError(error ?? { message: "Update asset failed" });
@@ -190,10 +281,14 @@ export async function updateWorkspaceAsset(
     entityType: "asset",
     entityId: id,
     action: "asset_updated",
-    details: { title: data.title, category: data.category },
+    details: {
+      title: data.title,
+      category: data.category,
+      ...(input.links ? { link_count: input.links.length } : {}),
+    },
   });
 
-  return data as unknown as WorkspaceAssetItem;
+  return hydrateWorkspaceAsset(data as unknown as Record<string, unknown>);
 }
 
 export async function deleteWorkspaceAsset(assetId: string): Promise<void> {

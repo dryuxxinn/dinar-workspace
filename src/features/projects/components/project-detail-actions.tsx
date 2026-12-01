@@ -35,6 +35,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
 
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const [reopenOpen, setReopenOpen] = useState(false);
   const [name, setName] = useState(project.name);
   const [description, setDescription] = useState(project.description ?? "");
   const [status, setStatus] = useState<ProjectStatus>(
@@ -111,9 +112,48 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
     }
   }
 
+  async function handleReopenConfirm() {
+    setErrorMsg(null);
+    setSubmitting(true);
+
+    try {
+      const response = await fetch(`/api/projects/${project.id}/reopen`, {
+        method: "POST",
+      });
+      const json = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setErrorMsg(json?.error?.message ?? "Gagal memulai kembali proyek.");
+        return;
+      }
+
+      setReopenOpen(false);
+      router.refresh();
+    } catch {
+      setErrorMsg("Koneksi terputus saat memulai kembali proyek.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const canReopen =
+    project.status === "completed" || project.status === "archived";
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
+        {canReopen && (
+          <button
+            type="button"
+            onClick={() => {
+              setErrorMsg(null);
+              setReopenOpen(true);
+            }}
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90"
+          >
+            Mulai kembali
+          </button>
+        )}
+
         <button
           type="button"
           onClick={openEdit}
@@ -290,6 +330,40 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
               className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Mengarsipkan..." : "Ya, arsipkan proyek"}
+            </button>
+          </div>
+        </div>
+      </ModalDialog>
+      <ModalDialog
+        open={reopenOpen}
+        onClose={() => setReopenOpen(false)}
+        title="Mulai Kembali Proyek"
+        description="Proyek ini akan diaktifkan kembali sehingga tim dapat melanjutkan produksi dan menambahkan tugas baru."
+      >
+        <div className="space-y-4">
+          {errorMsg && (
+            <ErrorBanner title="Gagal memulai kembali" message={errorMsg} />
+          )}
+
+          <p className="text-sm text-[var(--text-primary)]">
+            Yakin ingin memulai kembali proyek <strong>{project.name}</strong> ke status <strong>Aktif</strong>?
+          </p>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setReopenOpen(false)}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleReopenConfirm}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting ? "Memproses..." : "Ya, mulai kembali"}
             </button>
           </div>
         </div>
