@@ -93,7 +93,9 @@ export async function getTeamWorkload(): Promise<TeamMemberDetail[]> {
       counts: {
         active: memberTasks.filter((t) => t.status !== "completed").length,
         in_production: memberTasks.filter((t) => t.status === "in_production").length,
-        in_review: memberTasks.filter((t) => t.status === "in_review").length,
+        in_review: memberTasks.filter(
+          (t) => t.status === "in_review" || t.status === "management_review"
+        ).length,
         revision: memberTasks.filter((t) => t.status === "revision").length,
         completed: memberTasks.filter((t) => t.status === "completed").length,
         overdue: memberTasks.filter((t) => isTaskOverdue(t.due_date, t.status)).length,

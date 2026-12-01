@@ -407,7 +407,7 @@ export function TeamManagerClient({
                   </div>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-4 gap-2 rounded-[6px] bg-[var(--bg-subtle)] p-3 text-center text-xs">
+                <dl className="mt-4 grid grid-cols-2 gap-2 rounded-[6px] bg-[var(--bg-subtle)] p-3 text-center text-xs sm:grid-cols-5">
                   <div>
                     <dt className="text-[var(--text-muted)]">Produksi</dt>
                     <dd className="mt-0.5 font-bold text-[var(--text-primary)]">
@@ -436,6 +436,18 @@ export function TeamManagerClient({
                       }`}
                     >
                       {member.counts.overdue}
+                    </dd>
+                  </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <dt className="text-[var(--text-muted)]">Selesai</dt>
+                    <dd
+                      className={`mt-0.5 font-bold ${
+                        member.counts.completed > 0
+                          ? "text-[var(--status-ok-ink)]"
+                          : "text-[var(--text-primary)]"
+                      }`}
+                    >
+                      {member.counts.completed}
                     </dd>
                   </div>
                 </dl>
