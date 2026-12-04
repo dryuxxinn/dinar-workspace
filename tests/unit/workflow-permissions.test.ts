@@ -184,6 +184,33 @@ describe("Workflow & RBAC Transition Rules", () => {
       canPerformWorkflowAction({
         role: "head_of_media",
         isAssigned: false,
+        currentStatus: "revision",
+        action: "approve",
+      })
+    ).toEqual({ allowed: true, nextStatus: "approved" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "revision",
+        action: "management_review",
+      })
+    ).toEqual({ allowed: true, nextStatus: "management_review" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
+        currentStatus: "revision",
+        action: "complete",
+      })
+    ).toEqual({ allowed: true, nextStatus: "completed" });
+
+    expect(
+      canPerformWorkflowAction({
+        role: "head_of_media",
+        isAssigned: false,
         currentStatus: "completed",
         action: "reopen",
       })

@@ -137,14 +137,14 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
   },
   management_review: {
     action: "management_review",
-    allowedFrom: ["in_review"],
+    allowedFrom: ["in_review", "revision"],
     nextStatus: "management_review",
     headOnly: true,
     requiresFeedback: false,
   },
   approve: {
     action: "approve",
-    allowedFrom: ["in_review", "management_review"],
+    allowedFrom: ["in_review", "management_review", "revision"],
     nextStatus: "approved",
     headOnly: true,
     requiresFeedback: false,
@@ -161,6 +161,7 @@ export const WORKFLOW_RULES: Record<WorkflowAction, WorkflowRule> = {
     allowedFrom: [
       "in_review",
       "management_review",
+      "revision",
       "approved",
       "ready_to_publish",
     ],

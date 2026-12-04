@@ -33,7 +33,7 @@ export async function listApprovalQueue(
       "*, project:projects!tasks_project_id_fkey(id, name, status), task_assignments(id, user_id, is_primary, assigned_at, profile:profiles!task_assignments_user_id_fkey(id, full_name, email, avatar_url))",
       { count: "exact" }
     )
-    .in("status", ["in_review", "management_review"])
+    .in("status", ["in_review", "management_review", "approved"])
     .is("archived_at", null)
     .order("due_date", { ascending: true, nullsFirst: false })
     .order("updated_at", { ascending: true })

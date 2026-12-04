@@ -51,13 +51,27 @@ export function formatDateTime(value: string | null | undefined): string {
 export function isTaskOverdue(
   dueDate: string | null | undefined,
   status: TaskStatus,
-  now: Date = new Date()
+  now: Date = new Date(),
+  submittedAt?: string | null
 ): boolean {
-  if (!dueDate || status === "completed" || status === "cancelled") {
+  if (
+    !dueDate ||
+    status === "completed" ||
+    status === "cancelled" ||
+    status === "revision"
+  ) {
     return false;
   }
   const due = new Date(dueDate);
   if (Number.isNaN(due.getTime())) return false;
+
+  if (submittedAt) {
+    const submitted = new Date(submittedAt);
+    if (!Number.isNaN(submitted.getTime()) && submitted.getTime() <= due.getTime()) {
+      return false;
+    }
+  }
+
   return due.getTime() < now.getTime();
 }
 

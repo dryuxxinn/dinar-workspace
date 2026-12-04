@@ -25,7 +25,11 @@ type ApprovalDecision =
   | "complete"
   | "request_revision";
 
-type QueueStatusFilter = "all" | "in_review" | "management_review";
+type QueueStatusFilter =
+  | "all"
+  | "in_review"
+  | "management_review"
+  | "approved";
 
 export function ApprovalQueueClient({
   initialQueue,
@@ -48,6 +52,7 @@ export function ApprovalQueueClient({
   const managementReviewCount = queue.filter(
     (t) => t.status === "management_review"
   ).length;
+  const approvedCount = queue.filter((t) => t.status === "approved").length;
 
   const visibleQueue = queue.filter((task) =>
     statusFilter === "all" ? true : task.status === statusFilter
@@ -116,14 +121,21 @@ export function ApprovalQueueClient({
         setSuccessMsg(
           `"${selectedTask.title}" diteruskan ke Review Management.`
         );
+      } else if (decision === "approve") {
+        setQueue((prev) =>
+          prev.map((item) =>
+            item.id === selectedTask.id
+              ? { ...item, status: "approved" }
+              : item
+          )
+        );
+        setSuccessMsg(`"${selectedTask.title}" telah disetujui.`);
       } else {
         setQueue((prev) => prev.filter((item) => item.id !== selectedTask.id));
         setSuccessMsg(
-          decision === "approve"
-            ? `"${selectedTask.title}" telah disetujui.`
-            : decision === "complete"
-              ? `"${selectedTask.title}" ditandai selesai.`
-              : `Permintaan revisi untuk "${selectedTask.title}" telah dikirim.`
+          decision === "complete"
+            ? `"${selectedTask.title}" ditandai selesai.`
+            : `Permintaan revisi untuk "${selectedTask.title}" telah dikirim.`
         );
       }
 
@@ -163,6 +175,7 @@ export function ApprovalQueueClient({
                 key: "management_review",
                 label: `Review Management (${managementReviewCount})`,
               },
+              { key: "approved", label: `Disetujui (${approvedCount})` },
             ] as const
           ).map((tab) => (
             <button
@@ -295,13 +308,15 @@ export function ApprovalQueueClient({
                   >
                     Detail
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => openDecisionModal(task, "request_revision")}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3 text-xs font-bold text-[var(--status-danger-ink)] hover:opacity-90"
-                  >
-                    Minta revisi
-                  </button>
+                  {task.status !== "approved" && (
+                    <button
+                      type="button"
+                      onClick={() => openDecisionModal(task, "request_revision")}
+                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3 text-xs font-bold text-[var(--status-danger-ink)] hover:opacity-90"
+                    >
+                      Minta revisi
+                    </button>
+                  )}
                   {task.status === "in_review" && (
                     <button
                       type="button"
@@ -313,13 +328,15 @@ export function ApprovalQueueClient({
                       Review Management
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => openDecisionModal(task, "approve")}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-xs font-bold text-[var(--status-ok-ink)] hover:opacity-90"
-                  >
-                    Disetujui
-                  </button>
+                  {task.status !== "approved" && (
+                    <button
+                      type="button"
+                      onClick={() => openDecisionModal(task, "approve")}
+                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-xs font-bold text-[var(--status-ok-ink)] hover:opacity-90"
+                    >
+                      Disetujui
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openDecisionModal(task, "complete")}

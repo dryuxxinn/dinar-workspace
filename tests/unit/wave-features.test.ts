@@ -381,6 +381,16 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
     expect(completedLate.completionNote).toBe("Terlambat 3 jam");
 
     expect(getDeadlineIndicator("2026-12-05T10:00:00Z", "cancelled", now).kind).toBe("cancelled");
+    expect(getDeadlineIndicator("2026-11-30T10:00:00Z", "revision", now).label).toBe("Tahap revisi");
+    expect(
+      getDeadlineIndicator(
+        "2026-12-01T09:00:00Z",
+        "in_review",
+        now,
+        null,
+        "2026-12-01T08:30:00Z"
+      ).label
+    ).toBe("Draft tepat waktu");
     expect(getDeadlineIndicator(null, "in_production", now).kind).toBe("none");
     expect(getDeadlineIndicator("2026-11-30T10:00:00Z", "in_production", now).kind).toBe("overdue");
     expect(getDeadlineIndicator("2026-12-02T09:00:00Z", "in_production", now).kind).toBe("red");

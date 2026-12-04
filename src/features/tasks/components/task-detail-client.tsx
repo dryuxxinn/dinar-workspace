@@ -172,12 +172,18 @@ export function TaskDetailClient({
   const canOperateProduction = !isMarketing && (isHeadOfMedia || isAssigned);
   const canAddProductionLinks =
     canOperateProduction && task.status !== "cancelled";
-  const overdue = isTaskOverdue(task.due_date, task.status);
+  const overdue = isTaskOverdue(
+    task.due_date,
+    task.status,
+    new Date(),
+    task.submitted_for_review_at
+  );
   const deadlineIndicator = getDeadlineIndicator(
     task.due_date,
     task.status,
     new Date(),
-    task.completed_at
+    task.completed_at,
+    task.submitted_for_review_at
   );
 
   const productionResources = task.resources.filter(
@@ -688,6 +694,35 @@ export function TaskDetailClient({
               >
                 Kirim ulang revisi
               </button>
+            )}
+
+            {task.status === "revision" && isHeadOfMedia && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("management_review")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Review Management
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("approve")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Disetujui
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => openWorkflowModal("complete")}
+                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Selesai
+                </button>
+              </>
             )}
 
             {task.status === "in_review" && isHeadOfMedia && (

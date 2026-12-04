@@ -522,12 +522,18 @@ export function TaskBoardClient({
             </thead>
             <tbody>
               {filtered.map((task) => {
-                const overdue = isTaskOverdue(task.due_date, task.status);
+                const overdue = isTaskOverdue(
+                  task.due_date,
+                  task.status,
+                  new Date(),
+                  task.submitted_for_review_at
+                );
                 const deadlineIndicator = getDeadlineIndicator(
                   task.due_date,
                   task.status,
                   new Date(),
-                  task.completed_at
+                  task.completed_at,
+                  task.submitted_for_review_at
                 );
                 const sortedAssignees = [...task.task_assignments].sort(
                   (a, b) => Number(b.is_primary) - Number(a.is_primary)

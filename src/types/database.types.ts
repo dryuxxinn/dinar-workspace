@@ -133,6 +133,7 @@ export type Database = {
           publish_at: string | null;
           publication_url: string | null;
           created_by: string;
+          submitted_for_review_at: string | null;
           completed_at: string | null;
           archived_at: string | null;
           created_at: string;
@@ -151,6 +152,7 @@ export type Database = {
           publish_at?: string | null;
           publication_url?: string | null;
           created_by: string;
+          submitted_for_review_at?: string | null;
           completed_at?: string | null;
           archived_at?: string | null;
           created_at?: string;
@@ -169,6 +171,7 @@ export type Database = {
           publish_at?: string | null;
           publication_url?: string | null;
           created_by?: string;
+          submitted_for_review_at?: string | null;
           completed_at?: string | null;
           archived_at?: string | null;
           created_at?: string;

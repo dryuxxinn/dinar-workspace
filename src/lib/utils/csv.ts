@@ -31,6 +31,7 @@ export interface TaskCsvExportItem {
   priority: TaskPriority;
   start_date: string | null;
   due_date: string | null;
+  submitted_for_review_at?: string | null;
   completed_at?: string | null;
   publish_at: string | null;
   latest_draft?: { label: string; total_links?: number } | null;
@@ -69,7 +70,8 @@ export function buildTasksCsv(tasks: TaskCsvExportItem[]): string {
       task.due_date,
       task.status,
       new Date(),
-      task.completed_at
+      task.completed_at,
+      task.submitted_for_review_at
     );
     const deadlineText = deadlineState.completionNote
       ? `${deadlineState.label} (${deadlineState.completionNote})`

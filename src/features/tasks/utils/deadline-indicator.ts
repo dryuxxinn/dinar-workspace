@@ -63,15 +63,17 @@ export function getDeadlineIndicator(
   dueDate: string | null,
   status: TaskStatus,
   now: Date = new Date(),
-  completedAt?: string | null
+  completedAt?: string | null,
+  submittedAt?: string | null
 ): DeadlineIndicator {
   if (status === "completed") {
-    if (dueDate && completedAt) {
+    const deliveryRef = submittedAt ?? completedAt;
+    if (dueDate && deliveryRef) {
       const dueMs = new Date(dueDate).getTime();
-      const completedMs = new Date(completedAt).getTime();
+      const deliveredMs = new Date(deliveryRef).getTime();
 
-      if (!Number.isNaN(dueMs) && !Number.isNaN(completedMs)) {
-        const earlyMs = dueMs - completedMs;
+      if (!Number.isNaN(dueMs) && !Number.isNaN(deliveredMs)) {
+        const earlyMs = dueMs - deliveredMs;
 
         if (earlyMs >= MS_PER_MINUTE) {
           const delta = formatDurationDelta(earlyMs);
@@ -79,7 +81,7 @@ export function getDeadlineIndicator(
             kind: "completed",
             label: "Selesai",
             completionNote: `${delta.short} lebih cepat`,
-            detail: `Selesai ${delta.full} lebih cepat dari deadline`,
+            detail: `Draft dikirim ${delta.full} lebih cepat dari deadline`,
             daysRemaining: null,
           };
         }
@@ -89,7 +91,7 @@ export function getDeadlineIndicator(
             kind: "completed",
             label: "Selesai",
             completionNote: "Tepat waktu",
-            detail: "Selesai tepat waktu sesuai deadline",
+            detail: "Draft dikirim tepat waktu sesuai deadline",
             daysRemaining: null,
           };
         }
@@ -99,7 +101,7 @@ export function getDeadlineIndicator(
           kind: "completed",
           label: "Selesai",
           completionNote: `Terlambat ${lateDelta.short}`,
-          detail: `Selesai ${lateDelta.full} melewati deadline`,
+          detail: `Melewati deadline (${lateDelta.full})`,
           daysRemaining: null,
         };
       }
@@ -124,6 +126,16 @@ export function getDeadlineIndicator(
     };
   }
 
+  if (status === "revision") {
+    return {
+      kind: "none",
+      label: "Tahap revisi",
+      completionNote: null,
+      detail: "Revisi tidak dibatasi deadline",
+      daysRemaining: null,
+    };
+  }
+
   if (!dueDate) {
     return {
       kind: "none",
@@ -143,6 +155,19 @@ export function getDeadlineIndicator(
       detail: "Format deadline tidak valid",
       daysRemaining: null,
     };
+  }
+
+  if (submittedAt) {
+    const submittedMs = new Date(submittedAt).getTime();
+    if (!Number.isNaN(submittedMs) && submittedMs <= dueMs) {
+      return {
+        kind: "green",
+        label: "Draft tepat waktu",
+        completionNote: null,
+        detail: "Draft sudah dikirim sebelum deadline",
+        daysRemaining: null,
+      };
+    }
   }
 
   const diffMs = dueMs - now.getTime();
