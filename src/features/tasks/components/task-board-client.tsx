@@ -113,6 +113,19 @@ export function TaskBoardClient({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Quick View modal state
+  const [quickViewTask, setQuickViewTask] = useState<TaskListItem | null>(null);
+  const [quickActionBusy, setQuickActionBusy] = useState(false);
+  const [quickActionError, setQuickActionError] = useState<string | null>(null);
+  const [quickActionSuccess, setQuickActionSuccess] = useState<string | null>(null);
+  const [quickSubmitMode, setQuickSubmitMode] = useState<
+    "submit_review" | "resubmit" | null
+  >(null);
+  const [quickNote, setQuickNote] = useState("");
+  const [quickLinks, setQuickLinks] = useState<Array<{ name: string; url: string }>>([
+    { name: "", url: "" },
+  ]);
+
   const [selectedTemplateId, setSelectedTemplateId] = useState(
     initialTemplate?.id ?? ""
   );
@@ -306,6 +319,61 @@ export function TaskBoardClient({
     setProjectFilter("all");
     setStatusFilter("all");
     setPriorityFilter("all");
+  }
+
+  function openQuickView(task: TaskListItem) {
+    setQuickActionError(null);
+    setQuickActionSuccess(null);
+    setQuickSubmitMode(null);
+    setQuickNote("");
+    setQuickLinks([{ name: "", url: "" }]);
+    setQuickViewTask(task);
+  }
+
+  async function runQuickWorkflow(
+    task: TaskListItem,
+    endpoint: "start" | "submit-review" | "resubmit",
+    payload: Record<string, unknown> = {}
+  ) {
+    setQuickActionError(null);
+    setQuickActionSuccess(null);
+    setQuickActionBusy(true);
+    try {
+      const res = await fetch(`/api/tasks/${task.id}/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setQuickActionError(
+          json?.error?.message ?? "Gagal memperbarui status tugas."
+        );
+        return;
+      }
+
+      const updatedRow = json?.data as Partial<TaskListItem> | undefined;
+      const mergedTask: TaskListItem = {
+        ...task,
+        ...(updatedRow ?? {}),
+      };
+
+      setTasks((prev) =>
+        prev.map((item) => (item.id === task.id ? mergedTask : item))
+      );
+      setQuickViewTask(mergedTask);
+      setQuickSubmitMode(null);
+      setQuickNote("");
+      setQuickLinks([{ name: "", url: "" }]);
+      setQuickActionSuccess(
+        json?.meta?.message ?? "Status tugas berhasil diperbarui."
+      );
+      router.refresh();
+    } catch {
+      setQuickActionError("Terjadi gangguan jaringan saat memproses aksi.");
+    } finally {
+      setQuickActionBusy(false);
+    }
   }
 
   function handleExportCsv() {
@@ -549,12 +617,13 @@ export function TaskBoardClient({
                 return (
                   <tr key={task.id}>
                     <th scope="row">
-                      <Link
-                        href={`/tasks/${task.id}`}
-                        className="font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] hover:underline"
+                      <button
+                        type="button"
+                        onClick={() => openQuickView(task)}
+                        className="cursor-pointer text-left font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] hover:underline"
                       >
                         {task.title}
-                      </Link>
+                      </button>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
                         {isRequestTask(task) ? (
                           <span className="inline-flex items-center rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--brand-khaki)]">
@@ -1050,6 +1119,277 @@ export function TaskBoardClient({
             </button>
           </div>
         </form>
+      </ModalDialog>
+
+      {/* Quick View Modal (2-layer workflow: Brief + Quick Actions -> optional full detail) */}
+      <ModalDialog
+        open={quickViewTask !== null}
+        onClose={() => {
+          setQuickViewTask(null);
+          setQuickSubmitMode(null);
+        }}
+        title={quickViewTask?.title ?? "Ringkasan Tugas"}
+        description={
+          quickViewTask
+            ? formatTaskProjectLabel(
+                quickViewTask.project?.name,
+                quickViewTask.custom_project_label
+              )
+            : undefined
+        }
+      >
+        {quickViewTask && (() => {
+          const canQuickOperate =
+            canCreateTask &&
+            (isHeadOfMedia || isTaskAssignedToUser(quickViewTask, currentUserId));
+          const quickDeadline = getDeadlineIndicator(
+            quickViewTask.due_date,
+            quickViewTask.status,
+            new Date(),
+            quickViewTask.completed_at,
+            quickViewTask.submitted_for_review_at
+          );
+          const primaryPic =
+            quickViewTask.task_assignments.find((a) => a.is_primary) ??
+            quickViewTask.task_assignments[0];
+
+          return (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <TaskStatusBadge status={quickViewTask.status} />
+                <TaskPriorityBadge priority={quickViewTask.priority} />
+                {quickViewTask.due_date && (
+                  <span className="text-xs font-semibold text-[var(--text-muted)]">
+                    Deadline: {formatDate(quickViewTask.due_date)} ({quickDeadline.label})
+                  </span>
+                )}
+              </div>
+
+              {primaryPic?.profile && (
+                <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <AvatarChip
+                    name={primaryPic.profile.full_name}
+                    avatarUrl={primaryPic.profile.avatar_url}
+                    isPrimary={primaryPic.is_primary}
+                    size="sm"
+                  />
+                  <span>
+                    PIC:{" "}
+                    <strong className="text-[var(--text-primary)]">
+                      {primaryPic.profile.full_name}
+                    </strong>
+                    {quickViewTask.task_assignments.length > 1
+                      ? ` (+${quickViewTask.task_assignments.length - 1} lainnya)`
+                      : ""}
+                  </span>
+                </div>
+              )}
+
+              <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
+                <p className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
+                  Brief &amp; Kebutuhan Output
+                </p>
+                <p className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
+                  {quickViewTask.description ||
+                    "Belum ada deskripsi brief tambahan pada tugas ini."}
+                </p>
+              </div>
+
+              {quickActionError && <ErrorBanner message={quickActionError} />}
+
+              {quickActionSuccess && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3 text-xs font-semibold text-[var(--status-ok-ink)]"
+                >
+                  {quickActionSuccess}
+                </div>
+              )}
+
+              {canQuickOperate && quickSubmitMode && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const cleanedItems = quickLinks
+                      .map((row) => ({
+                        name: row.name.trim() || undefined,
+                        url: row.url.trim(),
+                      }))
+                      .filter((row) => row.url.length > 0);
+
+                    void runQuickWorkflow(
+                      quickViewTask,
+                      quickSubmitMode === "submit_review"
+                        ? "submit-review"
+                        : "resubmit",
+                      {
+                        note: quickNote.trim() || undefined,
+                        resource_items:
+                          cleanedItems.length > 0 ? cleanedItems : undefined,
+                      }
+                    );
+                  }}
+                  className="space-y-3 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[var(--text-primary)] uppercase">
+                      {quickSubmitMode === "submit_review"
+                        ? "Kirim Draft untuk QC"
+                        : "Kirim Ulang Hasil Revisi"}
+                    </span>
+                    {quickLinks.length < 10 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setQuickLinks((prev) => [...prev, { name: "", url: "" }])
+                        }
+                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[11px] font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                      >
+                        <WorkspaceIcon name="plus" size={12} />
+                        <span>Tambah link</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    {quickLinks.map((row, idx) => (
+                      <div
+                        key={`quick-link-${idx}`}
+                        className="grid gap-2 sm:grid-cols-12"
+                      >
+                        <input
+                          type="text"
+                          maxLength={200}
+                          placeholder="Label (opsional)"
+                          value={row.name}
+                          onChange={(e) =>
+                            setQuickLinks((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, name: e.target.value } : item
+                              )
+                            )
+                          }
+                          className="field-control min-h-10 bg-[var(--bg-surface)] sm:col-span-4"
+                        />
+                        <input
+                          type="url"
+                          placeholder="https://drive.google.com/..."
+                          value={row.url}
+                          onChange={(e) =>
+                            setQuickLinks((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, url: e.target.value } : item
+                              )
+                            )
+                          }
+                          className={`field-control min-h-10 bg-[var(--bg-surface)] ${
+                            quickLinks.length > 1 ? "sm:col-span-6" : "sm:col-span-8"
+                          }`}
+                        />
+                        {quickLinks.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuickLinks((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] sm:col-span-2"
+                          >
+                            Hapus
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+
+                  <textarea
+                    rows={2}
+                    placeholder="Catatan singkat (opsional)..."
+                    value={quickNote}
+                    onChange={(e) => setQuickNote(e.target.value)}
+                    className="field-control bg-[var(--bg-surface)]"
+                  />
+
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setQuickSubmitMode(null)}
+                      className="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={quickActionBusy}
+                      className="inline-flex h-10 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
+                    >
+                      {quickActionBusy ? "Mengirim..." : "Konfirmasi kirim"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {canQuickOperate && quickViewTask.status === "brief" && (
+                    <button
+                      type="button"
+                      disabled={quickActionBusy}
+                      onClick={() => runQuickWorkflow(quickViewTask, "start")}
+                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {quickActionBusy ? "Memproses..." : "Mulai produksi"}
+                    </button>
+                  )}
+
+                  {canQuickOperate &&
+                    quickViewTask.status === "in_production" &&
+                    !quickSubmitMode && (
+                      <button
+                        type="button"
+                        disabled={quickActionBusy}
+                        onClick={() => setQuickSubmitMode("submit_review")}
+                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        Kirim untuk QC
+                      </button>
+                    )}
+
+                  {canQuickOperate &&
+                    quickViewTask.status === "revision" &&
+                    !quickSubmitMode && (
+                      <button
+                        type="button"
+                        disabled={quickActionBusy}
+                        onClick={() => setQuickSubmitMode("resubmit")}
+                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        Kirim ulang revisi
+                      </button>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuickViewTask(null)}
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    Tutup
+                  </button>
+                  <Link
+                    href={`/tasks/${quickViewTask.id}`}
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  >
+                    Lihat detail lengkap
+                  </Link>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </ModalDialog>
     </div>
   );
