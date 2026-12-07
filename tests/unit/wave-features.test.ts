@@ -45,6 +45,7 @@ import {
   updateWorkspaceAssetSchema,
 } from "@/features/assets/schemas/asset.schema";
 import { updateResourceSchema } from "@/features/tasks/schemas/task.schema";
+import { updateTaskReviewFeedbackSchema } from "@/features/approvals";
 import {
   createTaskCommentSchema,
   formatFileSize,
@@ -314,7 +315,7 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(spec.servers[0]?.url).toBe("https://dinar-workspace.vercel.app");
 
     const paths = Object.keys(spec.paths);
-    expect(paths.length).toBe(52);
+    expect(paths.length).toBe(53);
     expect(paths).toContain("/api/auth/forgot-password");
     expect(paths).toContain("/api/dashboard");
     expect(paths).toContain("/api/profile/avatar");
@@ -327,6 +328,7 @@ describe("OpenAPI 3.0.3 Specification (Swagger)", () => {
     expect(paths).toContain("/api/tasks/{taskId}/management-review");
     expect(paths).toContain("/api/tasks/{taskId}/approve");
     expect(paths).toContain("/api/tasks/{taskId}/reopen");
+    expect(paths).toContain("/api/tasks/{taskId}/reviews/{reviewId}");
     expect(paths).toContain("/api/tasks/{taskId}/comments");
     expect(paths).toContain("/api/tasks/{taskId}/files");
     expect(paths).toContain("/api/team/members/{userId}/password");
@@ -559,5 +561,14 @@ describe("Batas Waktu Indicator & Dynamic Workspace Branding Schema", () => {
         url: "https://drive.google.com/file/d/rev2",
       }).success
     ).toBe(true);
+
+    expect(
+      updateTaskReviewFeedbackSchema.safeParse({ feedback: "ab" }).success
+    ).toBe(false);
+    expect(
+      updateTaskReviewFeedbackSchema.parse({
+        feedback: "  Tambahkan slide CTA di akhir video  ",
+      })
+    ).toEqual({ feedback: "Tambahkan slide CTA di akhir video" });
   });
 });

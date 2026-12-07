@@ -1,1 +1,6 @@
-export { listApprovalQueue, getTaskReviews } from "./services/approval.service";
+export {
+  listApprovalQueue,
+  getTaskReviews,
+  updateTaskReviewFeedback,
+  updateTaskReviewFeedbackSchema,
+} from "./services/approval.service";

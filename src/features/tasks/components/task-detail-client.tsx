@@ -118,6 +118,7 @@ export function TaskDetailClient({
   const editPublishId = useId();
   const editResNameId = useId();
   const editResUrlId = useId();
+  const editReviewFeedbackId = useId();
 
   const [task, setTask] = useState<TaskDetail>(initialTask);
   const [busy, setBusy] = useState(false);
@@ -162,6 +163,12 @@ export function TaskDetailClient({
   const [editResName, setEditResName] = useState("");
   const [editResUrl, setEditResUrl] = useState("");
 
+  // Edit Revision Feedback modal state (Head of Media)
+  const [editingReview, setEditingReview] = useState<
+    TaskDetail["reviews"][number] | null
+  >(null);
+  const [editReviewFeedback, setEditReviewFeedback] = useState("");
+
   // Checklist & Assignment inputs
   const [checklistTitle, setChecklistTitle] = useState("");
   const [addMemberId, setAddMemberId] = useState("");
@@ -196,6 +203,57 @@ export function TaskDetailClient({
   const unassignedCreatives = creatives.filter(
     (c) => !task.task_assignments.some((a) => a.user_id === c.id)
   );
+
+  const latestRevisionReview =
+    task.reviews.find((r) => r.decision === "revision_requested") ?? null;
+
+  function openEditReviewModal(review: TaskDetail["reviews"][number]) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setEditingReview(review);
+    setEditReviewFeedback(review.feedback ?? "");
+  }
+
+  async function handleSaveReviewEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingReview) return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setBusy(true);
+
+    try {
+      const res = await fetch(
+        `/api/tasks/${task.id}/reviews/${editingReview.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            feedback: editReviewFeedback.trim(),
+          }),
+        }
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(
+          json.error?.message ?? "Gagal memperbarui catatan revisi."
+        );
+        return;
+      }
+
+      setEditingReview(null);
+      setEditReviewFeedback("");
+      setSuccessMsg(
+        json.meta?.message ?? "Catatan revisi berhasil diperbarui."
+      );
+      await reloadTask();
+    } catch {
+      setErrorMsg(
+        "Terjadi gangguan jaringan saat memperbarui catatan revisi."
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function canEditOrDeleteResource(resource: TaskResourceRow): boolean {
     if (isHeadOfMedia) return true;
@@ -698,6 +756,16 @@ export function TaskDetailClient({
 
             {task.status === "revision" && isHeadOfMedia && (
               <>
+                {latestRevisionReview && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => openEditReviewModal(latestRevisionReview)}
+                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    Update revisi
+                  </button>
+                )}
                 <button
                   type="button"
                   disabled={busy}
@@ -1355,18 +1423,33 @@ export function TaskDetailClient({
                       className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-                        <span className="text-xs text-[var(--text-muted)]">
-                          {review.reviewer?.full_name ?? "Head of Media"} ·{" "}
-                          {formatDateTime(review.reviewed_at)}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${badge.className}`}
+                          >
+                            {badge.label}
+                          </span>
+                          <span className="text-xs text-[var(--text-muted)]">
+                            {review.reviewer?.full_name ?? "Head of Media"} ·{" "}
+                            {formatDateTime(review.reviewed_at)}
+                            {review.updated_at
+                              ? ` · Diperbarui ${formatDateTime(review.updated_at)}`
+                              : ""}
+                          </span>
+                        </div>
+                        {isHeadOfMedia &&
+                          review.decision === "revision_requested" && (
+                            <button
+                              type="button"
+                              onClick={() => openEditReviewModal(review)}
+                              className="inline-flex min-h-9 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                            >
+                              Ubah
+                            </button>
+                          )}
                       </div>
                       {review.feedback && (
-                        <p className="mt-2 text-sm text-[var(--text-primary)]">
+                        <p className="mt-2 whitespace-pre-wrap text-sm text-[var(--text-primary)]">
                           {review.feedback}
                         </p>
                       )}
@@ -1762,6 +1845,53 @@ export function TaskDetailClient({
               className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Memproses..." : "Konfirmasi"}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
+
+      {/* Edit Revision Feedback Modal (Head of Media) */}
+      <ModalDialog
+        open={editingReview !== null}
+        onClose={() => setEditingReview(null)}
+        title="Update Catatan Revisi"
+        description="Perbarui instruksi atau tambahan permintaan revisi. PIC tugas akan menerima notifikasi pembaruan ini."
+      >
+        <form onSubmit={handleSaveReviewEdit} className="space-y-4">
+          <div>
+            <label
+              htmlFor={editReviewFeedbackId}
+              className="mb-1 block text-sm font-semibold text-[var(--text-primary)]"
+            >
+              Catatan revisi (wajib diisi)
+            </label>
+            <textarea
+              id={editReviewFeedbackId}
+              rows={5}
+              required
+              minLength={3}
+              maxLength={5000}
+              placeholder="Tuliskan poin revisi atau tambahan permintaan untuk tim kreatif..."
+              value={editReviewFeedback}
+              onChange={(e) => setEditReviewFeedback(e.target.value)}
+              className="field-control"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditingReview(null)}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy ? "Menyimpan..." : "Simpan revisi"}
             </button>
           </div>
         </form>

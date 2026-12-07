@@ -962,6 +962,7 @@ Dokumen ini menjadi acuan implementasi backend yang telah diselaraskan dengan da
 | `POST` | `/api/tasks/[taskId]/management-review` | `head_of_media` | Meneruskan tugas `in_review` ke status `management_review` dengan catatan opsional (rate-limited) |
 | `POST` | `/api/tasks/[taskId]/reopen` | `head_of_media` | Membuka kembali tugas `completed` atau `cancelled` menjadi `in_production` (rate-limited) |
 | `PATCH` | `/api/tasks/[taskId]/resources/[resourceId]` | Pemilik link hasil produksi / `head_of_media` | Mengubah nama atau URL tautan hasil produksi (Referensi Brief tetap khusus Head of Media) |
+| `PATCH` | `/api/tasks/[taskId]/reviews/[reviewId]` | `head_of_media` | Memperbarui catatan revisi yang sudah dikirim, mencatat audit log, dan mengirim notifikasi ke PIC (rate-limited) |
 | `POST` | `/api/auth/forgot-password` | Publik (rate-limited) | Mengirim email tautan pemulihan password menuju `/auth/callback` -> `/reset-password` via Resend (fallback Supabase Auth SMTP) |
 | `PATCH` | `/api/workspace-settings` | `head_of_media` | Memperbarui identitas workspace dan/atau toggle `allow_cross_team_task_visibility` (visibilitas baca lintas tim untuk tugas, proyek, dan campaign) |
 | `POST` | `/api/tasks` | Authenticated | Membuat tugas produksi (proyek resmi atau Request dengan `project_id: null` + `custom_project_label` opsional); Tim Kreatif otomatis menjadi PIC Utama & Head menerima notifikasi |

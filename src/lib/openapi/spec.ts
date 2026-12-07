@@ -677,6 +677,30 @@ export function buildOpenApiSpec(serverUrl?: string) {
           responses: standardResponses("200", "Riwayat review."),
         },
       },
+      "/api/tasks/{taskId}/reviews/{reviewId}": {
+        patch: {
+          tags: ["Workflow & QC"],
+          summary: "Perbarui catatan revisi yang sudah dikirim",
+          description: "Akses: Head of Media. Memperbarui feedback pada entri task_reviews, mencatat audit trail, dan mengirim notifikasi ke PIC tugas. Rate-limited.",
+          parameters: [
+            uuidParam("taskId", "UUID tugas"),
+            uuidParam("reviewId", "UUID review"),
+          ],
+          requestBody: jsonBody({
+            type: "object",
+            required: ["feedback"],
+            properties: {
+              feedback: {
+                type: "string",
+                minLength: 3,
+                maxLength: 5000,
+                example: "Tambahkan logo versi terbaru pada slide terakhir dan perbaiki typo di judul.",
+              },
+            },
+          }),
+          responses: standardResponses("200", "Catatan revisi diperbarui."),
+        },
+      },
 
       // 5. Assignments, Checklists & Resources
       "/api/tasks/{taskId}/assignments": {

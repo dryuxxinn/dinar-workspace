@@ -50,6 +50,7 @@ const ACTION_LABELS: Record<string, string> = {
   management_review_requested: "Meneruskan ke Review Management",
   revision_requested: "Meminta revisi materi",
   review_revision_requested: "Meminta revisi materi",
+  review_feedback_updated: "Memperbarui catatan revisi",
   task_completed: "Menandai tugas selesai",
   task_cancelled: "Membatalkan tugas",
   task_reopened: "Memulai kembali tugas",

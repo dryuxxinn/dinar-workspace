@@ -244,6 +244,7 @@ export type Database = {
           decision: ReviewDecision;
           feedback: string | null;
           reviewed_at: string;
+          updated_at: string | null;
         };
         Insert: {
           id?: string;
@@ -252,6 +253,7 @@ export type Database = {
           decision: ReviewDecision;
           feedback?: string | null;
           reviewed_at?: string;
+          updated_at?: string | null;
         };
         Update: {
           id?: string;
@@ -260,6 +262,7 @@ export type Database = {
           decision?: ReviewDecision;
           feedback?: string | null;
           reviewed_at?: string;
+          updated_at?: string | null;
         };
         Relationships: [
           {
