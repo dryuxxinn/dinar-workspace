@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { showWorkspaceToast } from "@/components/ui/workspace-toast";
 import { ROLE_LABELS, USER_ROLES } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
 import { AvatarChip } from "@/components/ui/avatar-chip";
@@ -154,6 +155,10 @@ export function TeamManagerClient({
       setBannerSuccess(
         `Password akun "${targetName}" telah diperbarui. Sampaikan password baru secara aman kepada anggota tersebut.`
       );
+      showWorkspaceToast({
+        title: "Password anggota diperbarui",
+        description: targetName,
+      });
     } catch {
       setPasswordError("Koneksi terputus saat memperbarui password anggota.");
     } finally {
@@ -186,8 +191,13 @@ export function TeamManagerClient({
         return;
       }
 
+      const createdMemberName = newFullName.trim();
       setCreateOpen(false);
-      setBannerSuccess(`Akun "${newFullName.trim()}" berhasil dibuat dan langsung aktif.`);
+      setBannerSuccess(`Akun "${createdMemberName}" berhasil dibuat dan langsung aktif.`);
+      showWorkspaceToast({
+        title: "Anggota baru ditambahkan",
+        description: createdMemberName,
+      });
       router.refresh();
     } catch {
       setCreateError("Koneksi terputus saat menambahkan anggota tim.");
@@ -225,6 +235,10 @@ export function TeamManagerClient({
       const targetName = editFullName.trim() || editingMember.profile.full_name;
       setEditingMember(null);
       setBannerSuccess(`Pengaturan akun "${targetName}" telah diperbarui.`);
+      showWorkspaceToast({
+        title: "Akun anggota diperbarui",
+        description: targetName,
+      });
       router.refresh();
     } catch {
       setEditError("Koneksi terputus saat memperbarui data anggota.");
@@ -237,7 +251,10 @@ export function TeamManagerClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        style={{ "--stagger": 0 } as CSSProperties}
+        className="pop-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Tim &amp; Load Kerja
@@ -254,7 +271,7 @@ export function TeamManagerClient({
           <button
             type="button"
             onClick={openCreateDialog}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] hover:opacity-95"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-5 text-sm font-bold text-[var(--brand-primary-ink)] shadow-[0_8px_20px_rgba(29,66,79,0.2)] hover:opacity-90 active:scale-[0.985]"
           >
             <WorkspaceIcon name="plus" size={16} />
             Tambah anggota
@@ -265,7 +282,7 @@ export function TeamManagerClient({
       {bannerSuccess && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-4 py-3 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-4 py-3 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {bannerSuccess}
         </div>
@@ -275,7 +292,10 @@ export function TeamManagerClient({
         <ErrorBanner title="Aksi anggota gagal" message={bannerError} />
       )}
 
-      <div className="flex flex-col gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        style={{ "--stagger": 1 } as CSSProperties}
+        className="bento-card pop-in flex flex-col gap-3 rounded-[18px] p-4 sm:flex-row sm:items-center sm:justify-between"
+      >
         <div className="w-full sm:max-w-xs">
           <label htmlFor="team-search" className="sr-only">
             Cari anggota tim
@@ -342,14 +362,15 @@ export function TeamManagerClient({
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {filteredMembers.map((member) => {
+          {filteredMembers.map((member, idx) => {
             const isSelf = member.profile.id === currentUserId;
             return (
               <section
                 key={member.profile.id}
-                className={`rounded-[8px] border bg-[var(--bg-surface)] p-5 ${
+                style={{ "--stagger": Math.min(idx + 2, 7) } as CSSProperties}
+                className={`bento-card bento-card-interactive pop-in rounded-[20px] p-5 ${
                   member.profile.is_active
-                    ? "border-[var(--border-default)]"
+                    ? ""
                     : "border-[var(--border-strong)] opacity-80"
                 }`}
               >

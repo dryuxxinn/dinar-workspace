@@ -13,60 +13,60 @@
   --font-display: "Oswald";
   --font-sans: "Plus Jakarta Sans";
 
-  /* Light mode raw palette (derived from DinarKR wireframe, contrast-checked WCAG AA) */
-  --canvas-light: #f6f7f7;
+  /* Light mode raw palette (#01 Teal & Ivory, contrast-checked WCAG AA) */
+  --canvas-light: #f6f7f5;
   --surface-light: #ffffff;
-  --surface-subtle-light: #eef2f3;
-  --border-light: #dce3e6;
-  --border-strong-light: #c3cfd4;
-  --ink-light: #1c2f35;
-  --ink-muted-light: #4a5c63;
+  --surface-subtle-light: #eff1ed;
+  --border-light: #e1e5e0;
+  --border-strong-light: #cbd3cb;
+  --ink-light: #15272e;
+  --ink-muted-light: #52646b;
   --brand-teal-light: #1d424f;
-  --brand-teal-hover-light: #15323d;
+  --brand-teal-hover-light: #14323d;
   --brand-teal-ink-light: #ffffff;
-  --brand-khaki-light: #736443;
-  --brand-gold-light: #e9ca55;
+  --brand-khaki-light: #856734;
+  --brand-gold-light: #c5a365;
   --hero-bg-light: #1d424f;
   --hero-ink-light: #ffffff;
   --hero-muted-light: #d2e0e4;
-  --status-ok-bg-light: #e4f3eb;
-  --status-ok-ink-light: #015632;
-  --status-warn-bg-light: #fdf2da;
-  --status-warn-ink-light: #784b00;
-  --status-danger-bg-light: #fcebe8;
-  --status-danger-ink-light: #961500;
+  --status-ok-bg-light: #e2f3ea;
+  --status-ok-ink-light: #0f6840;
+  --status-warn-bg-light: #fbf1dc;
+  --status-warn-ink-light: #85560c;
+  --status-danger-bg-light: #fceae7;
+  --status-danger-ink-light: #9c1f0e;
   --status-info-bg-light: #e6eff2;
   --status-info-ink-light: #1d424f;
   --focus-ring-light: #1d424f;
-  --scrollbar-track-light: #edf1f2;
+  --scrollbar-track-light: #edf0ec;
   --scrollbar-thumb-light: #8da0a7;
 
-  /* Dark mode raw palette (petrol slate night palette, contrast-checked WCAG AA) */
-  --canvas-dark: #0d1518;
-  --surface-dark: #132024;
-  --surface-subtle-dark: #1b2c32;
-  --border-dark: #283f47;
-  --border-strong-dark: #3b5862;
-  --ink-dark: #edf3f5;
-  --ink-muted-dark: #9fb5bd;
+  /* Dark mode raw palette (Deep Petrol Night & Warm Gold, contrast-checked WCAG AA) */
+  --canvas-dark: #0a1317;
+  --surface-dark: #111f25;
+  --surface-subtle-dark: #182a32;
+  --border-dark: #253d47;
+  --border-strong-dark: #355562;
+  --ink-dark: #eef4f5;
+  --ink-muted-dark: #98b0b8;
   --brand-teal-dark: #7ec4d8;
   --brand-teal-hover-dark: #9ad3e3;
   --brand-teal-ink-dark: #0b1b21;
-  --brand-khaki-dark: #d8c69e;
-  --brand-gold-dark: #e9ca55;
-  --hero-bg-dark: #112830;
+  --brand-khaki-dark: #e0be80;
+  --brand-gold-dark: #c5a365;
+  --hero-bg-dark: #10242c;
   --hero-ink-dark: #f2f7f8;
   --hero-muted-dark: #c5d7dd;
   --status-ok-bg-dark: #0f3022;
-  --status-ok-ink-dark: #84e4b4;
+  --status-ok-ink-dark: #82e4ae;
   --status-warn-bg-dark: #34250a;
-  --status-warn-ink-dark: #f4d078;
+  --status-warn-ink-dark: #ebca87;
   --status-danger-bg-dark: #3b1712;
-  --status-danger-ink-dark: #ffa193;
+  --status-danger-ink-dark: #fda598;
   --status-info-bg-dark: #163039;
   --status-info-ink-dark: #9ad3e3;
-  --focus-ring-dark: #e9ca55;
-  --scrollbar-track-dark: #132024;
+  --focus-ring-dark: #c5a365;
+  --scrollbar-track-dark: #111f25;
   --scrollbar-thumb-dark: #4f6c75;
 
   /* Active tokens: default to light for browsers lacking light-dark() */
@@ -347,17 +347,64 @@
   font-weight: 500;
 }
 
-/* Native <dialog> modal rules (modern-web-guidance: dialog + prevent-page-scroll-under-modal-dialog) */
+/*
+ * Design Read: Signed-in creative-operations workspace for DinarKR Media Team,
+ * in #01 Teal & Ivory tactile glass-accented editorial style,
+ * dial ENERGY 2 / RHYTHM 2 / MOTION 2.
+ *
+ * Written visual purpose notes (R-01, R-10, R-12, R-19, R-31):
+ * - R-01 Gradients: Teal-to-Gold progress fill marks real task completion ratio;
+ *   ambient canvas wash separates background ground plane from translucent surfaces.
+ * - R-10 Glassmorphism Dose Cap (max 2 blurred layers): `backdrop-filter` is
+ *   reserved strictly for (1) floating HUD chrome (`.topbar-glass`, `.bento-pill-bar`,
+ *   `.workspace-toast-pill`) and (2) active modal `::backdrop`. Content cards
+ *   (`.bento-card`) use translucent specular surfaces without `backdrop-filter`
+ *   to preserve foreground hierarchy and 60/120fps Lenis smooth scrolling.
+ * - R-12 Elevation Shadow: Soft shadows mark only floating HUD/overlays and
+ *   interactive hover lift, keeping static cards grounded.
+ * - R-19 Motion (MOTION 2): One-shot staggered entrance (`pop-in`), top-layer
+ *   pop-up (`@starting-style`), progress sweep on load, and tactile hover/press;
+ *   zero endless loops, all spatial motion opt-in via `prefers-reduced-motion: no-preference`.
+ */
+
+/* Native <dialog> modal rules + top-layer entry/exit (modern-web-guidance: dialog + animate-to-from-top-layer) */
 dialog.workspace-dialog {
   margin: auto;
   padding: 0;
   border: 1px solid var(--border-default);
-  border-radius: 10px;
+  border-radius: 20px;
   background-color: var(--bg-surface);
   color: var(--text-primary);
   width: min(36rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
-  box-shadow: 0 20px 50px rgba(10, 22, 27, 0.32);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 35%, transparent),
+    0 24px 56px -12px rgba(10, 22, 27, 0.34);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(10px) scale(0.955);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.1s;
+  }
+}
+
+dialog.workspace-dialog.workspace-drawer-dialog {
+  margin: 0;
+  border-radius: 0;
+  width: min(300px, 86vw);
+  height: 100dvh;
+  max-height: 100dvh;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(-100%);
+  }
 }
 
 dialog.workspace-dialog[open] {
@@ -365,14 +412,305 @@ dialog.workspace-dialog[open] {
   flex-direction: column;
 }
 
+dialog.workspace-dialog[open]:where(:not([data-closing])) {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(12px) scale(0.95);
+    }
+  }
+}
+
+dialog.workspace-dialog.workspace-drawer-dialog[open]:where(:not([data-closing])) {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateX(0);
+
+    @starting-style {
+      transform: translateX(-100%);
+    }
+  }
+}
+
 dialog.workspace-dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog.workspace-dialog::backdrop {
-  background-color: rgba(11, 24, 29, 0.56);
+  background-color: rgba(11, 24, 29, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
   overflow: hidden;
   overscroll-behavior: contain;
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.24s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.1s;
+  }
+}
+
+dialog.workspace-dialog[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(11, 24, 29, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  @starting-style {
+    background-color: rgba(11, 24, 29, 0);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+/* Frosted HUD Chrome, Specular Bento Surfaces & Ambient Backdrop */
+.workspace-ambient {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 8% 6%, rgba(29, 66, 79, 0.1) 0%, transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(197, 163, 101, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 78% 92%, rgba(29, 66, 79, 0.08) 0%, transparent 44%);
+}
+
+.topbar-glass {
+  background-color: color-mix(in srgb, var(--bg-canvas) 76%, transparent);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+
+.bento-pill-bar {
+  background-color: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid var(--border-default);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 48%, transparent),
+    0 6px 20px -6px rgba(21, 39, 46, 0.08);
+}
+
+.bento-card {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bg-surface) 95%, transparent) 0%,
+    color-mix(in srgb, var(--bg-surface) 87%, transparent) 100%
+  );
+  border: 1px solid var(--border-default);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 55%, transparent),
+    0 6px 22px -8px rgba(21, 39, 46, 0.06);
+  transition:
+    border-color 180ms ease,
+    box-shadow 200ms ease,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bento-card-interactive {
+  @media (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1px 0 color-mix(in srgb, #ffffff 65%, transparent),
+        0 14px 30px -10px rgba(21, 39, 46, 0.13);
+    }
+
+    &:active {
+      transform: translateY(0) scale(0.988);
+    }
+  }
+}
+
+.workspace-toast-pill {
+  background-color: color-mix(in srgb, var(--bg-surface) 84%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--border-strong);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 45%, transparent),
+    0 18px 42px -10px rgba(15, 31, 37, 0.24);
+  opacity: 1;
+  transition-property: opacity, transform;
+  transition-duration: 0.24s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(14px) scale(0.95);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0.1s;
+  }
+}
+
+.workspace-toast-pill[data-closing] {
+  opacity: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+/* Popover / dropdown menu entrance */
+@keyframes workspace-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.popover-menu-enter {
+  transform-origin: top right;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: workspace-popover-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Collapsible Sidebar Surface, Tree Connectors & Flyout Popover */
+.sidebar-shell-surface {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 42%, transparent),
+    0 14px 36px -14px rgba(15, 31, 37, 0.14);
+}
+
+.sidebar-tree-list {
+  position: relative;
+  margin-left: 1.15rem;
+  padding-left: 1rem;
+}
+
+.sidebar-tree-item {
+  position: relative;
+}
+
+.sidebar-tree-item::before {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--border-strong);
+}
+
+.sidebar-tree-item:last-child::before {
+  bottom: 50%;
+}
+
+.sidebar-tree-item::after {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 0;
+  width: 0.78rem;
+  height: 50%;
+  border-left: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  border-bottom-left-radius: 8px;
+}
+
+@keyframes workspace-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.sidebar-flyout-enter {
+  transform-origin: top left;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: workspace-flyout-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+/* Staggered pop-up entrance for cards & sections (opt-in motion) */
+@keyframes workspace-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.978);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pop-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: workspace-pop-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0) * 45ms);
+  }
+}
+
+/* Gauge & progress bar entrance sweep */
+@keyframes workspace-bar-sweep {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes workspace-gauge-seg-in {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.progress-sweep {
+  transform-origin: left center;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: workspace-bar-sweep 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: 120ms;
+  }
+}
+
+.gauge-segment-pop {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: workspace-gauge-seg-in 0.34s ease-out both;
+    animation-delay: calc(var(--seg-idx, 0) * 22ms);
+  }
+}
+
+.hatch-progress-fill {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--brand-primary),
+    var(--brand-primary) 7px,
+    color-mix(in srgb, var(--brand-primary) 78%, var(--brand-gold)) 7px,
+    color-mix(in srgb, var(--brand-primary) 78%, var(--brand-gold)) 14px
+  );
 }
 
 /* Responsive data table with container query stacking (modern-web-guidance: responsive-table) */
@@ -381,7 +719,7 @@ dialog.workspace-dialog::backdrop {
   max-inline-size: 100%;
   container-type: inline-size;
   border: 1px solid var(--border-default);
-  border-radius: 8px;
+  border-radius: 14px;
   background-color: var(--bg-surface);
 }
 
@@ -473,14 +811,14 @@ dialog.workspace-dialog::backdrop {
   }
 }
 
-/* Reduced motion compliance (R-39) */
+/* Reduced motion compliance (R-39, modern-web-guidance: motion) */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html,
+  body {
     scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation: none !important;
   }
 }

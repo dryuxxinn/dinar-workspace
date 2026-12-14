@@ -7,7 +7,9 @@ import "@fontsource/plus-jakarta-sans/400.css";
 import "@fontsource/plus-jakarta-sans/500.css";
 import "@fontsource/plus-jakarta-sans/600.css";
 import "@fontsource/plus-jakarta-sans/700.css";
+import "lenis/dist/lenis.css";
 import "./globals.css";
+import { SmoothScrollProvider } from "@/components/shared/smooth-scroll-provider";
 
 export const metadata: Metadata = {
   title: {
@@ -41,7 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: FOUC_THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-        {children}
+        <SmoothScrollProvider>{children}</SmoothScrollProvider>
       </body>
     </html>
   );

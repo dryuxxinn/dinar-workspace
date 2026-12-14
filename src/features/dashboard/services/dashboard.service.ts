@@ -85,7 +85,9 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
   ).length;
   const revision = activeScopeTasks.filter((t) => t.status === "revision").length;
   const completed = activeScopeTasks.filter((t) => t.status === "completed").length;
-  const overdue = activeScopeTasks.filter((t) => isTaskOverdue(t.due_date, t.status)).length;
+  const overdue = activeScopeTasks.filter((t) =>
+    isTaskOverdue(t.due_date, t.status, new Date(), t.submitted_for_review_at)
+  ).length;
   const progressPercent =
     activeScopeTasks.length === 0
       ? 0
@@ -118,7 +120,7 @@ export async function getDashboardSummary(): Promise<DashboardSummaryData> {
         (t) => t.status === "in_review" || t.status === "management_review"
       ).length;
       const overdueCount = memberTasks.filter((t) =>
-        isTaskOverdue(t.due_date, t.status)
+        isTaskOverdue(t.due_date, t.status, new Date(), t.submitted_for_review_at)
       ).length;
 
       return [

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { closeTopLayerDialog } from "@/lib/utils/top-layer-exit";
 import { WorkspaceIcon } from "@/components/ui/workspace-icon";
 
 interface ModalDialogProps {
@@ -13,7 +14,8 @@ interface ModalDialogProps {
 
 /**
  * Native <dialog> modal following modern-web-guidance `dialog`,
- * `light-dismiss-a-dialog`, and `prevent-page-scroll-under-modal-dialog`.
+ * `light-dismiss-a-dialog`, `prevent-page-scroll-under-modal-dialog`,
+ * and `animate-to-from-top-layer`.
  */
 export function ModalDialog({
   open,
@@ -30,12 +32,31 @@ export function ModalDialog({
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
+    if (open) {
+      dialog.removeAttribute("data-closing");
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      void closeTopLayerDialog(dialog);
     }
   }, [open]);
+
+  // Route Escape / native cancel through animated exit helper
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const onCancel = (event: Event) => {
+      event.preventDefault();
+      void closeTopLayerDialog(dialog);
+    };
+
+    dialog.addEventListener("cancel", onCancel);
+    return () => {
+      dialog.removeEventListener("cancel", onCancel);
+    };
+  }, []);
 
   // Fallback light-dismiss for browsers without native `closedby="any"` (Safari)
   useEffect(() => {
@@ -59,7 +80,7 @@ export function ModalDialog({
     };
     const onPointerUp = (event: PointerEvent) => {
       if (pressedOutside && isOutside(event)) {
-        dialog.close();
+        void closeTopLayerDialog(dialog);
       }
       pressedOutside = false;
     };
@@ -105,9 +126,9 @@ export function ModalDialog({
         </div>
         <button
           type="button"
-          onClick={() => dialogRef.current?.close()}
+          onClick={() => void closeTopLayerDialog(dialogRef.current)}
           aria-label="Tutup dialog"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
         >
           <WorkspaceIcon name="close" size={16} />
         </button>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { showWorkspaceToast } from "@/components/ui/workspace-toast";
 import { PROJECT_STATUSES, PROJECT_STATUS_LABELS } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
 import { ModalDialog } from "@/components/ui/modal-dialog";
@@ -78,6 +79,7 @@ export function ProjectsManager({
         return;
       }
 
+      const createdProjectName = name.trim();
       setProjects((prev) => [
         { ...json.data, total_tasks: 0, completed_tasks: 0 },
         ...prev,
@@ -88,6 +90,10 @@ export function ProjectsManager({
       setStartDate("");
       setEndDate("");
       setCreateOpen(false);
+      showWorkspaceToast({
+        title: "Proyek berhasil dibuat",
+        description: createdProjectName,
+      });
       router.refresh();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat membuat proyek.");
@@ -110,6 +116,10 @@ export function ProjectsManager({
         return;
       }
       setProjects((prev) => prev.filter((item) => item.id !== projectId));
+      showWorkspaceToast({
+        title: "Proyek diarsipkan",
+        variant: "info",
+      });
       router.refresh();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat mengarsipkan proyek.");
@@ -138,7 +148,12 @@ export function ProjectsManager({
             : item
         )
       );
-      setSuccessMsg(`Proyek "${projectName}" berhasil dimulai kembali.`);
+      const reopenText = `Proyek "${projectName}" berhasil dimulai kembali.`;
+      setSuccessMsg(reopenText);
+      showWorkspaceToast({
+        title: "Proyek dimulai kembali",
+        description: projectName,
+      });
       router.refresh();
     } catch {
       setErrorMsg("Terjadi kesalahan jaringan saat memulai kembali proyek.");
@@ -149,7 +164,10 @@ export function ProjectsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        style={{ "--stagger": 0 } as CSSProperties}
+        className="pop-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Proyek &amp; Campaign
@@ -171,7 +189,7 @@ export function ProjectsManager({
               setErrorMsg(null);
               setCreateOpen(true);
             }}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-5 text-sm font-bold text-[var(--brand-primary-ink)] shadow-[0_8px_20px_rgba(29,66,79,0.2)] hover:opacity-90 active:scale-[0.985]"
           >
             <WorkspaceIcon name="plus" size={16} />
             <span>Buat proyek</span>
@@ -185,13 +203,16 @@ export function ProjectsManager({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
       )}
 
-      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-12">
+      <div
+        style={{ "--stagger": 1 } as CSSProperties}
+        className="bento-card pop-in grid gap-3 rounded-[18px] p-4 sm:grid-cols-12"
+      >
         <div className="sm:col-span-8">
           <label
             htmlFor={searchId}
@@ -245,7 +266,7 @@ export function ProjectsManager({
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((project) => {
+          {filtered.map((project, idx) => {
             const pct =
               project.total_tasks === 0
                 ? 0
@@ -253,7 +274,8 @@ export function ProjectsManager({
             return (
               <article
                 key={project.id}
-                className="flex flex-col justify-between rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
+                style={{ "--stagger": Math.min(idx + 2, 7) } as CSSProperties}
+                className="bento-card bento-card-interactive pop-in flex flex-col justify-between rounded-[20px] p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
@@ -283,19 +305,23 @@ export function ProjectsManager({
                     <span className="text-[var(--text-muted)]">
                       {project.completed_tasks} / {project.total_tasks} tugas selesai
                     </span>
-                    <span className="text-[var(--text-primary)]">{pct}%</span>
+                    <span className="text-[var(--text-primary)] tabular-nums">{pct}%</span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
                     <div
-                      className="h-full bg-[var(--brand-primary)]"
-                      style={{ width: `${pct}%` }}
+                      className="progress-sweep h-full rounded-full"
+                      style={{
+                        width: `${pct}%`,
+                        background:
+                          "linear-gradient(90deg, var(--brand-primary) 0%, var(--brand-gold) 100%)",
+                      }}
                     />
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <Link
                       href={`/projects/${project.id}`}
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-full border border-[var(--border-default)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
                     >
                       Lihat detail
                     </Link>

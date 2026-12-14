@@ -55,7 +55,11 @@ export function setThemePreference(pref: ThemePreference): void {
  * switches to opposite of currently rendered scheme, and removes stored override
  * when returning to match the current system preference.
  */
-export function ThemeToggleButton() {
+export function ThemeToggleButton({
+  iconOnly = false,
+}: {
+  iconOnly?: boolean;
+} = {}) {
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -95,16 +99,22 @@ export function ThemeToggleButton() {
     <button
       type="button"
       onClick={handleToggle}
-      className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
+      aria-label="Ganti mode terang atau gelap"
+      title="Ganti mode terang atau gelap"
+      className={
+        iconOnly
+          ? "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_2px_10px_rgba(20,40,47,0.05)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
+          : "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
+      }
     >
       <span className="theme-icon-to-dark items-center gap-1.5">
         <WorkspaceIcon name="moon" size={16} />
-        <span className="hidden sm:inline">Mode gelap</span>
+        {!iconOnly && <span className="hidden sm:inline">Mode gelap</span>}
         <span className="visually-hidden">Ganti ke tema gelap</span>
       </span>
       <span className="theme-icon-to-light items-center gap-1.5">
         <WorkspaceIcon name="sun" size={16} />
-        <span className="hidden sm:inline">Mode terang</span>
+        {!iconOnly && <span className="hidden sm:inline">Mode terang</span>}
         <span className="visually-hidden">Ganti ke tema terang</span>
       </span>
     </button>

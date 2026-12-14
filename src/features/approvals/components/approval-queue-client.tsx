@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { showWorkspaceToast } from "@/components/ui/workspace-toast";
 import { formatDate, isTaskOverdue } from "@/lib/utils/format";
 import { formatTaskProjectLabel } from "@/features/tasks/utils/project-label";
 import { AvatarChip } from "@/components/ui/avatar-chip";
@@ -110,6 +111,7 @@ export function ApprovalQueueClient({
         return;
       }
 
+      let toastTitle = "Keputusan QC disimpan";
       if (decision === "management_review") {
         setQueue((prev) =>
           prev.map((item) =>
@@ -118,6 +120,7 @@ export function ApprovalQueueClient({
               : item
           )
         );
+        toastTitle = "Diteruskan ke Review Management";
         setSuccessMsg(
           `"${selectedTask.title}" diteruskan ke Review Management.`
         );
@@ -129,9 +132,14 @@ export function ApprovalQueueClient({
               : item
           )
         );
+        toastTitle = "Draft produksi disetujui";
         setSuccessMsg(`"${selectedTask.title}" telah disetujui.`);
       } else {
         setQueue((prev) => prev.filter((item) => item.id !== selectedTask.id));
+        toastTitle =
+          decision === "complete"
+            ? "Tugas ditandai selesai"
+            : "Permintaan revisi dikirim";
         setSuccessMsg(
           decision === "complete"
             ? `"${selectedTask.title}" ditandai selesai.`
@@ -139,10 +147,15 @@ export function ApprovalQueueClient({
         );
       }
 
+      const taskTitleSnapshot = selectedTask.title;
       setSelectedTask(null);
       setDecision(null);
       setFeedback("");
       setPublicationUrl("");
+      showWorkspaceToast({
+        title: toastTitle,
+        description: taskTitleSnapshot,
+      });
       router.refresh();
     } catch {
       setErrorMsg("Terjadi gangguan jaringan saat mengirim keputusan QC.");
@@ -153,7 +166,10 @@ export function ApprovalQueueClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        style={{ "--stagger": 0 } as CSSProperties}
+        className="pop-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Approval &amp; Quality Control
@@ -182,7 +198,7 @@ export function ApprovalQueueClient({
               key={tab.key}
               type="button"
               onClick={() => setStatusFilter(tab.key)}
-              className={`inline-flex h-11 cursor-pointer items-center rounded-[6px] border px-3 text-xs font-bold transition-colors ${
+              className={`inline-flex h-11 cursor-pointer items-center rounded-full border px-3.5 text-xs font-bold transition-colors ${
                 statusFilter === tab.key
                   ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                   : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -200,7 +216,7 @@ export function ApprovalQueueClient({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
@@ -217,7 +233,7 @@ export function ApprovalQueueClient({
           action={
             <Link
               href="/tasks"
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-strong)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 items-center rounded-full border border-[var(--border-strong)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Lihat tugas produksi
             </Link>
@@ -225,8 +241,13 @@ export function ApprovalQueueClient({
         />
       ) : (
         <div className="space-y-3">
-          {visibleQueue.map((task) => {
-            const overdue = isTaskOverdue(task.due_date, task.status);
+          {visibleQueue.map((task, idx) => {
+            const overdue = isTaskOverdue(
+              task.due_date,
+              task.status,
+              new Date(),
+              task.submitted_for_review_at
+            );
             const primary =
               task.task_assignments.find((a) => a.is_primary) ??
               task.task_assignments[0];
@@ -235,7 +256,8 @@ export function ApprovalQueueClient({
             return (
               <article
                 key={task.id}
-                className="flex flex-col gap-4 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 lg:flex-row lg:items-center lg:justify-between"
+                style={{ "--stagger": Math.min(idx + 1, 7) } as CSSProperties}
+                className="bento-card bento-card-interactive pop-in flex flex-col gap-4 rounded-[20px] p-5 lg:flex-row lg:items-center lg:justify-between"
               >
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">

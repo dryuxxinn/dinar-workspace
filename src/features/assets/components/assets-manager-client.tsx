@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { showWorkspaceToast } from "@/components/ui/workspace-toast";
 import { ROLE_LABELS } from "@/lib/constants/workspace";
 import { formatDate } from "@/lib/utils/format";
 import {
@@ -229,13 +230,21 @@ export function AssetsManagerClient({
         return;
       }
 
+      const savedTitle = title.trim();
+      const wasEditing = Boolean(editingAsset);
       setFormOpen(false);
       setEditingAsset(null);
       setSuccessMsg(
-        editingAsset
+        wasEditing
           ? "Data asset berhasil diperbarui."
           : "Asset Drive baru berhasil ditambahkan."
       );
+      showWorkspaceToast({
+        title: wasEditing
+          ? "Asset berhasil diperbarui"
+          : "Asset Drive baru ditambahkan",
+        description: savedTitle,
+      });
       await refreshAssets();
     } catch {
       setErrorMsg("Koneksi terputus saat menyimpan asset.");
@@ -260,8 +269,14 @@ export function AssetsManagerClient({
         return;
       }
 
+      const deletedTitle = deletingAsset.title;
       setDeletingAsset(null);
       setSuccessMsg("Asset berhasil dihapus.");
+      showWorkspaceToast({
+        title: "Asset dihapus",
+        description: deletedTitle,
+        variant: "info",
+      });
       await refreshAssets();
     } catch {
       setErrorMsg("Koneksi terputus saat menghapus asset.");
@@ -272,7 +287,10 @@ export function AssetsManagerClient({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        style={{ "--stagger": 0 } as CSSProperties}
+        className="pop-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Menu Extra · Repositori Link Drive
@@ -287,7 +305,7 @@ export function AssetsManagerClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {!canManageAssets ? (
-            <span className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--text-muted)]">
+            <span className="inline-flex h-11 items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold text-[var(--text-muted)]">
               Mode monitoring (Hanya lihat)
             </span>
           ) : (
@@ -295,7 +313,7 @@ export function AssetsManagerClient({
               type="button"
               disabled={migrationPending}
               onClick={openCreateModal}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-5 text-sm font-bold text-[var(--brand-primary-ink)] shadow-[0_8px_20px_rgba(29,66,79,0.2)] hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <WorkspaceIcon name="plus" size={16} />
               <span>Tambah asset</span>
@@ -307,7 +325,7 @@ export function AssetsManagerClient({
       {migrationPending && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
+          className="rounded-2xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
         >
           <p className="font-bold">Migrasi SQL 0021 belum dijalankan di Supabase</p>
           <p className="mt-1">
@@ -322,14 +340,17 @@ export function AssetsManagerClient({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
       )}
 
       {/* Compact 1-bar search + collapsible Filter bar */}
-      <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5">
+      <div
+        style={{ "--stagger": 1 } as CSSProperties}
+        className="bento-card pop-in rounded-[18px] p-4"
+      >
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <label htmlFor={searchId} className="visually-hidden">
@@ -456,7 +477,8 @@ export function AssetsManagerClient({
           tabIndex={0}
           role="region"
           aria-label="Tabel daftar asset Google Drive"
-          className="table-wrapper"
+          style={{ "--stagger": 2 } as CSSProperties}
+          className="pop-in table-wrapper"
         >
           <table className="data-table">
             <caption className="visually-hidden">

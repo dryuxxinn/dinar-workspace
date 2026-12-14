@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { showWorkspaceToast } from "@/components/ui/workspace-toast";
 import {
   TASK_PRIORITIES,
   TASK_PRIORITY_LABELS,
@@ -294,6 +295,7 @@ export function TaskBoardClient({
         setTasks(listJson.data ?? []);
       }
 
+      const createdTitle = title.trim();
       setSelectedTemplateId("");
       setProjectId(defaultProjectSelection);
       setCustomProjectLabel("");
@@ -306,6 +308,10 @@ export function TaskBoardClient({
       setSelectedAssignees([]);
       setPrimaryAssigneeId("");
       setCreateOpen(false);
+      showWorkspaceToast({
+        title: "Tugas produksi berhasil dibuat",
+        description: createdTitle,
+      });
       router.refresh();
     } catch {
       setErrorMsg("Terjadi gangguan jaringan saat membuat tugas.");
@@ -358,6 +364,8 @@ export function TaskBoardClient({
         ...(updatedRow ?? {}),
       };
 
+      const messageText =
+        json?.meta?.message ?? "Status tugas berhasil diperbarui.";
       setTasks((prev) =>
         prev.map((item) => (item.id === task.id ? mergedTask : item))
       );
@@ -365,9 +373,11 @@ export function TaskBoardClient({
       setQuickSubmitMode(null);
       setQuickNote("");
       setQuickLinks([{ name: "", url: "" }]);
-      setQuickActionSuccess(
-        json?.meta?.message ?? "Status tugas berhasil diperbarui."
-      );
+      setQuickActionSuccess(messageText);
+      showWorkspaceToast({
+        title: messageText,
+        description: mergedTask.title,
+      });
       router.refresh();
     } catch {
       setQuickActionError("Terjadi gangguan jaringan saat memproses aksi.");
@@ -380,11 +390,19 @@ export function TaskBoardClient({
     const csv = buildTasksCsv(filtered);
     const stamp = new Date().toISOString().slice(0, 10);
     triggerCsvDownload(`dinarkr-tasks-${stamp}.csv`, csv);
+    showWorkspaceToast({
+      title: "File CSV berhasil diunduh",
+      description: `${filtered.length} baris tugas diekspor.`,
+      variant: "info",
+    });
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div
+        style={{ "--stagger": 0 } as CSSProperties}
+        className="pop-in flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+      >
         <div>
           <p className="text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
             Tugas Produksi
@@ -393,13 +411,13 @@ export function TaskBoardClient({
             Tugas Produksi ({filtered.length})
           </h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Klik judul tugas untuk membuka brief lengkap, checklist, link Google Drive, draft terakhir, dan kontrol transisi status QC.
+            Klik judul tugas untuk membuka ringkasan brief dan aksi cepat, atau lanjut ke detail lengkap.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {!canCreateTask && (
-            <span className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3 text-xs font-semibold text-[var(--text-muted)]">
+            <span className="inline-flex h-11 items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 text-xs font-semibold text-[var(--text-muted)]">
               Mode monitoring (Hanya lihat)
             </span>
           )}
@@ -408,7 +426,7 @@ export function TaskBoardClient({
             type="button"
             disabled={filtered.length === 0}
             onClick={handleExportCsv}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             Export CSV
           </button>
@@ -420,7 +438,7 @@ export function TaskBoardClient({
                 setErrorMsg(null);
                 setCreateOpen(true);
               }}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[var(--brand-primary)] px-5 text-sm font-bold text-[var(--brand-primary-ink)] shadow-[0_8px_20px_rgba(29,66,79,0.2)] hover:opacity-90 active:scale-[0.985]"
             >
               <WorkspaceIcon name="plus" size={16} />
               <span>Tambah tugas</span>
@@ -432,7 +450,10 @@ export function TaskBoardClient({
       {errorMsg && <ErrorBanner message={errorMsg} />}
 
       {/* Compact 1-bar search + collapsible Filter options */}
-      <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5">
+      <div
+        style={{ "--stagger": 1 } as CSSProperties}
+        className="bento-card pop-in rounded-[18px] p-4"
+      >
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <label htmlFor={searchId} className="visually-hidden">
@@ -570,7 +591,8 @@ export function TaskBoardClient({
           tabIndex={0}
           role="region"
           aria-label="Tabel tugas produksi"
-          className="table-wrapper"
+          style={{ "--stagger": 2 } as CSSProperties}
+          className="pop-in table-wrapper"
         >
           <table className="data-table">
             <caption className="visually-hidden">

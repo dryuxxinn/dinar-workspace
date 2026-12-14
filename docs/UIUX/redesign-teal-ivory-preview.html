@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DinarKR Media Workspace - Preview Redesain Teal &amp; Ivory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root[data-theme="light"] {
+      --bg-canvas: #f6f7f5;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eff1ed;
+      --border-default: #e2e6e1;
+      --border-strong: #cdd4cc;
+      --text-primary: #172a32;
+      --text-muted: #52646b;
+      --brand-teal: #1d424f;
+      --brand-teal-hover: #14323d;
+      --brand-gold: #c5a365;
+      --brand-gold-ink: #856734;
+      --brand-gold-soft: rgba(197, 163, 101, 0.14);
+      --sidebar-bg: #1d424f;
+      --sidebar-border: rgba(255, 255, 255, 0.1);
+      --sidebar-ink: #f4f6f5;
+      --sidebar-muted: #a6bfc7;
+      --sidebar-active-bg: rgba(255, 255, 255, 0.11);
+      --hero-grad: linear-gradient(125deg, #163540 0%, #1d424f 52%, #295969 100%);
+      --card-shadow: 0 1px 2px rgba(23, 42, 50, 0.04), 0 8px 24px rgba(23, 42, 50, 0.04);
+      --ok-bg: #e4f3eb;
+      --ok-ink: #0f6840;
+      --warn-bg: #fbf2de;
+      --warn-ink: #87580c;
+      --danger-bg: #fcebe8;
+      --danger-ink: #9c1f0e;
+      --info-bg: #e6eff2;
+      --info-ink: #1d424f;
+      --kpi-ring-track: #e6ebe9;
+    }
+
+    :root[data-theme="dark"] {
+      --bg-canvas: #0b1418;
+      --bg-surface: #122026;
+      --bg-subtle: #192b33;
+      --border-default: rgba(197, 218, 224, 0.12);
+      --border-strong: rgba(197, 218, 224, 0.22);
+      --text-primary: #eef4f5;
+      --text-muted: #98b0b8;
+      --brand-teal: #c5a365;
+      --brand-teal-hover: #d4b57b;
+      --brand-gold: #c5a365;
+      --brand-gold-ink: #dfbe80;
+      --brand-gold-soft: rgba(197, 163, 101, 0.16);
+      --sidebar-bg: #0f1c22;
+      --sidebar-border: rgba(197, 218, 224, 0.1);
+      --sidebar-ink: #eef4f5;
+      --sidebar-muted: #8ea7b0;
+      --sidebar-active-bg: rgba(197, 163, 101, 0.14);
+      --hero-grad: linear-gradient(125deg, #10242c 0%, #173540 55%, #204957 100%);
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.22);
+      --ok-bg: rgba(34, 197, 94, 0.14);
+      --ok-ink: #7ee2aa;
+      --warn-bg: rgba(197, 163, 101, 0.16);
+      --warn-ink: #e8c783;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+      --danger-ink: #fda498;
+      --info-bg: rgba(126, 196, 216, 0.14);
+      --info-ink: #8fd0e2;
+      --kpi-ring-track: #223842;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 900px;
+      width: 100%;
+    }
+
+    /* Sidebar - Deep Petrol Teal with Warm Gold accent */
+    .sidebar {
+      width: 256px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      color: var(--sidebar-ink);
+      border-right: 1px solid var(--sidebar-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 14px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c5a365 0%, #a88649 100%);
+      color: #132830;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 12px rgba(197, 163, 101, 0.25);
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--sidebar-muted);
+      font-weight: 500;
+    }
+
+    .nav-group {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--sidebar-border);
+    }
+    .nav-group:first-of-type {
+      margin-top: 14px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--sidebar-muted);
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background: var(--sidebar-active-bg);
+      color: #ffffff;
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--brand-gold);
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-icon {
+      width: 16px;
+      height: 16px;
+      opacity: 0.85;
+      flex-shrink: 0;
+    }
+    .nav-item.active .nav-icon {
+      color: var(--brand-gold);
+      opacity: 1;
+    }
+
+    .nav-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #eef4f5;
+    }
+    .nav-badge.gold {
+      background: rgba(197, 163, 101, 0.24);
+      color: #f3d79b;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid var(--sidebar-border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #8ee5b5;
+      padding: 0 8px;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #4ade80;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+    }
+
+    .profile-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 64px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-default);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .search-box {
+      width: 400px;
+      max-width: 100%;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #e11d48;
+      border: 2px solid var(--bg-surface);
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-default);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .top-pill:hover {
+      border-color: var(--brand-gold);
+    }
+
+    .workspace-body {
+      padding: 24px 28px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Hero Banner */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      background: var(--hero-grad);
+      color: #ffffff;
+      padding: 28px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      box-shadow: 0 12px 32px rgba(29, 66, 79, 0.18);
+    }
+
+    .hero-geo {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 44%;
+      pointer-events: none;
+      opacity: 0.22;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(197, 163, 101, 0.16);
+      border: 1px solid rgba(197, 163, 101, 0.38);
+      color: #f0d7a0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      margin-top: 12px;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+    }
+
+    .hero-title .accent {
+      color: #e3c486;
+    }
+
+    .hero-desc {
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: #cbe0e6;
+      max-width: 500px;
+    }
+
+    .hero-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-cta-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d4b578 0%, #c5a365 100%);
+      color: #132830;
+      font-size: 13px;
+      font-weight: 700;
+      border: 0;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(197, 163, 101, 0.3);
+    }
+
+    .btn-cta-glass {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hero-right {
+      position: relative;
+      z-index: 1;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .tagline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      color: #e8cb8e;
+      letter-spacing: 0.01em;
+    }
+
+    .avatar-stack {
+      display: flex;
+      align-items: center;
+    }
+
+    .avatar-stack .avatar {
+      border: 2px solid #1d424f;
+      margin-left: -8px;
+    }
+    .avatar-stack .avatar:first-child { margin-left: 0; }
+
+    .flow-steps {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #bdd5dc;
+      text-transform: uppercase;
+    }
+
+    /* 4 KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      position: relative;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .kpi-icon-wrap {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-number {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-top: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .kpi-arrow {
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .kpi-accent-bar {
+      height: 3px;
+      border-radius: 999px;
+      width: 44px;
+    }
+
+    /* Bottom 2-Column Section */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-default);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-link {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-gold-ink);
+      text-decoration: none;
+    }
+
+    .proj-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid transparent;
+    }
+
+    .proj-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .proj-no {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 22px;
+    }
+
+    .proj-thumb {
+      width: 58px;
+      height: 40px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+
+    .proj-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .proj-meta {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ok-ink);
+      display: inline-block;
+    }
+
+    .proj-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 170px;
+      flex-shrink: 0;
+    }
+
+    .prog-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-default);
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1d424f 0%, #c5a365 100%);
+    }
+
+    :root[data-theme="dark"] .prog-fill {
+      background: linear-gradient(90deg, #5da8be 0%, #c5a365 100%);
+    }
+
+    .team-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+    }
+
+    .active-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .palette-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-strong);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .swatch-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .swatch-box {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Deep Petrol Teal Sidebar -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark">DK</div>
+          <div>
+            <div class="brand-name">DINARKR</div>
+            <div class="brand-sub">Media Workspace</div>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <ul class="nav-list">
+            <li class="nav-item active">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+                <span>Home</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 12l2 2 4-4"/></svg>
+                <span>Tugas Produksi</span>
+              </span>
+              <span class="nav-badge">12</span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span>Proyek &amp; Campaign</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                <span>Timeline &amp; Kalender</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                <span>Asset</span>
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="nav-group">
+          <ul class="nav-list">
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                <span>Approval &amp; QC</span>
+              </span>
+              <span class="nav-badge gold">3</span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Tim &amp; Load Kerja</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+                <span>Template Brief</span>
+              </span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                <span>Riwayat Aktivitas</span>
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="nav-group">
+          <ul class="nav-list">
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Notifikasi</span>
+              </span>
+              <span class="nav-badge">4</span>
+            </li>
+            <li class="nav-item">
+              <span class="nav-left">
+                <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                <span>Pengaturan</span>
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sync-status">
+          <span class="sync-dot"></span>
+          <span>Sinkronisasi Real-time aktif</span>
+        </div>
+        <div class="profile-box">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0">
+            <span class="avatar" style="background:linear-gradient(135deg,#c5a365,#8f6f36);color:#132830">FP</span>
+            <div style="min-width:0">
+              <div style="font-size:12.5px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Farhat Pratama</div>
+              <div style="font-size:11px;color:var(--sidebar-muted)">Head of Media</div>
+            </div>
+          </div>
+          <span style="color:var(--sidebar-muted);font-size:14px">&rsaquo;</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main">
+      <header class="topbar">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <span>Cari proyek, tugas, tim, atau aktivitas...</span>
+        </div>
+
+        <div class="topbar-right">
+          <button type="button" class="icon-btn" aria-label="Notifikasi">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-dot"></span>
+          </button>
+          <span class="top-pill">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>Akses privat</span>
+          </span>
+          <button type="button" class="top-pill" id="themeToggle">
+            <span id="themeToggleLabel">Mode gelap</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace-body">
+        <!-- Hero Banner -->
+        <section class="hero">
+          <svg class="hero-geo" viewBox="0 0 500 260" fill="none" preserveAspectRatio="none">
+            <path d="M120 260L260 0H500V260H120Z" fill="url(#g1)" />
+            <line x1="170" y1="260" x2="310" y2="0" stroke="#c5a365" stroke-width="1.5" />
+            <line x1="250" y1="260" x2="390" y2="0" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1" />
+            <circle cx="445" cy="48" r="24" stroke="#c5a365" stroke-opacity="0.5" stroke-width="1.2" />
+            <defs>
+              <linearGradient id="g1" x1="120" y1="0" x2="500" y2="260" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#c5a365" stop-opacity="0.35" />
+                <stop offset="1" stop-color="#0b1d24" stop-opacity="0.1" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div style="position:relative;z-index:1">
+            <span class="hero-eyebrow">
+              <span style="width:6px;height:6px;border-radius:999px;background:#e3c486;display:inline-block"></span>
+              <span>Creative Hub · Media Workspace</span>
+            </span>
+            <h1 class="hero-title">
+              Dari Ide Pertama,<br />
+              Hingga <span class="accent">Karya Terakhir.</span>
+            </h1>
+            <p class="hero-desc">
+              Alur terstruktur dari brief hingga konfirmasi publikasi untuk seluruh operasional kreatif tim media.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn-cta-gold">Buka Tugas Produksi &rarr;</button>
+              <button type="button" class="btn-cta-glass">Antrean QC (3)</button>
+              <button type="button" class="btn-cta-glass">+ Tambah Tugas</button>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="tagline">One Heart Greater Impact</div>
+            <div class="avatar-stack">
+              <span class="avatar" style="background:#5d7280">AR</span>
+              <span class="avatar" style="background:#a68850">NP</span>
+              <span class="avatar" style="background:#4c7c66">RK</span>
+              <span class="avatar" style="background:#786796">SW</span>
+            </div>
+            <div class="flow-steps">Brief / Produksi / QC / Publikasi</div>
+          </div>
+        </section>
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex;align-items:center;gap:14px">
+                <svg width="58" height="58" viewBox="0 0 64 64">
+                  <circle cx="32" cy="32" r="25" fill="none" stroke="var(--kpi-ring-track)" stroke-width="6" />
+                  <circle cx="32" cy="32" r="25" fill="none" stroke="#c5a365" stroke-width="6" stroke-linecap="round"
+                    stroke-dasharray="157.08" stroke-dashoffset="50.26" transform="rotate(-90 32 32)" />
+                  <text x="32" y="36" text-anchor="middle" fill="var(--text-primary)" font-size="13" font-weight="800">68%</text>
+                </svg>
+                <div>
+                  <div class="kpi-label">Progres Keseluruhan</div>
+                  <div class="kpi-number">68%</div>
+                  <div class="kpi-sub">17 dari 25 tugas selesai</div>
+                </div>
+              </div>
+            </div>
+            <div class="kpi-accent-bar" style="background:#c5a365"></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="kpi-icon-wrap" style="background:var(--info-bg);color:var(--info-ink)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>
+                </div>
+                <div>
+                  <div class="kpi-label">Dalam Produksi</div>
+                  <div class="kpi-number">5</div>
+                  <div class="kpi-sub">Sedang dikerjakan tim</div>
+                </div>
+              </div>
+              <span class="kpi-arrow">&#8599;</span>
+            </div>
+            <div class="kpi-accent-bar" style="background:var(--info-ink)"></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="kpi-icon-wrap" style="background:var(--warn-bg);color:var(--warn-ink)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <div>
+                  <div class="kpi-label">Perlu Review / QC</div>
+                  <div class="kpi-number" style="color:var(--warn-ink)">3</div>
+                  <div class="kpi-sub">Menunggu keputusan Head</div>
+                </div>
+              </div>
+              <span class="kpi-arrow">&#8599;</span>
+            </div>
+            <div class="kpi-accent-bar" style="background:#c5a365"></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="kpi-icon-wrap" style="background:var(--ok-bg);color:var(--ok-ink)">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </div>
+                <div>
+                  <div class="kpi-label">Melewati Deadline</div>
+                  <div class="kpi-number" style="color:var(--ok-ink)">0</div>
+                  <div class="kpi-sub">Semua draft tepat waktu</div>
+                </div>
+              </div>
+              <span class="kpi-arrow">&#8599;</span>
+            </div>
+            <div class="kpi-accent-bar" style="background:var(--ok-ink)"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Grid: Active Projects & Team Workload -->
+        <section class="bottom-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand-gold-ink)" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V9M17 16V6"/></svg>
+                <span>Proyek yang Bergerak</span>
+              </div>
+              <a href="#" class="panel-link">Semua proyek &rarr;</a>
+            </div>
+
+            <div class="proj-row">
+              <div class="proj-left">
+                <span class="proj-no">01</span>
+                <div class="proj-thumb" style="background:linear-gradient(135deg,#1d424f,#2f6b7d)">RMD</div>
+                <div>
+                  <div class="proj-name">Campaign Ramadan 2027</div>
+                  <div class="proj-meta"><span class="status-dot"></span> Aktif · 8/10 selesai</div>
+                </div>
+              </div>
+              <div class="proj-right">
+                <div class="prog-track"><div class="prog-fill" style="width:80%"></div></div>
+                <span style="font-size:12.5px;font-weight:700;width:34px;text-align:right">80%</span>
+              </div>
+            </div>
+
+            <div class="proj-row">
+              <div class="proj-left">
+                <span class="proj-no">02</span>
+                <div class="proj-thumb" style="background:linear-gradient(135deg,#9f7d3d,#c5a365)">GLD</div>
+                <div>
+                  <div class="proj-name">Peluncuran Produk Gold Series</div>
+                  <div class="proj-meta"><span class="status-dot"></span> Aktif · 5/8 selesai</div>
+                </div>
+              </div>
+              <div class="proj-right">
+                <div class="prog-track"><div class="prog-fill" style="width:63%"></div></div>
+                <span style="font-size:12.5px;font-weight:700;width:34px;text-align:right">63%</span>
+              </div>
+            </div>
+
+            <div class="proj-row">
+              <div class="proj-left">
+                <span class="proj-no">03</span>
+                <div class="proj-thumb" style="background:linear-gradient(135deg,#334e58,#527582)">SOS</div>
+                <div>
+                  <div class="proj-name">Konten Rutin Sosial Media Q1</div>
+                  <div class="proj-meta"><span class="status-dot"></span> Aktif · 4/7 selesai</div>
+                </div>
+              </div>
+              <div class="proj-right">
+                <div class="prog-track"><div class="prog-fill" style="width:57%"></div></div>
+                <span style="font-size:12.5px;font-weight:700;width:34px;text-align:right">57%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div class="panel-title">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--brand-gold-ink)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+                <span>Beban Kerja Tim</span>
+              </div>
+              <a href="#" class="panel-link">Load kerja &rarr;</a>
+            </div>
+
+            <div class="team-row">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="avatar" style="background:#a68850">NP</span>
+                <div>
+                  <div style="font-size:13px;font-weight:700">Nadya Putri</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">1 di QC · 6 selesai</div>
+                </div>
+              </div>
+              <span class="active-pill">3 aktif</span>
+            </div>
+
+            <div class="team-row">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="avatar" style="background:#4b6b7a">AR</span>
+                <div>
+                  <div style="font-size:13px;font-weight:700">Arief Rahman</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">2 di QC · 5 selesai</div>
+                </div>
+              </div>
+              <span class="active-pill">2 aktif</span>
+            </div>
+
+            <div class="team-row">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="avatar" style="background:#467a63">RK</span>
+                <div>
+                  <div style="font-size:13px;font-weight:700">Raka Kusuma</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">0 di QC · 4 selesai</div>
+                </div>
+              </div>
+              <span class="active-pill">2 aktif</span>
+            </div>
+
+            <div class="team-row">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span class="avatar" style="background:#1d424f">FP</span>
+                <div>
+                  <div style="font-size:13px;font-weight:700">Farhat Pratama</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)">0 di QC · 2 selesai</div>
+                </div>
+              </div>
+              <span class="active-pill">1 aktif</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Palette Reference Strip -->
+        <div class="palette-strip">
+          <span>Preview Konsep Redesain #01 Teal &amp; Ivory (klik tombol tema di kanan atas untuk bandingkan Light &amp; Dark)</span>
+          <div class="swatch-group">
+            <span class="swatch"><span class="swatch-box" style="background:#1d424f"></span> #1D424F</span>
+            <span class="swatch"><span class="swatch-box" style="background:#c5a365"></span> #C5A365</span>
+            <span class="swatch"><span class="swatch-box" style="background:#f6f7f5"></span> #F6F7F5</span>
+            <span class="swatch"><span class="swatch-box" style="background:#ffffff"></span> #FFFFFF</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const btn = document.getElementById("themeToggle");
+    const label = document.getElementById("themeToggleLabel");
+    function syncLabel() {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      label.textContent = dark ? "Mode terang" : "Mode gelap";
+    }
+    btn.addEventListener("click", () => {
+      const curr = document.documentElement.getAttribute("data-theme");
+      document.documentElement.setAttribute("data-theme", curr === "dark" ? "light" : "dark");
+      syncLabel();
+    });
+    syncLabel();
+  </script>
+</body>
+</html>
