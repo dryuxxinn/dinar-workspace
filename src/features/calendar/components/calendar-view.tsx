@@ -122,7 +122,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
           <button
             type="button"
             onClick={prevMonth}
-            className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             Bulan sebelumnya
           </button>
@@ -132,14 +132,14 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
               setYear(now.getFullYear());
               setMonth(now.getMonth());
             }}
-            className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             Hari ini
           </button>
           <button
             type="button"
             onClick={nextMonth}
-            className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             Bulan berikutnya
           </button>
@@ -147,7 +147,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
       </div>
 
       {/* Desktop monthly grid */}
-      <div className="hidden overflow-hidden rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] md:block">
+      <div className="hidden overflow-hidden bento-card pop-in rounded-[20px] md:block">
         <div className="grid grid-cols-7 border-b border-[var(--border-default)] bg-[var(--bg-subtle)] text-center text-xs font-bold text-[var(--text-muted)] uppercase">
           {["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"].map((day) => (
             <div key={day} className="py-2.5">
@@ -179,7 +179,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
                         <Link
                           key={ev.id}
                           href={`/tasks/${ev.taskId}`}
-                          className={`block truncate rounded-[4px] px-1.5 py-1 text-[11px] font-semibold ${
+                          className={`block truncate rounded-lg px-1.5 py-1 text-[11px] font-semibold ${
                             ev.kind === "publish"
                               ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
                               : "bg-[var(--status-info-bg)] text-[var(--status-info-ink)]"
@@ -218,7 +218,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
             description="Tambahkan tanggal deadline atau target tayang pada tugas produksi agar muncul pada kalender."
           />
         ) : (
-          <ul className="divide-y divide-[var(--border-default)] rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)]">
+          <ul className="divide-y divide-[var(--border-default)] bento-card pop-in rounded-[20px]">
             {monthEvents.map((ev) => (
               <li
                 key={ev.id}
@@ -227,7 +227,7 @@ export function CalendarView({ tasks, embedded = false }: CalendarViewProps) {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-[4px] px-2 py-0.5 text-[11px] font-bold uppercase ${
+                      className={`rounded-lg px-2 py-0.5 text-[11px] font-bold uppercase ${
                         ev.kind === "publish"
                           ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
                           : "bg-[var(--status-info-bg)] text-[var(--status-info-ink)]"

@@ -29,7 +29,7 @@ export function TimelinePhaseBoard({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
         Tahapan umum untuk seluruh proyek: <strong>Persiapan</strong> (Brief),{" "}
         <strong>Produksi</strong> (Dalam Produksi &amp; Revisi),{" "}
         <strong>Pascaproduksi</strong> (Menunggu QC &amp; Disetujui),{" "}
@@ -45,7 +45,7 @@ export function TimelinePhaseBoard({
           <section
             key={column.id}
             aria-labelledby={`phase-heading-${column.id}`}
-            className="flex flex-col rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)]/75 p-3.5"
+            className="flex flex-col rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)]/75 p-3.5"
           >
             <div className="flex items-center justify-between gap-2 pb-3">
               <div>
@@ -56,13 +56,13 @@ export function TimelinePhaseBoard({
                   {column.label}
                 </h2>
               </div>
-              <span className="shrink-0 rounded-[4px] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-muted)]">
+              <span className="shrink-0 rounded-lg bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-muted)]">
                 {column.items.length} tugas
               </span>
             </div>
 
             {column.items.length === 0 ? (
-              <div className="flex min-h-24 flex-1 items-center justify-center rounded-[6px] border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]/50 px-3 py-5 text-center text-xs text-[var(--text-muted)]">
+              <div className="flex min-h-24 flex-1 items-center justify-center rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]/50 px-3 py-5 text-center text-xs text-[var(--text-muted)]">
                 Belum ada tugas pada tahap {column.label.toLowerCase()}.
               </div>
             ) : (
@@ -82,7 +82,7 @@ export function TimelinePhaseBoard({
                       className="rounded-[7px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3.5 transition-colors hover:border-[var(--brand-primary)]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <span className="inline-flex max-w-full truncate rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                        <span className="inline-flex max-w-full truncate rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                           {formatTaskProjectLabel(
                             task.project?.name,
                             task.custom_project_label
@@ -116,7 +116,7 @@ export function TimelinePhaseBoard({
                       </p>
 
                       {blockers.length > 0 && (
-                        <p className="mt-2 rounded-[4px] bg-[var(--status-warn-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-warn-ink)]">
+                        <p className="mt-2 rounded-lg bg-[var(--status-warn-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-warn-ink)]">
                           Menunggu: {blockers.map((b) => b.title).join(", ")}
                         </p>
                       )}
@@ -142,7 +142,7 @@ export function TimelinePhaseBoard({
         ))}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 bento-card pop-in rounded-[20px] px-4 py-2.5 text-xs text-[var(--text-muted)]">
         <span>
           <strong className="text-[var(--text-primary)]">{tasks.length}</strong>{" "}
           tugas sesuai filter · {totalCount} total

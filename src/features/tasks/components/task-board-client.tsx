@@ -475,7 +475,7 @@ export function TaskBoardClient({
               type="button"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((prev) => !prev)}
-              className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-4 text-xs font-bold transition-colors ${
+              className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors ${
                 filterOpen || activeFilterCount > 0
                   ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                   : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -493,7 +493,7 @@ export function TaskBoardClient({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 Reset
               </button>
@@ -648,7 +648,7 @@ export function TaskBoardClient({
                       </button>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
                         {isRequestTask(task) ? (
-                          <span className="inline-flex items-center rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--brand-khaki)]">
+                          <span className="inline-flex items-center rounded-lg bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--brand-khaki)]">
                             {projectLabel}
                           </span>
                         ) : (
@@ -656,7 +656,7 @@ export function TaskBoardClient({
                         )}
                         {hasTeammateTasks && (
                           <span
-                            className={`inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold ${
+                            className={`inline-flex items-center rounded-lg px-1.5 py-0.5 text-[10px] font-semibold ${
                               isOwnTask
                                 ? "bg-[var(--brand-primary)]/15 text-[var(--brand-primary)]"
                                 : "border border-[var(--border-default)] text-[var(--text-muted)]"
@@ -717,7 +717,7 @@ export function TaskBoardClient({
                         <div className="space-y-0.5">
                           <span
                             title={deadlineIndicator.detail}
-                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
+                            className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
                           >
                             <WorkspaceIcon name="check" size={13} />
                             <span>{deadlineIndicator.label}</span>
@@ -740,7 +740,7 @@ export function TaskBoardClient({
                       ) : deadlineIndicator.kind === "overdue" ? (
                         <span
                           title={deadlineIndicator.detail}
-                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
+                          className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
                         >
                           <WorkspaceIcon name="close" size={13} />
                           <span>{deadlineIndicator.label}</span>
@@ -748,7 +748,7 @@ export function TaskBoardClient({
                       ) : deadlineIndicator.kind === "red" ? (
                         <span
                           title={deadlineIndicator.detail}
-                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-bold text-[var(--status-danger-ink)]"
                         >
                           <span
                             aria-hidden="true"
@@ -759,7 +759,7 @@ export function TaskBoardClient({
                       ) : deadlineIndicator.kind === "yellow" ? (
                         <span
                           title={deadlineIndicator.detail}
-                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-warn-bg)] px-2 py-1 text-xs font-bold text-[var(--status-warn-ink)]"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--status-warn-bg)] px-2 py-1 text-xs font-bold text-[var(--status-warn-ink)]"
                         >
                           <span
                             aria-hidden="true"
@@ -770,7 +770,7 @@ export function TaskBoardClient({
                       ) : deadlineIndicator.kind === "green" ? (
                         <span
                           title={deadlineIndicator.detail}
-                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[var(--status-ok-bg)] px-2 py-1 text-xs font-bold text-[var(--status-ok-ink)]"
                         >
                           <span
                             aria-hidden="true"
@@ -807,7 +807,7 @@ export function TaskBoardClient({
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                             <span>{formatDate(draft.created_at)}</span>
                             {draft.total_links && draft.total_links > 1 && (
-                              <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
+                              <span className="rounded-lg bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
                                 +{draft.total_links - 1} link lainnya
                               </span>
                             )}
@@ -832,7 +832,7 @@ export function TaskBoardClient({
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                             <span>{formatDate(draft.created_at)}</span>
                             {draft.total_links && draft.total_links > 1 && (
-                              <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
+                              <span className="rounded-lg bg-[var(--bg-subtle)] px-1.5 py-0.5 font-semibold text-[var(--brand-khaki)]">
                                 +{draft.total_links - 1} link lainnya
                               </span>
                             )}
@@ -865,7 +865,7 @@ export function TaskBoardClient({
       >
         <form onSubmit={handleCreateTask} className="space-y-4">
           {isHeadOfMedia && briefTemplates.length > 0 && (
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
               <label
                 htmlFor={templateSelectId}
                 className="mb-1 block text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase"
@@ -928,7 +928,7 @@ export function TaskBoardClient({
             </div>
 
             {isRequestSelection && (
-              <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
                 <label
                   htmlFor={formCustomProjectId}
                   className="mb-1 block text-xs font-semibold text-[var(--text-primary)]"
@@ -1069,7 +1069,7 @@ export function TaskBoardClient({
 
           {isHeadOfMedia ? (
             creatives.length > 0 && (
-              <fieldset className="space-y-2 rounded-[6px] border border-[var(--border-default)] p-3">
+              <fieldset className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
                 <legend className="px-1 text-xs font-bold text-[var(--text-muted)] uppercase">
                   Tugaskan PIC (multi-PIC + 1 PIC utama)
                 </legend>
@@ -1116,7 +1116,7 @@ export function TaskBoardClient({
               </fieldset>
             )
           ) : (
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] px-3.5 py-2.5 text-xs text-[var(--text-muted)]">
               <span className="font-semibold text-[var(--text-primary)]">
                 PIC Utama otomatis:
               </span>{" "}
@@ -1128,14 +1128,14 @@ export function TaskBoardClient({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Menyimpan..." : "Simpan tugas"}
             </button>
@@ -1207,7 +1207,7 @@ export function TaskBoardClient({
                 </div>
               )}
 
-              <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
+              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
                 <p className="text-xs font-bold tracking-wider text-[var(--text-muted)] uppercase">
                   Brief &amp; Kebutuhan Output
                 </p>
@@ -1223,7 +1223,7 @@ export function TaskBoardClient({
                 <div
                   role="status"
                   aria-live="polite"
-                  className="rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3 text-xs font-semibold text-[var(--status-ok-ink)]"
+                  className="rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3 text-xs font-semibold text-[var(--status-ok-ink)]"
                 >
                   {quickActionSuccess}
                 </div>
@@ -1252,7 +1252,7 @@ export function TaskBoardClient({
                       }
                     );
                   }}
-                  className="space-y-3 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-3.5"
+                  className="space-y-3 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] p-3.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[var(--text-primary)] uppercase">
@@ -1266,7 +1266,7 @@ export function TaskBoardClient({
                         onClick={() =>
                           setQuickLinks((prev) => [...prev, { name: "", url: "" }])
                         }
-                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[11px] font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                        className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-[11px] font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                       >
                         <WorkspaceIcon name="plus" size={12} />
                         <span>Tambah link</span>
@@ -1317,7 +1317,7 @@ export function TaskBoardClient({
                                 prev.filter((_, i) => i !== idx)
                               )
                             }
-                            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] sm:col-span-2"
+                            className="inline-flex h-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] sm:col-span-2"
                           >
                             Hapus
                           </button>
@@ -1338,14 +1338,14 @@ export function TaskBoardClient({
                     <button
                       type="button"
                       onClick={() => setQuickSubmitMode(null)}
-                      className="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
+                      className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)]"
                     >
                       Batal
                     </button>
                     <button
                       type="submit"
                       disabled={quickActionBusy}
-                      className="inline-flex h-10 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
+                      className="inline-flex h-10 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-3.5 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
                     >
                       {quickActionBusy ? "Mengirim..." : "Konfirmasi kirim"}
                     </button>
@@ -1360,7 +1360,7 @@ export function TaskBoardClient({
                       type="button"
                       disabled={quickActionBusy}
                       onClick={() => runQuickWorkflow(quickViewTask, "start")}
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {quickActionBusy ? "Memproses..." : "Mulai produksi"}
                     </button>
@@ -1373,7 +1373,7 @@ export function TaskBoardClient({
                         type="button"
                         disabled={quickActionBusy}
                         onClick={() => setQuickSubmitMode("submit_review")}
-                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Kirim untuk QC
                       </button>
@@ -1386,7 +1386,7 @@ export function TaskBoardClient({
                         type="button"
                         disabled={quickActionBusy}
                         onClick={() => setQuickSubmitMode("resubmit")}
-                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Kirim ulang revisi
                       </button>
@@ -1397,13 +1397,13 @@ export function TaskBoardClient({
                   <button
                     type="button"
                     onClick={() => setQuickViewTask(null)}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     Tutup
                   </button>
                   <Link
                     href={`/tasks/${quickViewTask.id}`}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                   >
                     Lihat detail lengkap
                   </Link>

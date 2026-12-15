@@ -163,13 +163,13 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
       )}
 
-      <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+      <section className="bento-card pop-in rounded-[20px] p-5">
         <h2
           id={profileHeadingId}
           className="text-base font-bold text-[var(--text-primary)]"
@@ -181,7 +181,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
         </p>
 
         <div className="mt-4 max-w-xl space-y-5">
-          <div className="grid gap-3 rounded-[6px] bg-[var(--bg-subtle)] p-3.5 text-xs sm:grid-cols-2">
+          <div className="grid gap-3 rounded-xl bg-[var(--bg-subtle)] p-3.5 text-xs sm:grid-cols-2">
             <div>
               <span className="font-semibold text-[var(--text-muted)]">Email</span>
               <p className="mt-0.5 font-bold text-[var(--text-primary)]">
@@ -197,7 +197,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
           </div>
 
           {/* Direct File Upload to Supabase Storage */}
-          <div className="rounded-[8px] border border-[var(--border-default)] p-4">
+          <div className="rounded-2xl border border-[var(--border-default)] p-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               <AvatarChip
                 name={fullName.trim() || profile.full_name}
@@ -223,7 +223,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                   aria-describedby={avatarHelpId}
                   disabled={uploadingAvatar || removingAvatar}
                   onChange={handleAvatarFileChange}
-                  className="field-control min-h-11 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 file:mr-3 file:cursor-pointer file:rounded-[4px] file:border-0 file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)]"
+                  className="field-control min-h-11 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)]"
                 />
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   {uploadingAvatar && (
@@ -240,7 +240,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
                       type="button"
                       disabled={uploadingAvatar || removingAvatar}
                       onClick={handleRemoveAvatar}
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {removingAvatar ? "Menghapus foto..." : "Hapus foto"}
                     </button>
@@ -279,7 +279,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? "Menyimpan..." : "Simpan profil"}
             </button>
@@ -287,7 +287,7 @@ export function ProfileSettingsForm({ profile }: ProfileSettingsFormProps) {
         </div>
       </section>
 
-      <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+      <section className="bento-card pop-in rounded-[20px] p-5">
         <ThemePreferenceControl />
       </section>
     </div>

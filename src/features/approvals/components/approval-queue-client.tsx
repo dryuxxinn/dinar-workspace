@@ -326,7 +326,7 @@ export function ApprovalQueueClient({
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/tasks/${task.id}`}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     Detail
                   </Link>
@@ -334,7 +334,7 @@ export function ApprovalQueueClient({
                     <button
                       type="button"
                       onClick={() => openDecisionModal(task, "request_revision")}
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3 text-xs font-bold text-[var(--status-danger-ink)] hover:opacity-90"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3 text-xs font-bold text-[var(--status-danger-ink)] hover:opacity-90"
                     >
                       Minta revisi
                     </button>
@@ -345,7 +345,7 @@ export function ApprovalQueueClient({
                       onClick={() =>
                         openDecisionModal(task, "management_review")
                       }
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3 text-xs font-bold text-[var(--status-warn-ink)] hover:opacity-90"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3 text-xs font-bold text-[var(--status-warn-ink)] hover:opacity-90"
                     >
                       Review Management
                     </button>
@@ -354,7 +354,7 @@ export function ApprovalQueueClient({
                     <button
                       type="button"
                       onClick={() => openDecisionModal(task, "approve")}
-                      className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-xs font-bold text-[var(--status-ok-ink)] hover:opacity-90"
+                      className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-xs font-bold text-[var(--status-ok-ink)] hover:opacity-90"
                     >
                       Disetujui
                     </button>
@@ -362,7 +362,7 @@ export function ApprovalQueueClient({
                   <button
                     type="button"
                     onClick={() => openDecisionModal(task, "complete")}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-3.5 text-xs font-bold text-white hover:opacity-90"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-3.5 text-xs font-bold text-white hover:opacity-90"
                   >
                     Selesai
                   </button>
@@ -450,14 +450,14 @@ export function ApprovalQueueClient({
                 setSelectedTask(null);
                 setDecision(null);
               }}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy
                 ? "Menyimpan..."

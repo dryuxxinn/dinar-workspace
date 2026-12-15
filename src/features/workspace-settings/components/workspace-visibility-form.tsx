@@ -58,7 +58,7 @@ export function WorkspaceVisibilityForm({
   }
 
   return (
-    <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+    <section className="bento-card pop-in rounded-[20px] p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2
@@ -73,7 +73,7 @@ export function WorkspaceVisibilityForm({
         </div>
 
         <span
-          className={`inline-flex rounded-[4px] px-2.5 py-1 text-xs font-semibold ${
+          className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${
             enabled
               ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
               : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
@@ -86,7 +86,7 @@ export function WorkspaceVisibilityForm({
       {migrationPending && (
         <div
           role="status"
-          className="mt-3 rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
         >
           Kolom <code>allow_cross_team_task_visibility</code> belum tersedia di database. Jalankan migrasi SQL 0020 di Supabase terlebih dahulu agar aturan ini dapat diaktifkan.
         </div>
@@ -105,7 +105,7 @@ export function WorkspaceVisibilityForm({
         <div
           role="status"
           aria-live="polite"
-          className="mt-3 rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
@@ -118,7 +118,7 @@ export function WorkspaceVisibilityForm({
       >
         <label
           htmlFor={toggleId}
-          className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
+          className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
         >
           <input
             id={toggleId}
@@ -142,7 +142,7 @@ export function WorkspaceVisibilityForm({
         <button
           type="submit"
           disabled={migrationPending || saving}
-          className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving ? "Menyimpan..." : "Simpan aturan visibilitas"}
         </button>

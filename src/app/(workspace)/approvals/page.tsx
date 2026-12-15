@@ -23,7 +23,7 @@ export default async function ApprovalsPage() {
         action={
           <Link
             href="/tasks"
-            className="inline-flex h-10 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
+            className="inline-flex h-10 items-center rounded-full bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
           >
             Kembali ke Board Produksi
           </Link>

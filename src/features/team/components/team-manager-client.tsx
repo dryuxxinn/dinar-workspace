@@ -326,7 +326,7 @@ export function TeamManagerClient({
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
                   aria-pressed={active}
-                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-[6px] border px-3 text-xs font-semibold transition-colors ${
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-3 text-xs font-semibold transition-colors ${
                     active
                       ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                       : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -353,7 +353,7 @@ export function TeamManagerClient({
               <button
                 type="button"
                 onClick={openCreateDialog}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)]"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)]"
               >
                 Tambah anggota
               </button>
@@ -387,12 +387,12 @@ export function TeamManagerClient({
                           {member.profile.full_name}
                         </h2>
                         {isSelf && (
-                          <span className="rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          <span className="rounded-lg bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                             Anda
                           </span>
                         )}
                         {!member.profile.is_active && (
-                          <span className="rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger-ink)]">
+                          <span className="rounded-lg bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-danger-ink)]">
                             Nonaktif
                           </span>
                         )}
@@ -404,14 +404,14 @@ export function TeamManagerClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="shrink-0 rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-primary)]">
+                    <span className="shrink-0 rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-bold text-[var(--text-primary)]">
                       {member.counts.active} aktif
                     </span>
                     {isHeadOfMedia && !isSelf && (
                       <button
                         type="button"
                         onClick={() => openPasswordDialog(member)}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)]"
                       >
                         Ubah password
                       </button>
@@ -420,7 +420,7 @@ export function TeamManagerClient({
                       <button
                         type="button"
                         onClick={() => openEditDialog(member)}
-                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                       >
                         Kelola
                       </button>
@@ -428,7 +428,7 @@ export function TeamManagerClient({
                   </div>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-2 rounded-[6px] bg-[var(--bg-subtle)] p-3 text-center text-xs sm:grid-cols-5">
+                <dl className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[var(--bg-subtle)] p-3 text-center text-xs sm:grid-cols-5">
                   <div>
                     <dt className="text-[var(--text-muted)]">Produksi</dt>
                     <dd className="mt-0.5 font-bold text-[var(--text-primary)]">
@@ -610,14 +610,14 @@ export function TeamManagerClient({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={createSubmitting}
-              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {createSubmitting ? "Menyimpan..." : "Buat akun"}
             </button>
@@ -688,7 +688,7 @@ export function TeamManagerClient({
               </select>
             </div>
 
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-[var(--text-primary)]">
@@ -706,7 +706,7 @@ export function TeamManagerClient({
                   type="button"
                   disabled={editingSelf}
                   onClick={() => setEditIsActive((prev) => !prev)}
-                  className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-[6px] border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border px-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
                     editIsActive
                       ? "cursor-pointer border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)]"
                       : "cursor-pointer border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
@@ -721,14 +721,14 @@ export function TeamManagerClient({
               <button
                 type="button"
                 onClick={() => setEditingMember(null)}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={editSubmitting}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {editSubmitting ? "Menyimpan..." : "Simpan perubahan"}
               </button>
@@ -757,7 +757,7 @@ export function TeamManagerClient({
               />
             )}
 
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-muted)]">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-xs text-[var(--text-muted)]">
               Target akun:{" "}
               <strong className="text-[var(--text-primary)]">
                 {passwordMember.profile.full_name}
@@ -823,14 +823,14 @@ export function TeamManagerClient({
               <button
                 type="button"
                 onClick={closePasswordDialog}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={passwordSubmitting}
-                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {passwordSubmitting ? "Menyimpan..." : "Simpan password baru"}
               </button>

@@ -469,13 +469,13 @@ export function TimelineClient({
                 setSuccessMsg(null);
                 setDepModalOpen(true);
               }}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>Dependensi ({dependencies.length})</span>
             </button>
             <Link
               href="/tasks?new=1"
-              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
             >
               <WorkspaceIcon name="plus" size={16} />
               <span>Tambah tugas</span>
@@ -487,7 +487,7 @@ export function TimelineClient({
       {migrationPending && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
+          className="rounded-2xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
         >
           <p className="font-bold uppercase">Migrasi SQL 0014 Belum Dijalankan</p>
           <p className="mt-1">
@@ -503,14 +503,14 @@ export function TimelineClient({
       {successMsg && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
       )}
 
       {/* Controls & Filters */}
-      <div className="space-y-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+      <div className="space-y-3 bento-card pop-in rounded-[20px] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Hybrid View Switcher */}
           <div
@@ -531,7 +531,7 @@ export function TimelineClient({
                 role="tab"
                 aria-selected={viewMode === opt.value}
                 onClick={() => setViewMode(opt.value)}
-                className={`inline-flex h-11 cursor-pointer items-center rounded-[6px] px-3.5 text-xs font-bold ${
+                className={`inline-flex h-11 cursor-pointer items-center rounded-xl px-3.5 text-xs font-bold ${
                   viewMode === opt.value
                     ? "bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                     : "border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -548,7 +548,7 @@ export function TimelineClient({
               <div
                 role="group"
                 aria-label="Kelompokkan Gantt"
-                className="flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] p-1"
+                className="flex items-center gap-1 rounded-xl border border-[var(--border-default)] p-1"
               >
                 {(
                   [
@@ -561,7 +561,7 @@ export function TimelineClient({
                     type="button"
                     aria-pressed={groupMode === opt.value}
                     onClick={() => setGroupMode(opt.value)}
-                    className={`inline-flex h-9 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-bold ${
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-lg px-2.5 text-xs font-bold ${
                       groupMode === opt.value
                         ? "bg-[var(--bg-subtle)] text-[var(--brand-primary)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -572,13 +572,13 @@ export function TimelineClient({
                 ))}
               </div>
 
-              <div className="flex items-center gap-1 rounded-[6px] border border-[var(--border-default)] p-1">
+              <div className="flex items-center gap-1 rounded-xl border border-[var(--border-default)] p-1">
                 {([14, 30, 60] as const).map((days) => (
                   <button
                     key={days}
                     type="button"
                     onClick={() => setRangeDays(days)}
-                    className={`inline-flex h-9 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-bold ${
+                    className={`inline-flex h-9 cursor-pointer items-center rounded-lg px-2.5 text-xs font-bold ${
                       rangeDays === days
                         ? "bg-[var(--bg-subtle)] text-[var(--brand-primary)]"
                         : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -597,14 +597,14 @@ export function TimelineClient({
                       (prev) => prev - Math.floor(rangeDays / 2) * MS_PER_DAY
                     )
                   }
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   Mundur
                 </button>
                 <button
                   type="button"
                   onClick={() => setWindowStartMs(todayMs - 3 * MS_PER_DAY)}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   Hari ini
                 </button>
@@ -615,7 +615,7 @@ export function TimelineClient({
                       (prev) => prev + Math.floor(rangeDays / 2) * MS_PER_DAY
                     )
                   }
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   Maju
                 </button>
@@ -647,7 +647,7 @@ export function TimelineClient({
                 type="button"
                 aria-expanded={filterOpen}
                 onClick={() => setFilterOpen((prev) => !prev)}
-                className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-4 text-xs font-bold transition-colors ${
+                className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors ${
                   filterOpen || activeFilterCount > 0
                     ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                     : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -665,7 +665,7 @@ export function TimelineClient({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                 >
                   Reset
                 </button>
@@ -822,7 +822,7 @@ export function TimelineClient({
             <button
               type="button"
               onClick={() => setViewMode("phases")}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
             >
               Lihat Fase Produksi (5 Kolom)
             </button>
@@ -832,7 +832,7 @@ export function TimelineClient({
         <>
           <section
             aria-label="Diagram Gantt jadwal produksi"
-            className="hidden overflow-hidden rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] md:block"
+            className="hidden overflow-hidden bento-card pop-in rounded-[20px] md:block"
           >
             {/* Timeline scale header */}
             <div className="grid grid-cols-[290px_1fr] border-b border-[var(--border-default)] bg-[var(--bg-subtle)]">
@@ -926,7 +926,7 @@ export function TimelineClient({
                             <button
                               type="button"
                               onClick={() => openReschedule(task)}
-                              className="shrink-0 rounded-[4px] border border-[var(--border-default)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]"
+                              className="shrink-0 rounded-lg border border-[var(--border-default)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-muted)] hover:border-[var(--brand-primary)] hover:text-[var(--text-primary)]"
                             >
                               Jadwal
                             </button>
@@ -1022,7 +1022,7 @@ export function TimelineClient({
                   return (
                     <article
                       key={task.id}
-                      className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4"
+                      className="bento-card pop-in rounded-[20px] p-4"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <TaskStatusBadge status={task.status} />
@@ -1047,7 +1047,7 @@ export function TimelineClient({
                         <div>Target tayang: {formatDate(task.publish_at)}</div>
                       </dl>
                       {blockers.length > 0 && (
-                        <p className="mt-2 rounded-[4px] bg-[var(--status-warn-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--status-warn-ink)]">
+                        <p className="mt-2 rounded-lg bg-[var(--status-warn-bg)] px-2.5 py-1.5 text-xs font-semibold text-[var(--status-warn-ink)]">
                           Menunggu prasyarat: {blockers.map((b) => b.title).join(", ")}
                         </p>
                       )}
@@ -1055,7 +1055,7 @@ export function TimelineClient({
                         <button
                           type="button"
                           onClick={() => openReschedule(task)}
-                          className="mt-3 inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)]"
+                          className="mt-3 inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)]"
                         >
                           Ubah jadwal
                         </button>
@@ -1071,7 +1071,7 @@ export function TimelineClient({
 
       {/* Legend + Active Dependencies List */}
       <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 lg:col-span-7">
+        <section className="bento-card pop-in rounded-[20px] p-5 lg:col-span-7">
           <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
             Relasi Dependensi Aktif ({dependencies.length})
           </h2>
@@ -1110,7 +1110,7 @@ export function TimelineClient({
                         type="button"
                         disabled={busy}
                         onClick={() => handleDeleteDependency(dep.id)}
-                        className="inline-flex min-h-11 items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                       >
                         Hapus
                       </button>
@@ -1122,7 +1122,7 @@ export function TimelineClient({
           )}
         </section>
 
-        <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 lg:col-span-5">
+        <section className="bento-card pop-in rounded-[20px] p-5 lg:col-span-5">
           <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
             Belum Dijadwalkan ({unscheduledTasks.length})
           </h2>
@@ -1147,7 +1147,7 @@ export function TimelineClient({
                     <button
                       type="button"
                       onClick={() => openReschedule(task)}
-                      className="inline-flex min-h-11 shrink-0 items-center rounded-[6px] border border-[var(--border-default)] px-3 font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                      className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-[var(--border-default)] px-3 font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                     >
                       Atur jadwal
                     </button>
@@ -1242,14 +1242,14 @@ export function TimelineClient({
             <button
               type="button"
               onClick={() => setDepModalOpen(false)}
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)]"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)]"
             >
               Tutup
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
+              className="inline-flex h-11 items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan dependensi"}
             </button>
@@ -1317,14 +1317,14 @@ export function TimelineClient({
             <button
               type="button"
               onClick={() => setRescheduleTask(null)}
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)]"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
+              className="inline-flex h-11 items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan jadwal"}
             </button>

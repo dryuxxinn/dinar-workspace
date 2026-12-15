@@ -27,7 +27,7 @@ export default async function WorkspaceLayout({
   if (authState.status !== "authenticated") {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-[var(--bg-canvas)] p-6">
-        <div className="w-full max-w-md rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-6">
+        <div className="w-full max-w-md rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6">
           <h1 className="font-display text-xl font-semibold tracking-wide text-[var(--text-primary)] uppercase">
             Akses akun belum aktif
           </h1>
@@ -38,7 +38,7 @@ export default async function WorkspaceLayout({
           </p>
           <Link
             href="/login"
-            className="mt-5 inline-flex h-11 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)]"
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-full bg-[var(--brand-primary)] px-4 text-sm font-semibold text-[var(--brand-primary-ink)]"
           >
             Kembali ke halaman masuk
           </Link>

@@ -181,7 +181,7 @@ export function TaskCollaborationPanels({
       {migrationPending && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
+          className="rounded-2xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
         >
           <p className="font-bold">Migrasi SQL 0015 belum dijalankan di Supabase</p>
           <p className="mt-1">
@@ -197,14 +197,14 @@ export function TaskCollaborationPanels({
         Untuk mengaktifkan kembali: buka komentar state/handler di atas, bagian JSX ini,
         endpoint /api/tasks/[taskId]/files*, serta query storage_files di task.service.ts.
 
-      <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+      <section className="bento-card pop-in rounded-[20px] p-5">
         <h2>File Unggahan Langsung</h2>
         ...
       </section>
       */}
 
       {/* Task Discussion / Comments */}
-      <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+      <section className="bento-card pop-in rounded-[20px] p-5">
         <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
           Diskusi Tugas ({comments.length})
         </h2>
@@ -228,7 +228,7 @@ export function TaskCollaborationPanels({
               return (
                 <li
                   key={comment.id}
-                  className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
+                  className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -256,7 +256,7 @@ export function TaskCollaborationPanels({
                       <button
                         type="button"
                         onClick={() => handleDeleteComment(comment.id)}
-                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                       >
                         Hapus
                       </button>
@@ -296,7 +296,7 @@ export function TaskCollaborationPanels({
               <button
                 type="submit"
                 disabled={migrationPending || postingComment || !commentBody.trim()}
-                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {postingComment ? "Mengirim..." : "Kirim komentar"}
               </button>

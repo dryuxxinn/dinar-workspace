@@ -136,25 +136,25 @@ export function TeamChecklistsClient({
 
       {/* Summary metrics */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <div className="bento-card pop-in rounded-[20px] p-4">
           <p className="text-xs font-semibold text-[var(--text-muted)]">Total Item</p>
           <p className="font-display mt-1 text-2xl font-semibold text-[var(--text-primary)]">
             {totalCount}
           </p>
         </div>
-        <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <div className="bento-card pop-in rounded-[20px] p-4">
           <p className="text-xs font-semibold text-[var(--text-muted)]">Belum Selesai</p>
           <p className="font-display mt-1 text-2xl font-semibold text-[var(--status-warn-ink)]">
             {pendingCount}
           </p>
         </div>
-        <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <div className="bento-card pop-in rounded-[20px] p-4">
           <p className="text-xs font-semibold text-[var(--text-muted)]">Sudah Selesai</p>
           <p className="font-display mt-1 text-2xl font-semibold text-[var(--status-ok-ink)]">
             {completedCount}
           </p>
         </div>
-        <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+        <div className="bento-card pop-in rounded-[20px] p-4">
           <p className="text-xs font-semibold text-[var(--text-muted)]">Penyelesaian</p>
           <p className="font-display mt-1 text-2xl font-semibold text-[var(--brand-primary)]">
             {completionPct}%
@@ -165,7 +165,7 @@ export function TeamChecklistsClient({
       {errorMsg && <ErrorBanner title="Aksi checklist gagal" message={errorMsg} />}
 
       {/* Filter toolbar */}
-      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-12">
+      <div className="grid gap-3 bento-card pop-in rounded-[20px] p-4 sm:grid-cols-12">
         <div className="sm:col-span-5">
           <label
             htmlFor="checklist-search"
@@ -220,7 +220,7 @@ export function TeamChecklistsClient({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStatusFilter(tab.key)}
-                className={`inline-flex min-h-11 cursor-pointer items-center rounded-[6px] border px-3 text-xs font-semibold ${
+                className={`inline-flex min-h-11 cursor-pointer items-center rounded-xl border px-3 text-xs font-semibold ${
                   active
                     ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                     : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -249,7 +249,7 @@ export function TeamChecklistsClient({
             return (
               <section
                 key={group.task.id}
-                className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5"
+                className="bento-card pop-in rounded-[20px] p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-default)] pb-3">
                   <div>

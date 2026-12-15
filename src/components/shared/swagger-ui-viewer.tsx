@@ -69,7 +69,7 @@ export function SwaggerUiViewer({
   }
 
   return (
-    <div className="dinarkr-swagger-shell rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:p-6">
+    <div className="dinarkr-swagger-shell rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:p-6">
       {loading && (
         <div
           role="status"

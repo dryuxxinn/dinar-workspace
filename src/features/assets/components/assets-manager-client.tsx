@@ -372,7 +372,7 @@ export function AssetsManagerClient({
               type="button"
               aria-expanded={filterOpen}
               onClick={() => setFilterOpen((prev) => !prev)}
-              className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border px-4 text-xs font-bold transition-colors ${
+              className={`inline-flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-4 text-xs font-bold transition-colors ${
                 filterOpen || activeFilterCount > 0
                   ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
                   : "border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
@@ -390,7 +390,7 @@ export function AssetsManagerClient({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 Reset
               </button>
@@ -465,7 +465,7 @@ export function AssetsManagerClient({
               <button
                 type="button"
                 onClick={openCreateModal}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)]"
               >
                 Tambah asset pertama
               </button>
@@ -508,7 +508,7 @@ export function AssetsManagerClient({
                           {asset.title}
                         </span>
                         {displayLinks.length > 1 && (
-                          <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                          <span className="inline-flex rounded-lg bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                             {displayLinks.length} link
                           </span>
                         )}
@@ -520,7 +520,7 @@ export function AssetsManagerClient({
                       )}
                     </th>
                     <td data-label="Kategori">
-                      <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-khaki)]">
+                      <span className="inline-flex rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-khaki)]">
                         {asset.category}
                       </span>
                     </td>
@@ -558,7 +558,7 @@ export function AssetsManagerClient({
                             target="_blank"
                             rel="noopener noreferrer"
                             title={link.url}
-                            className="inline-flex min-h-10 max-w-[200px] cursor-pointer items-center gap-1.5 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--brand-primary)] hover:border-[var(--brand-primary)]"
+                            className="inline-flex min-h-10 max-w-[200px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-3 text-xs font-bold text-[var(--brand-primary)] hover:border-[var(--brand-primary)]"
                           >
                             <WorkspaceIcon
                               name="external"
@@ -579,7 +579,7 @@ export function AssetsManagerClient({
                             <button
                               type="button"
                               onClick={() => openEditModal(asset)}
-                              className="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                             >
                               Edit
                             </button>
@@ -589,7 +589,7 @@ export function AssetsManagerClient({
                                 setErrorMsg(null);
                                 setDeletingAsset(asset);
                               }}
-                              className="inline-flex h-10 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                              className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
                             >
                               Hapus
                             </button>
@@ -692,7 +692,7 @@ export function AssetsManagerClient({
                 <button
                   type="button"
                   onClick={addLinkRow}
-                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                 >
                   <WorkspaceIcon name="plus" size={13} />
                   <span>Tambah link</span>
@@ -704,7 +704,7 @@ export function AssetsManagerClient({
               {linkRows.map((row, idx) => (
                 <div
                   key={`asset-link-input-${idx}`}
-                  className="grid gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
+                  className="grid gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
                 >
                   <div className="sm:col-span-4">
                     <label
@@ -755,7 +755,7 @@ export function AssetsManagerClient({
                       <button
                         type="button"
                         onClick={() => removeLinkRow(idx)}
-                        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
                       >
                         Hapus
                       </button>
@@ -789,14 +789,14 @@ export function AssetsManagerClient({
             <button
               type="button"
               onClick={() => setFormOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting
                 ? "Menyimpan..."
@@ -817,7 +817,7 @@ export function AssetsManagerClient({
       >
         <div className="space-y-4">
           {deletingAsset && (
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-sm">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3 text-sm">
               <p className="font-bold text-[var(--text-primary)]">
                 {deletingAsset.title}
               </p>
@@ -831,7 +831,7 @@ export function AssetsManagerClient({
             <button
               type="button"
               onClick={() => setDeletingAsset(null)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
@@ -839,7 +839,7 @@ export function AssetsManagerClient({
               type="button"
               disabled={submitting}
               onClick={handleConfirmDelete}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Menghapus..." : "Ya, hapus asset"}
             </button>

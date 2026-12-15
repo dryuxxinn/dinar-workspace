@@ -83,7 +83,7 @@ export function NotificationPreferencesForm({
   }
 
   return (
-    <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+    <section className="bento-card pop-in rounded-[20px] p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -97,7 +97,7 @@ export function NotificationPreferencesForm({
         </div>
 
         <span
-          className={`inline-flex rounded-[4px] px-2.5 py-1 text-xs font-semibold ${
+          className={`inline-flex rounded-lg px-2.5 py-1 text-xs font-semibold ${
             emailProviderConfigured
               ? "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
               : "bg-[var(--bg-subtle)] text-[var(--text-muted)]"
@@ -112,7 +112,7 @@ export function NotificationPreferencesForm({
       {migrationPending && (
         <div
           role="status"
-          className="mt-3 rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
         >
           Tabel <code>notification_preferences</code> belum tersedia di database. Pengiriman email tetap aktif menggunakan pengaturan bawaan, namun jalankan migrasi SQL 0015 untuk menyimpan kustomisasi per akun.
         </div>
@@ -127,14 +127,14 @@ export function NotificationPreferencesForm({
       {successMsg && (
         <div
           role="status"
-          className="mt-3 rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="mt-4 max-w-xl space-y-3">
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+        <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
           <input
             type="checkbox"
             checked={prefs.email_enabled}
@@ -218,7 +218,7 @@ export function NotificationPreferencesForm({
           <button
             type="submit"
             disabled={migrationPending || saving}
-            className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? "Menyimpan..." : "Simpan preferensi notifikasi"}
           </button>
@@ -227,7 +227,7 @@ export function NotificationPreferencesForm({
             type="button"
             disabled={!emailProviderConfigured || testingEmail}
             onClick={handleSendTestEmail}
-            className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {testingEmail ? "Mengirim uji coba..." : "Kirim email uji coba"}
           </button>

@@ -149,7 +149,7 @@ export function WorkspaceBrandingForm({
   }
 
   return (
-    <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+    <section className="bento-card pop-in rounded-[20px] p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -159,7 +159,7 @@ export function WorkspaceBrandingForm({
             Khusus Head of Media. Unggah logo resmi dan atur nama workspace serta tagline yang tampil di Sidebar, halaman Masuk, dan banner Home.
           </p>
         </div>
-        <span className="rounded-[4px] bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-khaki)]">
+        <span className="rounded-lg bg-[var(--bg-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--brand-khaki)]">
           Admin Head of Media
         </span>
       </div>
@@ -167,7 +167,7 @@ export function WorkspaceBrandingForm({
       {migrationPending && (
         <div
           role="status"
-          className="mt-3 rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 py-2.5 text-xs text-[var(--status-warn-ink)]"
         >
           Tabel <code>workspace_settings</code> dan bucket{" "}
           <code>workspace-branding</code> belum tersedia di Supabase. Jalankan migrasi SQL 0016 terlebih dahulu agar perubahan logo dan penamaan tersimpan permanen.
@@ -183,7 +183,7 @@ export function WorkspaceBrandingForm({
       {successMsg && (
         <div
           role="status"
-          className="mt-3 rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
+          className="mt-3 rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
@@ -192,18 +192,18 @@ export function WorkspaceBrandingForm({
       <div className="mt-4 grid gap-6 lg:grid-cols-12">
         {/* Live Preview + Logo Upload */}
         <div className="space-y-4 lg:col-span-5">
-          <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4">
+          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4">
             <p className="mb-3 text-[11px] font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Pratinjau Sidebar
             </p>
-            <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+            <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
               <BrandWordmark branding={branding} />
             </div>
           </div>
 
           <form
             onSubmit={handleUploadLogo}
-            className="space-y-2.5 rounded-[8px] border border-[var(--border-default)] p-4"
+            className="space-y-2.5 rounded-2xl border border-[var(--border-default)] p-4"
           >
             <label
               htmlFor={logoFileId}
@@ -221,13 +221,13 @@ export function WorkspaceBrandingForm({
               accept={ALLOWED_LOGO_ACCEPT_ATTR}
               disabled={migrationPending || uploadingLogo}
               onChange={(e) => setSelectedLogoFile(e.target.files?.[0] ?? null)}
-              className="field-control min-h-11 file:mr-3 file:rounded-[4px] file:border-0 file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)]"
+              className="field-control min-h-11 file:mr-3 file:rounded-lg file:border-0 file:bg-[var(--bg-subtle)] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[var(--text-primary)]"
             />
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="submit"
                 disabled={migrationPending || uploadingLogo || !selectedLogoFile}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {uploadingLogo ? "Mengunggah..." : "Unggah logo"}
               </button>
@@ -236,7 +236,7 @@ export function WorkspaceBrandingForm({
                   type="button"
                   disabled={migrationPending || removingLogo}
                   onClick={handleRemoveLogo}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {removingLogo ? "Menghapus..." : "Hapus logo"}
                 </button>
@@ -360,7 +360,7 @@ export function WorkspaceBrandingForm({
             <button
               type="submit"
               disabled={migrationPending || savingText}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {savingText ? "Menyimpan..." : "Simpan identitas workspace"}
             </button>

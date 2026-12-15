@@ -148,7 +148,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
               setErrorMsg(null);
               setReopenOpen(true);
             }}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90"
           >
             Mulai kembali
           </button>
@@ -157,7 +157,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
         <button
           type="button"
           onClick={openEdit}
-          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
         >
           Ubah proyek
         </button>
@@ -169,7 +169,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
               setErrorMsg(null);
               setArchiveOpen(true);
             }}
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)]"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)]"
           >
             Arsipkan
           </button>
@@ -177,7 +177,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
 
         <Link
           href={`/tasks?new=1&project_id=${project.id}`}
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
         >
           Tambah tugas di proyek ini
         </Link>
@@ -287,14 +287,14 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
             <button
               type="button"
               onClick={() => setEditOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Menyimpan..." : "Simpan perubahan"}
             </button>
@@ -319,7 +319,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
             <button
               type="button"
               onClick={() => setArchiveOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
@@ -327,7 +327,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
               type="button"
               disabled={submitting}
               onClick={handleArchiveConfirm}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Mengarsipkan..." : "Ya, arsipkan proyek"}
             </button>
@@ -353,7 +353,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
             <button
               type="button"
               onClick={() => setReopenOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
@@ -361,7 +361,7 @@ export function ProjectDetailActions({ project }: ProjectDetailActionsProps) {
               type="button"
               disabled={submitting}
               onClick={handleReopenConfirm}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Memproses..." : "Ya, mulai kembali"}
             </button>

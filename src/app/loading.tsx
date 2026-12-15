@@ -5,7 +5,7 @@ export default function GlobalLoading() {
       aria-live="polite"
       className="flex min-h-dvh items-center justify-center bg-[var(--bg-canvas)] p-6"
     >
-      <div className="w-full max-w-sm rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 text-center">
+      <div className="w-full max-w-sm rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 text-center">
         <p className="font-display text-lg font-semibold tracking-wide text-[var(--text-primary)] uppercase">
           Memuat DinarKR Media Workspace
         </p>

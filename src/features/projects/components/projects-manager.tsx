@@ -336,7 +336,7 @@ export function ProjectsManager({
                             onClick={() =>
                               handleReopenProject(project.id, project.name)
                             }
-                            className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-3 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-3 text-xs font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {reopeningId === project.id
                               ? "Memproses..."
@@ -349,7 +349,7 @@ export function ProjectsManager({
                           type="button"
                           disabled={archivingId === project.id}
                           onClick={() => handleArchiveProject(project.id)}
-                          className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {archivingId === project.id
                             ? "Mengarsipkan..."
@@ -464,14 +464,14 @@ export function ProjectsManager({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="inline-flex h-11 items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-11 items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+              className="inline-flex h-11 items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
             >
               {submitting ? "Menyimpan..." : "Simpan proyek"}
             </button>

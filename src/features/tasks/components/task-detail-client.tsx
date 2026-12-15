@@ -687,7 +687,7 @@ export function TaskDetailClient({
                 {task.project.name}
               </Link>
             ) : (
-              <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase">
+              <span className="inline-flex rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-bold tracking-wider text-[var(--brand-khaki)] uppercase">
                 {formatTaskProjectLabel(null, task.custom_project_label)}
               </span>
             )}
@@ -698,7 +698,7 @@ export function TaskDetailClient({
               <TaskStatusBadge status={task.status} />
               <TaskPriorityBadge priority={task.priority} />
               {overdue && (
-                <span className="rounded-[4px] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger-ink)]">
+                <span className="rounded-lg bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--status-danger-ink)]">
                   Melewati deadline
                 </span>
               )}
@@ -706,7 +706,7 @@ export function TaskDetailClient({
                 deadlineIndicator.completionNote && (
                   <span
                     title={deadlineIndicator.detail}
-                    className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-0.5 text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-semibold ${
                       deadlineIndicator.completionNote.startsWith("Terlambat")
                         ? "bg-[var(--status-warn-bg)] text-[var(--status-warn-ink)]"
                         : "bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
@@ -726,7 +726,7 @@ export function TaskDetailClient({
                 type="button"
                 disabled={busy}
                 onClick={() => postWorkflow("start")}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Mulai produksi
               </button>
@@ -737,7 +737,7 @@ export function TaskDetailClient({
                 type="button"
                 disabled={busy}
                 onClick={() => openWorkflowModal("submit_review")}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Kirim untuk QC
               </button>
@@ -748,7 +748,7 @@ export function TaskDetailClient({
                 type="button"
                 disabled={busy}
                 onClick={() => openWorkflowModal("resubmit")}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Kirim ulang revisi
               </button>
@@ -761,7 +761,7 @@ export function TaskDetailClient({
                     type="button"
                     disabled={busy}
                     onClick={() => openEditReviewModal(latestRevisionReview)}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     Update revisi
                   </button>
@@ -770,7 +770,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("management_review")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Review Management
                 </button>
@@ -778,7 +778,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("approve")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Disetujui
                 </button>
@@ -786,7 +786,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("complete")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Selesai
                 </button>
@@ -799,7 +799,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("request_revision")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Minta revisi
                 </button>
@@ -807,7 +807,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("management_review")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] px-3.5 text-sm font-bold text-[var(--status-warn-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Review Management
                 </button>
@@ -815,7 +815,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("approve")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Disetujui
                 </button>
@@ -823,7 +823,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("complete")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Selesai
                 </button>
@@ -836,7 +836,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("request_revision")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] px-3.5 text-sm font-bold text-[var(--status-danger-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Minta revisi
                 </button>
@@ -844,7 +844,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("approve")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] px-3.5 text-sm font-bold text-[var(--status-ok-ink)] hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Disetujui
                 </button>
@@ -852,7 +852,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("complete")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Selesai
                 </button>
@@ -865,7 +865,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => postWorkflow("ready-to-publish")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Tandai siap tayang
                 </button>
@@ -873,7 +873,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("complete")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Selesai
                 </button>
@@ -885,7 +885,7 @@ export function TaskDetailClient({
                 type="button"
                 disabled={busy}
                 onClick={() => openWorkflowModal("complete")}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Tandai selesai
               </button>
@@ -897,7 +897,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("reopen")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-ok-ink)] px-4 text-sm font-bold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Mulai kembali
                 </button>
@@ -910,7 +910,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={() => openWorkflowModal("cancel")}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Batalkan tugas
                 </button>
@@ -922,7 +922,7 @@ export function TaskDetailClient({
                   type="button"
                   disabled={busy}
                   onClick={openEditTaskModal}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Ubah tugas
                 </button>
@@ -933,7 +933,7 @@ export function TaskDetailClient({
                     setErrorMsg(null);
                     setArchiveOpen(true);
                   }}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-muted)] hover:border-[var(--status-danger-ink)] hover:text-[var(--status-danger-ink)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   Arsipkan
                 </button>
@@ -949,7 +949,7 @@ export function TaskDetailClient({
         <div
           role="status"
           aria-live="polite"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           {successMsg}
         </div>
@@ -958,7 +958,7 @@ export function TaskDetailClient({
       {!canOperateProduction && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-primary)]"
+          className="rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-primary)]"
         >
           <span className="font-bold">
             {isMarketing ? "Mode monitoring (Marketing):" : "Mode hanya lihat:"}
@@ -973,7 +973,7 @@ export function TaskDetailClient({
         {/* Main content column */}
         <div className="space-y-6 lg:col-span-8">
           {/* Brief */}
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Brief &amp; Kebutuhan Output
             </h2>
@@ -997,7 +997,7 @@ export function TaskDetailClient({
           </section>
 
           {/* Checklist */}
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Checklist Pelaksanaan (
               {task.checklists.filter((c) => c.is_completed).length}/
@@ -1051,7 +1051,7 @@ export function TaskDetailClient({
                         type="button"
                         onClick={() => handleDeleteChecklist(item.id)}
                         aria-label={`Hapus checklist ${item.title}`}
-                        className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                       >
                         Hapus
                       </button>
@@ -1080,7 +1080,7 @@ export function TaskDetailClient({
                 />
                 <button
                   type="submit"
-                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                 >
                   Tambah item
                 </button>
@@ -1089,7 +1089,7 @@ export function TaskDetailClient({
           </section>
 
           {/* Production Preview Links (Multi-link add + edit/delete own links) */}
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Preview &amp; Link Hasil Produksi ({productionResources.length})
             </h2>
@@ -1136,14 +1136,14 @@ export function TaskDetailClient({
                           <button
                             type="button"
                             onClick={() => openEditResourceModal(resource)}
-                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                           >
                             Ubah
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteResource(resource.id)}
-                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                           >
                             Hapus
                           </button>
@@ -1174,7 +1174,7 @@ export function TaskDetailClient({
                           { name: "", url: "" },
                         ])
                       }
-                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                     >
                       <WorkspaceIcon name="plus" size={13} />
                       <span>Tambah baris link</span>
@@ -1257,7 +1257,7 @@ export function TaskDetailClient({
                                 prev.filter((_, i) => i !== idx)
                               )
                             }
-                            className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                            className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
                           >
                             Hapus
                           </button>
@@ -1271,7 +1271,7 @@ export function TaskDetailClient({
                   <button
                     type="submit"
                     disabled={savingProductionLinks}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {savingProductionLinks
                       ? "Menyimpan tautan..."
@@ -1283,7 +1283,7 @@ export function TaskDetailClient({
           </section>
 
           {/* Brief References (Head of Media only write) */}
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Referensi Brief ({referenceResources.length})
             </h2>
@@ -1328,14 +1328,14 @@ export function TaskDetailClient({
                         <button
                           type="button"
                           onClick={() => openEditResourceModal(resource)}
-                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--border-default)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                         >
                           Ubah
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteResource(resource.id)}
-                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                         >
                           Hapus
                         </button>
@@ -1383,7 +1383,7 @@ export function TaskDetailClient({
                 <div className="sm:col-span-12">
                   <button
                     type="submit"
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                   >
                     Simpan tautan referensi
                   </button>
@@ -1405,7 +1405,7 @@ export function TaskDetailClient({
           />
 
           {/* QC Review History */}
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Riwayat QC &amp; Keputusan ({task.reviews.length})
             </h2>
@@ -1420,12 +1420,12 @@ export function TaskDetailClient({
                   return (
                     <li
                       key={review.id}
-                      className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
+                      className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className={`rounded-[4px] px-2 py-0.5 text-xs font-bold ${badge.className}`}
+                            className={`rounded-lg px-2 py-0.5 text-xs font-bold ${badge.className}`}
                           >
                             {badge.label}
                           </span>
@@ -1442,7 +1442,7 @@ export function TaskDetailClient({
                             <button
                               type="button"
                               onClick={() => openEditReviewModal(review)}
-                              className="inline-flex min-h-9 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                              className="inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                             >
                               Ubah
                             </button>
@@ -1463,7 +1463,7 @@ export function TaskDetailClient({
 
         {/* Metadata & History Sidebar */}
         <aside className="space-y-6 lg:col-span-4">
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Jadwal Produksi
             </h2>
@@ -1516,7 +1516,7 @@ export function TaskDetailClient({
             </dl>
           </section>
 
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               PIC &amp; Penugasan
             </h2>
@@ -1529,7 +1529,7 @@ export function TaskDetailClient({
                 {task.task_assignments.map((assignee) => (
                   <li
                     key={assignee.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[var(--border-default)] p-2.5"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] p-2.5"
                   >
                     <div className="flex items-center gap-2">
                       <AvatarChip
@@ -1555,7 +1555,7 @@ export function TaskDetailClient({
                           <button
                             type="button"
                             onClick={() => handleSetPrimary(assignee.user_id)}
-                            className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] border border-[var(--border-default)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[var(--border-default)] px-2.5 text-[11px] font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                           >
                             Set Utama
                           </button>
@@ -1565,7 +1565,7 @@ export function TaskDetailClient({
                           onClick={() =>
                             handleRemoveAssignment(assignee.user_id)
                           }
-                          className="inline-flex min-h-11 cursor-pointer items-center rounded-[4px] px-2.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
+                          className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2.5 text-[11px] font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)]"
                         >
                           Lepas
                         </button>
@@ -1603,7 +1603,7 @@ export function TaskDetailClient({
                 <button
                   type="submit"
                   disabled={!addMemberId}
-                  className="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Tugaskan
                 </button>
@@ -1611,7 +1611,7 @@ export function TaskDetailClient({
             )}
           </section>
 
-          <section className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+          <section className="bento-card pop-in rounded-[20px] p-5">
             <h2 className="text-sm font-bold tracking-wider text-[var(--text-muted)] uppercase">
               Riwayat Status ({task.status_history.length})
             </h2>
@@ -1689,7 +1689,7 @@ export function TaskDetailClient({
                     onClick={() =>
                       setModalLinks((prev) => [...prev, { name: "", url: "" }])
                     }
-                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2.5 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                   >
                     <WorkspaceIcon name="plus" size={13} />
                     <span>Tambah link</span>
@@ -1701,7 +1701,7 @@ export function TaskDetailClient({
                 {modalLinks.map((row, idx) => (
                   <div
                     key={`modal-link-${idx}`}
-                    className="grid gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
+                    className="grid gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-2.5 sm:grid-cols-12"
                   >
                     <div className="sm:col-span-4">
                       <label
@@ -1767,7 +1767,7 @@ export function TaskDetailClient({
                               prev.filter((_, i) => i !== idx)
                             )
                           }
-                          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
+                          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 text-xs font-semibold text-[var(--status-danger-ink)] hover:bg-[var(--status-danger-bg)]"
                         >
                           Hapus
                         </button>
@@ -1835,14 +1835,14 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setActiveModal(null)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Memproses..." : "Konfirmasi"}
             </button>
@@ -1882,14 +1882,14 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setEditingReview(null)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan revisi"}
             </button>
@@ -1946,14 +1946,14 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setEditingResource(null)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan perubahan"}
             </button>
@@ -2082,14 +2082,14 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setEditOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan perubahan"}
             </button>
@@ -2112,7 +2112,7 @@ export function TaskDetailClient({
             <button
               type="button"
               onClick={() => setArchiveOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
@@ -2120,7 +2120,7 @@ export function TaskDetailClient({
               type="button"
               disabled={busy}
               onClick={handleArchiveTask}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--status-danger-ink)] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Mengarsipkan..." : "Ya, arsipkan tugas"}
             </button>

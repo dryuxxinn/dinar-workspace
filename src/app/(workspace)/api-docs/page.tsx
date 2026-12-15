@@ -29,13 +29,13 @@ export default async function ApiDocsPage() {
           href="/api/openapi"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-11 shrink-0 items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
         >
           Lihat JSON OpenAPI
         </a>
       </div>
 
-      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs text-[var(--text-muted)] sm:grid-cols-2">
+      <div className="grid gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-xs text-[var(--text-muted)] sm:grid-cols-2">
         <div>
           <p className="font-bold text-[var(--text-primary)]">
             Sesi Aktif Otomatis

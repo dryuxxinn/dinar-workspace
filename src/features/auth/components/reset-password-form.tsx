@@ -133,7 +133,7 @@ export function ResetPasswordForm({
     return (
       <div
         role="status"
-        className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]"
+        className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-4 text-sm text-[var(--text-muted)]"
       >
         Memverifikasi tautan pemulihan password...
       </div>
@@ -145,7 +145,7 @@ export function ResetPasswordForm({
       <div className="space-y-4">
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-4 text-sm text-[var(--status-ok-ink)]"
+          className="rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-4 text-sm text-[var(--status-ok-ink)]"
         >
           <p className="font-bold">Password berhasil diperbarui</p>
           <p className="mt-1 text-xs leading-relaxed">
@@ -156,13 +156,13 @@ export function ResetPasswordForm({
         <div className="flex flex-col gap-2 sm:flex-row">
           <Link
             href="/dashboard"
-            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
           >
             Masuk ke Workspace
           </Link>
           <Link
             href="/login"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             Ke halaman Login
           </Link>
@@ -176,7 +176,7 @@ export function ResetPasswordForm({
       <div className="space-y-4">
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[8px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-4 text-xs text-[var(--status-danger-ink)]"
+          className="flex items-start gap-2.5 rounded-2xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-4 text-xs text-[var(--status-danger-ink)]"
         >
           <WorkspaceIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <div>
@@ -191,7 +191,7 @@ export function ResetPasswordForm({
 
         <Link
           href="/login"
-          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+          className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
         >
           Kembali ke halaman Login
         </Link>
@@ -204,7 +204,7 @@ export function ResetPasswordForm({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[8px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-3.5 text-xs font-medium text-[var(--status-danger-ink)]"
+          className="flex items-start gap-2.5 rounded-2xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-3.5 text-xs font-medium text-[var(--status-danger-ink)]"
         >
           <WorkspaceIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <span>{errorMsg}</span>
@@ -307,7 +307,7 @@ export function ResetPasswordForm({
       <button
         type="submit"
         disabled={submitting}
-        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {submitting ? "Menyimpan password..." : "Simpan password baru"}
       </button>

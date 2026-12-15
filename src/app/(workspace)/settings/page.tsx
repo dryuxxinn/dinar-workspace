@@ -27,7 +27,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <ProfileSettingsForm profile={profile} />
-      <section className="max-w-2xl rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5">
+      <section className="max-w-2xl bento-card pop-in rounded-[20px] p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-bold text-[var(--text-primary)]">
@@ -39,7 +39,7 @@ export default async function SettingsPage() {
           </div>
           <Link
             href="/reset-password"
-            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+            className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-4 text-xs font-bold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
           >
             Ubah password
           </Link>

@@ -148,7 +148,7 @@ export function LoginForm({
       {!supabaseConfigured && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-[var(--status-warn-ink)]"
+          className="rounded-2xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-[var(--status-warn-ink)]"
         >
           <p className="text-xs font-bold tracking-wider uppercase">
             Menunggu Koneksi Supabase
@@ -176,7 +176,7 @@ export function LoginForm({
       {formError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-[8px] border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-3.5 text-xs font-medium text-[var(--status-danger-ink)]"
+          className="flex items-start gap-2.5 rounded-2xl border border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] p-3.5 text-xs font-medium text-[var(--status-danger-ink)]"
         >
           <WorkspaceIcon name="alert" size={16} className="mt-0.5 shrink-0" />
           <span>{formError}</span>
@@ -274,7 +274,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex h-11 w-full items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
+          className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] transition-colors hover:bg-[var(--brand-primary-hover)] disabled:opacity-60"
         >
           {submitting ? "Memverifikasi sesi..." : "Masuk ke Workspace"}
         </button>
@@ -294,7 +294,7 @@ export function LoginForm({
           {resetFeedback && (
             <div
               role="alert"
-              className={`rounded-[6px] border p-3 text-xs font-medium ${
+              className={`rounded-xl border p-3 text-xs font-medium ${
                 resetFeedback.type === "ok"
                   ? "border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] text-[var(--status-ok-ink)]"
                   : "border-[var(--status-danger-ink)] bg-[var(--status-danger-bg)] text-[var(--status-danger-ink)]"
@@ -328,14 +328,14 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => setResetOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={resetLoading}
-              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {resetLoading ? "Mengirim..." : "Kirim tautan pemulihan"}
             </button>

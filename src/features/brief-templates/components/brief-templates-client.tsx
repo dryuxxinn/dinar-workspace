@@ -425,7 +425,7 @@ export function BriefTemplatesClient({
                 type="button"
                 disabled={seeding}
                 onClick={handleSeedPresets}
-                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {seeding
                   ? "Memuat preset..."
@@ -436,7 +436,7 @@ export function BriefTemplatesClient({
               type="button"
               disabled={migrationPending}
               onClick={openCreateModal}
-              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <WorkspaceIcon name="plus" size={16} />
               <span>Buat template baru</span>
@@ -446,7 +446,7 @@ export function BriefTemplatesClient({
       </div>
 
       {/* Reference-style instructional banner */}
-      <div className="rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-muted)]">
+      <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-subtle)] px-4 py-3 text-xs text-[var(--text-muted)]">
         Gunakan template untuk membuat tugas baru secara langsung. Pilih proyek, PIC, deadline produksi, dan jadwal tayang sesuai kebutuhan.
         {showingFallbackPresets && !migrationPending && (
           <span className="ml-1 font-semibold text-[var(--text-primary)]">
@@ -458,7 +458,7 @@ export function BriefTemplatesClient({
       {migrationPending && (
         <div
           role="status"
-          className="rounded-[8px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
+          className="rounded-2xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-4 text-xs text-[var(--status-warn-ink)]"
         >
           <p className="font-bold uppercase">Migrasi SQL 0014 Belum Dijalankan</p>
           <p className="mt-1">
@@ -476,13 +476,13 @@ export function BriefTemplatesClient({
       {successMsg && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--status-ok-ink)] bg-[var(--status-ok-bg)] p-3.5 text-sm font-medium text-[var(--status-ok-ink)]"
         >
           <span>{successMsg}</span>
           {createdTaskLink && (
             <Link
               href={`/tasks/${createdTaskLink.id}`}
-              className="inline-flex min-h-11 items-center rounded-[6px] border border-[var(--status-ok-ink)] px-3 text-xs font-bold underline underline-offset-2"
+              className="inline-flex min-h-11 items-center rounded-xl border border-[var(--status-ok-ink)] px-3 text-xs font-bold underline underline-offset-2"
             >
               Buka detail tugas
             </Link>
@@ -491,7 +491,7 @@ export function BriefTemplatesClient({
       )}
 
       {/* Search & Category Filter */}
-      <div className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-12">
+      <div className="grid gap-3 bento-card pop-in rounded-[20px] p-4 sm:grid-cols-12">
         <div className="sm:col-span-7">
           <label
             htmlFor={searchId}
@@ -549,21 +549,21 @@ export function BriefTemplatesClient({
             return (
               <article
                 key={tpl.id}
-                className="flex flex-col justify-between rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-5 transition-colors hover:border-[var(--border-strong)]"
+                className="flex flex-col justify-between bento-card pop-in rounded-[20px] p-5 transition-colors hover:border-[var(--border-strong)]"
               >
                 <div>
                   {/* Top row: gold/khaki icon + category on left, large tabular number on right */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] bg-[var(--bg-subtle)] text-[var(--brand-khaki)]">
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--bg-subtle)] text-[var(--brand-khaki)]">
                         <WorkspaceIcon name="templates" size={18} />
                       </span>
-                      <span className="rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--brand-khaki)]">
+                      <span className="rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-bold text-[var(--brand-khaki)]">
                         {tpl.category}
                       </span>
                       <TaskPriorityBadge priority={tpl.default_priority} />
                       {virtual && (
-                        <span className="rounded-[4px] border border-[var(--border-default)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
+                        <span className="rounded-lg border border-[var(--border-default)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--text-muted)]">
                           Preset bawaan
                         </span>
                       )}
@@ -602,7 +602,7 @@ export function BriefTemplatesClient({
                     <button
                       type="button"
                       onClick={() => openUseTemplateModal(tpl)}
-                      className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-[6px] bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
+                      className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--brand-primary)] px-4 text-xs font-bold text-[var(--brand-primary-ink)] hover:bg-[var(--brand-primary-hover)]"
                     >
                       <span>Gunakan template</span>
                       <WorkspaceIcon name="plus" size={14} />
@@ -612,7 +612,7 @@ export function BriefTemplatesClient({
                   <button
                     type="button"
                     onClick={() => handleCopyBrief(tpl)}
-                    className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                    className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                   >
                     {copiedId === tpl.id ? "Tersalin" : "Salin brief"}
                   </button>
@@ -622,7 +622,7 @@ export function BriefTemplatesClient({
                       <button
                         type="button"
                         onClick={() => openEditModal(tpl)}
-                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                        className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
                       >
                         Ubah
                       </button>
@@ -630,7 +630,7 @@ export function BriefTemplatesClient({
                         type="button"
                         disabled={busy}
                         onClick={() => handleArchiveTemplate(tpl)}
-                        className="inline-flex h-11 cursor-pointer items-center rounded-[6px] px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)] disabled:opacity-50"
+                        className="inline-flex h-11 cursor-pointer items-center rounded-xl px-2.5 text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--status-danger-ink)] disabled:opacity-50"
                       >
                         Hapus
                       </button>
@@ -657,7 +657,7 @@ export function BriefTemplatesClient({
         {usingTemplate && (
           <form onSubmit={handleCreateTaskFromTemplate} className="space-y-4">
             {projects.length === 0 ? (
-              <div className="rounded-[6px] border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-3.5 text-xs text-[var(--status-warn-ink)]">
+              <div className="rounded-xl border border-[var(--status-warn-ink)] bg-[var(--status-warn-bg)] p-3.5 text-xs text-[var(--status-warn-ink)]">
                 Belum ada proyek aktif. Buat proyek terlebih dahulu pada menu{" "}
                 <Link href="/projects" className="font-bold underline">
                   Proyek &amp; Campaign
@@ -799,7 +799,7 @@ export function BriefTemplatesClient({
             </div>
 
             {creatives.length > 0 && (
-              <fieldset className="space-y-2 rounded-[6px] border border-[var(--border-default)] p-3">
+              <fieldset className="space-y-2 rounded-xl border border-[var(--border-default)] p-3">
                 <legend className="px-1 text-xs font-bold text-[var(--text-muted)] uppercase">
                   Tugaskan PIC (opsional, multi-PIC)
                 </legend>
@@ -841,7 +841,7 @@ export function BriefTemplatesClient({
             )}
 
             {usingChecklists.length > 0 && (
-              <div className="rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
+              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-subtle)] p-3">
                 <p className="text-xs font-bold text-[var(--text-primary)]">
                   Checklist otomatis ditambahkan ({usingChecklists.length} item):
                 </p>
@@ -857,14 +857,14 @@ export function BriefTemplatesClient({
               <button
                 type="button"
                 onClick={() => setUsingTemplate(null)}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busy || projects.length === 0}
-                className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? "Menyimpan..." : "Simpan tugas"}
               </button>
@@ -1054,14 +1054,14 @@ export function BriefTemplatesClient({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-4 text-sm font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl bg-[var(--brand-primary)] px-4 text-sm font-bold text-[var(--brand-primary-ink)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Menyimpan..." : "Simpan template"}
             </button>

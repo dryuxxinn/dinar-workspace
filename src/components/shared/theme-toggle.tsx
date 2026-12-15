@@ -104,7 +104,7 @@ export function ThemeToggleButton({
       className={
         iconOnly
           ? "inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-[0_2px_10px_rgba(20,40,47,0.05)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
-          : "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
+          : "inline-flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-surface)] px-3.5 text-xs font-semibold text-[var(--text-primary)] transition-colors hover:border-[var(--brand-primary)] hover:bg-[var(--bg-subtle)] active:scale-[0.98]"
       }
     >
       <span className="theme-icon-to-dark items-center gap-1.5">
@@ -182,7 +182,7 @@ export function ThemePreferenceControl() {
           return (
             <label
               key={option.value}
-              className={`flex min-h-11 flex-col justify-between rounded-[8px] border p-3.5 transition-colors ${
+              className={`flex min-h-11 flex-col justify-between rounded-2xl border p-3.5 transition-colors ${
                 checked
                   ? "border-[var(--brand-primary)] bg-[var(--bg-subtle)]"
                   : "border-[var(--border-default)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"

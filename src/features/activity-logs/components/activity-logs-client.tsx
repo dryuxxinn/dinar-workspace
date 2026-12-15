@@ -202,7 +202,7 @@ export function ActivityLogsClient({
           event.preventDefault();
           void fetchLogs(1);
         }}
-        className="grid gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 sm:grid-cols-2 lg:grid-cols-12"
+        className="grid gap-3 bento-card pop-in rounded-[20px] p-4 sm:grid-cols-2 lg:grid-cols-12"
       >
         <div className="lg:col-span-3">
           <label
@@ -284,7 +284,7 @@ export function ActivityLogsClient({
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
+            className="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)] disabled:opacity-60"
           >
             {loading ? "Memuat..." : "Terapkan"}
           </button>
@@ -292,7 +292,7 @@ export function ActivityLogsClient({
             type="button"
             disabled={loading}
             onClick={handleReset}
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[6px] border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             Reset
           </button>
@@ -360,12 +360,12 @@ export function ActivityLogsClient({
                       {href ? (
                         <Link
                           href={href}
-                          className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
+                          className="inline-flex rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--brand-primary)] hover:underline"
                         >
                           {entityLabel}
                         </Link>
                       ) : (
-                        <span className="inline-flex rounded-[4px] bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
+                        <span className="inline-flex rounded-lg bg-[var(--bg-subtle)] px-2 py-0.5 text-xs font-semibold text-[var(--text-primary)]">
                           {entityLabel}
                         </span>
                       )}
@@ -390,7 +390,7 @@ export function ActivityLogsClient({
 
       {/* Pagination */}
       {pagination.total_pages > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 bento-card pop-in rounded-[20px] px-4 py-3 text-xs">
           <p className="text-[var(--text-muted)]">
             Halaman <strong>{pagination.page}</strong> dari{" "}
             <strong>{pagination.total_pages}</strong> ({pagination.total} catatan)
@@ -400,7 +400,7 @@ export function ActivityLogsClient({
               type="button"
               disabled={loading || pagination.page <= 1}
               onClick={() => void fetchLogs(pagination.page - 1)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Sebelumnya
             </button>
@@ -408,7 +408,7 @@ export function ActivityLogsClient({
               type="button"
               disabled={loading || pagination.page >= pagination.total_pages}
               onClick={() => void fetchLogs(pagination.page + 1)}
-              className="inline-flex h-11 cursor-pointer items-center rounded-[6px] border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-[var(--border-default)] px-3.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Berikutnya
             </button>

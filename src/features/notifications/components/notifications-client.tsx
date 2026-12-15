@@ -77,7 +77,7 @@ export function NotificationsClient({
             type="button"
             disabled={busy}
             onClick={markAllRead}
-            className="inline-flex h-11 shrink-0 items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-60"
+            className="inline-flex h-11 shrink-0 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] disabled:opacity-60"
           >
             {busy ? "Memperbarui..." : "Tandai semua dibaca"}
           </button>
@@ -92,7 +92,7 @@ export function NotificationsClient({
           role="tab"
           aria-selected={filter === "all"}
           onClick={() => setFilter("all")}
-          className={`inline-flex h-10 items-center rounded-[6px] px-3.5 text-xs font-bold ${
+          className={`inline-flex h-10 items-center rounded-xl px-3.5 text-xs font-bold ${
             filter === "all"
               ? "bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
               : "border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
@@ -105,7 +105,7 @@ export function NotificationsClient({
           role="tab"
           aria-selected={filter === "unread"}
           onClick={() => setFilter("unread")}
-          className={`inline-flex h-10 items-center rounded-[6px] px-3.5 text-xs font-bold ${
+          className={`inline-flex h-10 items-center rounded-xl px-3.5 text-xs font-bold ${
             filter === "unread"
               ? "bg-[var(--brand-primary)] text-[var(--brand-primary-ink)]"
               : "border border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
@@ -129,7 +129,7 @@ export function NotificationsClient({
           {visible.map((notif) => (
             <li
               key={notif.id}
-              className={`flex flex-col gap-3 rounded-[8px] border p-4 sm:flex-row sm:items-center sm:justify-between ${
+              className={`flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
                 notif.is_read
                   ? "border-[var(--border-default)] bg-[var(--bg-surface)]"
                   : "border-[var(--brand-primary)] bg-[var(--bg-subtle)]"
@@ -159,7 +159,7 @@ export function NotificationsClient({
                 {notif.reference_type === "task" && notif.reference_id && (
                   <Link
                     href={`/tasks/${notif.reference_id}`}
-                    className="inline-flex h-10 items-center rounded-[6px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
+                    className="inline-flex h-10 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
                   >
                     Buka tugas
                   </Link>
@@ -168,7 +168,7 @@ export function NotificationsClient({
                   <button
                     type="button"
                     onClick={() => markOneRead(notif.id)}
-                    className="inline-flex h-10 items-center rounded-[6px] bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)]"
+                    className="inline-flex h-10 items-center rounded-xl bg-[var(--brand-primary)] px-3 text-xs font-bold text-[var(--brand-primary-ink)]"
                   >
                     Tandai dibaca
                   </button>

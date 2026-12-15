@@ -316,8 +316,8 @@
   .field-control {
     width: 100%;
     min-height: 44px;
-    padding: 0.625rem 0.75rem;
-    border-radius: 6px;
+    padding: 0.625rem 0.875rem;
+    border-radius: 12px;
     border: 1px solid var(--border-strong);
     background-color: var(--bg-surface);
     color: var(--text-primary);

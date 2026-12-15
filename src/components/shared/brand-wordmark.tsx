@@ -27,15 +27,17 @@ export function BrandWordmark({
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2.5">
         {logoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={logoUrl}
-            alt={`Logo ${branding.workspace_name} ${branding.workspace_subtitle}`}
-            width={36}
-            height={36}
-            fetchPriority="high"
-            className="h-9 w-9 shrink-0 rounded-[6px] object-contain"
-          />
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[var(--border-default)] bg-white p-1 shadow-xs">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoUrl}
+              alt={`Logo ${branding.workspace_name} ${branding.workspace_subtitle}`}
+              width={32}
+              height={32}
+              fetchPriority="high"
+              className="h-full w-full object-contain"
+            />
+          </span>
         ) : (
           <span
             aria-hidden="true"
@@ -63,7 +65,7 @@ export function BrandWordmark({
             <span className="truncate text-base font-bold text-[var(--brand-primary)]">
               {branding.team_hub_label}
             </span>
-            <span className="shrink-0 rounded-[4px] border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--brand-khaki)] uppercase">
+            <span className="shrink-0 rounded-full border border-[var(--border-strong)] px-2 py-0.5 text-[10px] font-semibold tracking-wider text-[var(--brand-khaki)] uppercase">
               Team Hub
             </span>
           </div>

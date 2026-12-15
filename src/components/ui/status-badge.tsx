@@ -38,7 +38,7 @@ const PROJECT_STATUS_STYLE: Record<ProjectStatus, string> = {
 export function TaskStatusBadge({ status }: { status: TaskStatus }) {
   return (
     <span
-      className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TASK_STATUS_STYLE[status]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${TASK_STATUS_STYLE[status]}`}
     >
       {TASK_STATUS_LABELS[status]}
     </span>
@@ -48,7 +48,7 @@ export function TaskStatusBadge({ status }: { status: TaskStatus }) {
 export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
     <span
-      className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${PRIORITY_STYLE[priority]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${PRIORITY_STYLE[priority]}`}
     >
       {TASK_PRIORITY_LABELS[priority]}
     </span>
@@ -58,7 +58,7 @@ export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
 export function ProjectStatusBadge({ status }: { status: ProjectStatus }) {
   return (
     <span
-      className={`inline-flex items-center rounded-[4px] border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${PROJECT_STATUS_STYLE[status]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${PROJECT_STATUS_STYLE[status]}`}
     >
       {PROJECT_STATUS_LABELS[status]}
     </span>
